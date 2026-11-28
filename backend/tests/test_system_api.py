@@ -11,7 +11,8 @@ def test_health_ok_after_migrations(client: TestClient) -> None:
     assert body["status"] == "ok"
     assert body["app"] == "DukaanSaathi"
     assert body["database"]["ok"] is True
-    assert body["database"]["revision"] == "0001_baseline"
+    assert body["database"]["revision"] is not None
+    assert body["database"]["revision"] == body["database"]["head_revision"]
     assert body["database"]["migrations_current"] is True
 
 

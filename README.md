@@ -6,9 +6,25 @@ talking in **Telugu, Hindi or English**.
 
 Built for the Scaler × Wispr Flow India Ransom Voice Hackathon.
 
-> **Status: Phase 0 (foundation).** The app starts with no API keys and shows backend,
-> database and provider status, plus a language selector. The ledger, the conversation
-> engine and live voice are added in Phases 1–4. See [docs/architecture.md](docs/architecture.md).
+> **Status: Phase 1 (customer identity and ledger foundation).**
+>
+> - Working screens for the dashboard, customers, recording sales (cash, credit or both) and
+>   payments, customer ledgers, transaction history and the daily summary, in Telugu, Hindi
+>   and English.
+> - Customer names are saved in English letters. Telugu and Hindi spellings are kept as
+>   verified aliases, so customers can be found in any of the three scripts.
+> - Every financial write is previewed and then explicitly confirmed.
+>
+> The conversational assistant (Phase 2) and voice (Phase 4) come next. See
+> [docs/architecture.md](docs/architecture.md).
+
+> **Security notice: `X-Shop-Id` is not authentication.** The API picks the shop from the
+> `X-Shop-Id` request header, or uses shop 1 when the header is absent. This is a
+> demo-level way to keep shops' data separate. It is **not** authentication or
+> authorization: any client that can reach the API can send any shop id and read or write
+> that shop's data. DukaanSaathi is **not** a secure multi-tenant system. Do not expose
+> it to untrusted networks or store real customers' data in it until proper user
+> authentication and per-shop authorization have been added.
 
 ## Quick start (Docker)
 
@@ -51,7 +67,7 @@ Then open http://localhost:5173. The Vite dev server proxies `/api` to `localhos
 
 ```powershell
 cd backend; .\.venv\Scripts\python.exe -m pytest
-cd frontend; npm run lint; npm run build
+cd frontend; npm test; npm run lint; npm run build
 ```
 
 ## Configuration

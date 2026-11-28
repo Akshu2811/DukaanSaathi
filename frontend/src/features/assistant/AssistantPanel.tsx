@@ -1,7 +1,6 @@
-import type { UiStrings } from '../../i18n/strings.ts'
+import { useI18n } from '../../i18n/useI18n.ts'
 
 interface Props {
-  t: UiStrings
   voiceAvailable: boolean
 }
 
@@ -9,7 +8,8 @@ interface Props {
  * Phase 0 shell for the assistant. Typed input is the primary path and is wired up in Phase 2.
  * Voice is added in Phase 4. Both controls are disabled until the backend can handle them.
  */
-export function AssistantPanel({ t, voiceAvailable }: Props) {
+export function AssistantPanel({ voiceAvailable }: Props) {
+  const { t } = useI18n()
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
       <h2 className="mb-4 text-lg font-semibold">{t.assistant}</h2>

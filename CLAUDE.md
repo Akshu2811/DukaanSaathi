@@ -13,8 +13,14 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
 - Ledger writes happen only through the confirm endpoint, after explicit user confirmation, idempotently.
 - Money is integer paise. No floats.
 - Transactions are append-only. Corrections are reversal rows.
-- Customers are identified by exact normalized match: first name → surname → mobile.
-  Phonetic or transliteration matches are suggestions only. Never auto-select or merge.
+- Customers are identified by exact normalized match (canonical name or verified alias):
+  first name → surname → mobile → explicit pick. Phonetic or transliteration matches are
+  suggestions only. Never auto-select or merge.
+- Canonical customer names are Latin script. Telugu/Hindi input gets a transliteration
+  proposal that the shopkeeper confirms. Originals become verified aliases (`customer_aliases`).
+- Sales and repayments for a customer who shares a full name with another active customer
+  need `identity_confirmed: true` (otherwise `CUSTOMER_VERIFICATION_REQUIRED`).
+- `X-Shop-Id` is demo-level shop selection, not authentication. Never describe it as secure.
 - A repayment above the outstanding balance is never silently accepted. Advances need their
   own explicitly confirmed workflow.
 - The daily summary says "cash collected", never "cash in hand".
@@ -31,23 +37,42 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
     (unknown or unimplemented providers fall back to mock).
   - `app/api/system.py`: `GET /api/health` (503 if the DB is down or migrations are pending)
     and `GET /api/capabilities`.
-  - `app/modules/`: business domains. Register new models in `alembic/env.py`.
-  - `alembic/`: migrations. SQLite uses `render_as_batch=True`.
+  - `app/modules/`: business domains, each with models, schemas, service and router.
+    Register new models in `alembic/env.py`.
+    - `shops/`: the `X-Shop-Id` dependency (`ShopId`). Default shop id is 1.
+    - `customers/`: registration and updates, `normalize.py` (exact-match keys, Latin canonical
+      check), `transliterate.py` (script detection, proposals, phonetic keys for suggestions),
+      aliases, and progressive `identify_customer`.
+    - `ledger/`: the only writer of financial rows. Preview/commit for sales, repayments and reversals.
+    - `reports/`: the daily summary in the business timezone, and the outstanding list.
+  - `app/core/`: `errors.py` (`DomainError` → `{"error": {code, message, details}}`), `money.py`
+    (`Paise` = StrictInt), `clock.py` (`app.state.clock`, replaced in tests).
+  - `alembic/`: migrations. SQLite uses `render_as_batch=True`. `0002` adds the append-only
+    triggers, and `0003` adds `customer_aliases`. Every transaction takes the SQLite write lock
+    (`BEGIN IMMEDIATE`), so tests that read through the `db` fixture must `db.rollback()`
+    before making more API calls.
 - `frontend/`: Vite + React 19 + TypeScript 7 + Tailwind 4. The browser calls `/api/*`,
   which Vite proxies to `VITE_API_PROXY_TARGET` (default `http://localhost:8000`).
+  - Hash routes live in `src/router.ts`. Screens are in `src/features/*`. API calls go
+    through `src/api/client.ts`, which throws `ApiError` with the backend's error `code`.
+  - Money: `src/lib/money.ts` parses rupee strings into integer paise without float math.
+    The UI never calculates balances or credit; it shows the server's preview and response.
 
 ## Commands (PowerShell, from the repo root)
 
 - Backend tests: `cd backend; .\.venv\Scripts\python.exe -m pytest`
 - Backend dev server: `cd backend; .\.venv\Scripts\alembic.exe upgrade head; .\.venv\Scripts\uvicorn.exe app.main:create_app --factory --reload`
 - Frontend dev server: `cd frontend; npm run dev`
-- Frontend checks: `cd frontend; npm run lint; npm run build`
+- Frontend checks: `cd frontend; npm test; npm run lint; npm run build`
 - Full stack: `docker compose up -d --build`, then open http://localhost:5173
 
 ## Conventions
 
 - Pinned Python dependencies live in `backend/requirements*.txt` (Python 3.13). Node 24.
 - Every new backend feature gets pytest coverage. Tests use temporary SQLite files through
-  `tests/conftest.py`'s `make_settings` (ignores the real `.env`).
+  `tests/conftest.py`'s `make_settings` (ignores the real `.env`). `tests/api.py` has the request
+  helpers, and the `clock` fixture controls timestamps.
+- Frontend tests use Vitest + Testing Library. `src/test/helpers.tsx` has `mockApi`, which
+  records every request, so tests can assert that nothing was saved before confirmation.
 - Migrations: `cd backend; .\.venv\Scripts\alembic.exe revision --autogenerate -m "..."`, then review the file by hand.
 - UI strings live in `frontend/src/i18n/strings.ts`. Telugu and Hindi need a native speaker's review.

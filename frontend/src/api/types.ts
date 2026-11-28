@@ -1,4 +1,5 @@
-// Mirrors the response models in backend/app/api/system.py.
+// Mirrors the backend response models (app/api/system.py, app/modules/*/schemas.py).
+// Every money field is integer paise.
 
 export type LanguageCode = 'te' | 'hi' | 'en'
 export type LanguagePreference = LanguageCode | 'auto'
@@ -38,4 +39,212 @@ export interface CapabilitiesResponse {
   default_language: LanguageCode
   typed_input: boolean
   providers: ProviderInfo[]
+}
+
+// --- Customers ---------------------------------------------------------------------------
+
+export interface CustomerBrief {
+  id: number
+  code: string
+  full_name: string
+  mobile: string | null
+}
+
+export type NamePart = 'first' | 'last'
+
+/** A verified alternative spelling (Telugu, Hindi or English) of a first name or surname. */
+export interface CustomerAlias {
+  id: number
+  name_part: NamePart
+  alias: string
+  normalized: string
+  script: string
+  language: string | null
+  verified_at: string
+}
+
+export interface Customer extends CustomerBrief {
+  /** Canonical names, in Latin script. */
+  first_name: string
+  last_name: string
+  is_active: boolean
+  created_at: string
+  aliases: CustomerAlias[]
+  /** Legacy customer whose canonical name is not yet in Latin script. */
+  name_needs_review: boolean
+}
+
+export interface CustomerWithBalance extends Customer {
+  balance_paise: number
+}
+
+export interface RegisterCustomerRequest {
+  first_name: string
+  last_name: string
+  mobile: string | null
+  /** The original Telugu/Hindi spellings, saved as verified aliases. */
+  native_first_name?: string | null
+  native_last_name?: string | null
+  transliteration_confirmed?: boolean
+}
+
+export interface UpdateCustomerRequest {
+  first_name?: string
+  last_name?: string
+  mobile?: string | null
+  keep_previous_name_as_alias?: boolean
+}
+
+export interface NameProposal {
+  input: string
+  script: string
+  language: string | null
+  proposal: string
+  needs_confirmation: boolean
+}
+
+export interface TransliterateResponse {
+  first_name: NameProposal
+  last_name: NameProposal
+  needs_confirmation: boolean
+}
+
+export interface RegisterCustomerResponse {
+  customer: Customer
+  warnings: string[]
+}
+
+export interface IdentifyRequest {
+  first_name: string
+  last_name: string | null
+  mobile: string | null
+}
+
+export interface IdentifyResponse {
+  status: 'matched' | 'needs_surname' | 'needs_mobile' | 'not_found'
+  customer: Customer | null
+  matched_via: 'canonical' | 'alias' | null
+  candidates: Customer[]
+  /** The mobile number cannot separate the candidates; the shopkeeper must pick one. */
+  requires_explicit_selection: boolean
+  not_found_at: 'first_name' | 'last_name' | 'mobile' | null
+  /** Possible matches by transliteration or sound. Never selected automatically. */
+  suggestions: Customer[]
+}
+
+// --- Ledger ------------------------------------------------------------------------------
+
+export type TransactionKind = 'sale' | 'repayment' | 'reversal'
+
+export interface Transaction {
+  id: number
+  kind: TransactionKind
+  customer: CustomerBrief | null
+  total_paise: number
+  cash_paise: number
+  credit_paise: number
+  repayment_paise: number
+  balance_delta_paise: number
+  note: string | null
+  reason: string | null
+  reverses_id: number | null
+  reversed_by_id: number | null
+  occurred_at: string
+  created_at: string
+}
+
+export interface LedgerEntry extends Transaction {
+  balance_after_paise: number
+}
+
+export interface CustomerLedger {
+  customer: CustomerBrief
+  balance_paise: number
+  entries: LedgerEntry[]
+}
+
+export interface Confirmation {
+  confirmed: true
+  idempotency_key: string
+}
+
+export interface SaleRequest {
+  customer_id: number | null
+  total_paise: number
+  cash_paise: number
+  note: string | null
+  /** Required when another customer has the same full name. */
+  identity_confirmed?: boolean
+}
+
+export interface SalePreview {
+  customer: CustomerBrief | null
+  total_paise: number
+  cash_paise: number
+  credit_paise: number
+  note: string | null
+  balance_before_paise: number | null
+  balance_after_paise: number | null
+}
+
+export interface RepaymentRequest {
+  customer_id: number
+  amount_paise: number
+  note: string | null
+  identity_confirmed?: boolean
+}
+
+export interface RepaymentPreview {
+  customer: CustomerBrief
+  amount_paise: number
+  note: string | null
+  balance_before_paise: number
+  balance_after_paise: number
+}
+
+export interface ReversalPreview {
+  original: Transaction
+  balance_before_paise: number | null
+  balance_after_paise: number | null
+}
+
+export interface RecordResult {
+  transaction: Transaction
+  customer_balance_paise: number | null
+  replayed: boolean
+}
+
+// --- Reports -----------------------------------------------------------------------------
+
+export interface DailySummary {
+  date: string
+  timezone: string
+  // Gross figures recorded that day
+  total_sales_paise: number
+  cash_sales_paise: number
+  credit_given_paise: number
+  sale_count: number
+  repayments_paise: number
+  repayment_count: number
+  // Reversals recorded that day, as positive amounts of what they undid
+  reversal_count: number
+  reversed_sales_paise: number
+  reversed_cash_sales_paise: number
+  reversed_credit_paise: number
+  reversed_repayments_paise: number
+  // Net = gross − reversals
+  net_sales_paise: number
+  net_cash_sales_paise: number
+  net_credit_given_paise: number
+  net_repayments_paise: number
+  /** Net cash sales plus net repayments. Not cash in hand. */
+  cash_collected_paise: number
+  outstanding_end_of_day_paise: number
+  current_outstanding_paise: number
+  customers_with_outstanding: number
+}
+
+export interface OutstandingCustomer {
+  customer: CustomerBrief
+  balance_paise: number
 }

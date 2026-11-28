@@ -7,8 +7,10 @@ from alembic import context
 from app.core.config import get_settings
 from app.core.db import Base, create_db_engine
 
-# Import every module's models here so autogenerate can see them, for example:
-# from app.modules.customers import models as _customers  # noqa: F401
+# Import every module's models here so autogenerate can see them.
+from app.modules.customers import models as _customers  # noqa: F401, E402
+from app.modules.ledger import models as _ledger  # noqa: F401, E402
+from app.modules.shops import models as _shops  # noqa: F401, E402
 
 config = context.config
 if config.config_file_name is not None:

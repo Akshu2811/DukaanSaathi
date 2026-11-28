@@ -1,43 +1,78 @@
+import { BottomNav } from './components/BottomNav.tsx'
 import { LanguageSelector } from './components/LanguageSelector.tsx'
 import { SystemStatusPanel } from './components/SystemStatusPanel.tsx'
 import { AssistantPanel } from './features/assistant/AssistantPanel.tsx'
+import { CustomerLedgerScreen } from './features/customers/CustomerLedgerScreen.tsx'
+import { CustomersScreen } from './features/customers/CustomersScreen.tsx'
+import { RegisterCustomerScreen } from './features/customers/RegisterCustomerScreen.tsx'
+import { DashboardScreen } from './features/dashboard/DashboardScreen.tsx'
+import { HistoryScreen } from './features/ledger/HistoryScreen.tsx'
+import { RecordRepaymentScreen } from './features/ledger/RecordRepaymentScreen.tsx'
+import { RecordSaleScreen } from './features/ledger/RecordSaleScreen.tsx'
 import { useLanguagePreference } from './hooks/useLanguagePreference.ts'
-import { useSystemStatus } from './hooks/useSystemStatus.ts'
-import { UI_STRINGS } from './i18n/strings.ts'
+import { useSystemStatus, type SystemStatus } from './hooks/useSystemStatus.ts'
+import { I18nContext, makeI18n } from './i18n/useI18n.ts'
+import { href, useRoute, type Route } from './router.ts'
+
+function customerIdParam(route: Route): number | null {
+  const value = Number(route.params.get('customer'))
+  return Number.isInteger(value) && value > 0 ? value : null
+}
+
+function Screen({ route, status, onRetry }: { route: Route; status: SystemStatus; onRetry: () => void }) {
+  const ledgerMatch = /^\/customers\/(\d+)$/.exec(route.path)
+  if (ledgerMatch) return <CustomerLedgerScreen key={ledgerMatch[1]} customerId={Number(ledgerMatch[1])} />
+
+  switch (route.path) {
+    case '/sale':
+      return <RecordSaleScreen key={route.params.toString()} initialCustomerId={customerIdParam(route)} />
+    case '/repayment':
+      return <RecordRepaymentScreen key={route.params.toString()} initialCustomerId={customerIdParam(route)} />
+    case '/customers':
+      return <CustomersScreen />
+    case '/customers/new':
+      return <RegisterCustomerScreen />
+    case '/history':
+      return <HistoryScreen />
+    default: {
+      const voiceAvailable =
+        status.state === 'ready' && status.capabilities.providers.some((p) => p.kind === 'stt' && p.available)
+      return (
+        <div className="flex flex-col gap-4">
+          <DashboardScreen />
+          <AssistantPanel voiceAvailable={voiceAvailable} />
+          <SystemStatusPanel status={status} onRetry={onRetry} />
+        </div>
+      )
+    }
+  }
+}
 
 export default function App() {
   const [language, setLanguage] = useLanguagePreference()
   const { status, retry } = useSystemStatus()
+  const route = useRoute()
 
   // In auto mode the UI uses the backend's default language until a detected language exists (Phase 2).
   const uiLanguage =
-    language !== 'auto'
-      ? language
-      : status.state === 'ready'
-        ? status.capabilities.default_language
-        : 'en'
-  const t = UI_STRINGS[uiLanguage]
-
-  const voiceAvailable =
-    status.state === 'ready' &&
-    status.capabilities.providers.some((p) => p.kind === 'stt' && p.available)
+    language !== 'auto' ? language : status.state === 'ready' ? status.capabilities.default_language : 'en'
+  const i18n = makeI18n(uiLanguage)
 
   return (
-    <div lang={uiLanguage} className="mx-auto flex min-h-svh max-w-3xl flex-col gap-6 px-4 py-6 sm:py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-orange-700 dark:text-orange-400">
-            DukaanSaathi
-          </h1>
-          <p className="text-stone-600 dark:text-stone-400">{t.tagline}</p>
-        </div>
-        <LanguageSelector value={language} onChange={setLanguage} t={t} />
-      </header>
-
-      <main className="flex flex-col gap-6">
-        <AssistantPanel t={t} voiceAvailable={voiceAvailable} />
-        <SystemStatusPanel status={status} onRetry={retry} t={t} />
-      </main>
-    </div>
+    <I18nContext.Provider value={i18n}>
+      <div lang={uiLanguage} className="mx-auto flex min-h-svh max-w-3xl flex-col gap-4 px-4 pt-4 pb-24 sm:pt-8">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <a href={href('/')}>
+            <h1 className="text-2xl font-bold tracking-tight text-orange-700 dark:text-orange-400">DukaanSaathi</h1>
+            <p className="text-sm text-stone-600 dark:text-stone-400">{i18n.t.tagline}</p>
+          </a>
+          <LanguageSelector value={language} onChange={setLanguage} />
+        </header>
+        <main>
+          <Screen route={route} status={status} onRetry={retry} />
+        </main>
+      </div>
+      <BottomNav currentPath={route.path} />
+    </I18nContext.Provider>
   )
 }
