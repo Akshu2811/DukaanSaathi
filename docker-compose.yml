@@ -1,0 +1,40 @@
+name: dukaansaathi
+
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false # The app runs with no .env and no API keys.
+    environment:
+      # SQLite on a named volume, so the data survives container rebuilds.
+      DATABASE_URL: sqlite:////app/data/dukaansaathi.db
+    volumes:
+      - backend-data:/app/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  backend-data:

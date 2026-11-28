@@ -1,0 +1,6 @@
+# Keep LF endings so files copied into Linux containers behave the same as on Windows.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.wav binary
+*.mp3 binary

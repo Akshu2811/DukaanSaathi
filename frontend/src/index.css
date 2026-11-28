@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Nirmala UI ships with Windows and covers Telugu and Devanagari. Noto is the fallback elsewhere. */
+  --font-sans:
+    system-ui, 'Segoe UI', 'Nirmala UI', 'Noto Sans Telugu', 'Noto Sans Devanagari', Roboto,
+    sans-serif;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased;
+}
+
+/* Put a font that shapes the script first. If a Latin font comes first, the browser can
+   split one Telugu or Devanagari syllable across two fonts and detach the vowel signs. */
+:lang(te) {
+  font-family: 'Nirmala UI', 'Noto Sans Telugu', 'Gautami', sans-serif;
+}
+
+:lang(hi) {
+  font-family: 'Nirmala UI', 'Noto Sans Devanagari', 'Mangal', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    @apply bg-stone-950 text-stone-100;
+  }
+}
