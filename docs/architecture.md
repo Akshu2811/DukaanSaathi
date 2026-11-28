@@ -41,16 +41,57 @@ SQLite (WAL mode; Docker named volume)
 
 Identification is progressive, uses exact normalized matching, and never guesses.
 
-1. Match on the **first name** (exact match on the normalized key).
-2. If more than one customer matches, ask for the **surname**.
+1. Match the exact normalized **first name**, against the canonical first name or a
+   verified first-name alias.
+2. If more than one customer matches, ask for the **surname**. It is matched against the
+   canonical surname or a verified surname alias.
 3. If more than one customer still matches, ask for the **registered mobile number**
    (exact match on the last 10 digits).
+4. If the mobile number can't separate them (some have no mobile), show the candidates
+   and require an explicit pick (`requires_explicit_selection`).
+5. If nobody matches, offer to register a new customer or to correct the spelling.
 
 Rules:
 - If the utterance already gives a surname or mobile, the steps it answers are skipped.
-- Transliteration and phonetic matching may only produce **suggestions** for the user
-  to pick from. They never select or merge a customer automatically.
+- Every detail the user gives must agree with the customer.
+- Transliteration and phonetic matching may only produce **suggestions**. They never
+  identify, select or merge a customer automatically. Picking a suggestion needs an
+  explicit confirmation, and saving the typed spelling as an alias is a separate choice.
 - Customers are never merged automatically.
+- **Transactions are blocked for namesakes.** If another active customer has the same
+  canonical full name, sales and repayments for either customer are blocked
+  (`CUSTOMER_VERIFICATION_REQUIRED`) until the shopkeeper confirms the right customer
+  (`identity_confirmed: true`). The confirmation screen shows the code and mobile number.
+- Every ledger row references an immutable customer ID.
+
+### Canonical names and aliases
+- `customers.first_name` and `last_name` are the **canonical names, in Latin (English)
+  script**. Names are transliterated, never translated.
+- A name typed in Telugu or Hindi gets a proposal from `POST /customers/transliterate`.
+  The shopkeeper confirms or corrects it, and the API rejects non-Latin canonical names
+  (`CANONICAL_NAME_NOT_LATIN`, with the proposal in `details`).
+- On registration, the original spellings are saved as verified aliases, but only when
+  `transliteration_confirmed` is true.
+- The `customer_aliases` table stores verified spellings per name part (`first` / `last`),
+  with their `script` (latin / telugu / devanagari), `language` (en / te / hi) and
+  `normalized` form.
+  - Aliases are created only after explicit confirmation (`"confirmed": true`).
+  - They never change the canonical name, and the shopkeeper can remove them.
+- The transliteration proposer (`customers/transliterate.py`) is a small rule-based
+  Telugu/Devanagari → Latin converter. It is a proposal only, so it can be imperfect: for
+  example it proposes "Reddi" where the usual spelling is "Reddy".
+- Customers saved before canonical names existed may still have Telugu or Hindi names.
+  The API marks them `name_needs_review`. Confirming an English name with
+  `keep_previous_name_as_alias` keeps the old spelling as an alias.
+
+### Customer updates
+- `PATCH /customers/{id}` changes the canonical name and the mobile number. Aliases have
+  their own endpoints.
+- The customer id never changes, and no ledger row is touched. Ledger rows reference the
+  id, so history simply shows the new name.
+- The duplicate-name and unique-mobile rules apply to updates too. A customer can't take a
+  namesake's full name without a mobile number, and can't drop the mobile number that
+  separates them from a namesake.
 - Registration requires a **first name and surname**. The mobile number is optional,
   **unless** another customer already has the same normalized first name and surname.
   The mobile number is then mandatory, so the customers can be told apart later.
@@ -70,11 +111,22 @@ Rules:
 
 ## Daily summary (approved)
 
-The summary reports **total cash collected** (cash portion of sales + repayments). It
-must not claim to report cash in hand: the app does not track all cash movements, such
-as expenses or withdrawals. The summary also includes total sales, credit given,
-repayments received, the net change in outstanding credit, and the top outstanding
-balances. Day boundaries use `BUSINESS_TIMEZONE` (Asia/Kolkata).
+Day boundaries use `BUSINESS_TIMEZONE` (Asia/Kolkata). The summary keeps separate
+categories, so a correction never looks like an unexplained negative sale:
+
+| Category | Fields |
+|---|---|
+| Sales (gross, recorded that day) | `total_sales_paise`, `cash_sales_paise`, `credit_given_paise`, `sale_count` |
+| Customer repayments (gross) | `repayments_paise`, `repayment_count` |
+| Reversals recorded that day | `reversal_count`, `reversed_sales_paise`, `reversed_cash_sales_paise`, `reversed_credit_paise`, `reversed_repayments_paise`. These are **positive** amounts of what was undone. |
+| Net (gross − reversals) | `net_sales_paise`, `net_cash_sales_paise`, `net_credit_given_paise`, `net_repayments_paise` |
+| Cash collected | `cash_collected_paise` = net cash sales + net repayments. **Not cash in hand**: expenses and withdrawals aren't tracked. |
+| Balances | `outstanding_end_of_day_paise`, `current_outstanding_paise`, `customers_with_outstanding` |
+
+- Repayments are never counted as sales.
+- A reversal counts on the day it is recorded, and earlier days are never rewritten. A
+  net figure can be negative on a day whose only activity was reversing an earlier
+  sale; the reversals category explains why.
 
 ## Amount grounding validation (approved)
 
@@ -109,6 +161,63 @@ models, schemas, service, router and (later) intent handlers. Round 3 adds new p
 `expenses`, `inventory`, `suppliers` and `insights`, plus an extended `reports`. Each
 comes with its own Alembic migration. Only Round 2 features are built now. No
 speculative abstractions are added for Round 3.
+
+## Phase 1 implementation (ledger core)
+
+### Shops
+- Every customer and transaction has a `shop_id`, and every query filters on it.
+- The shop comes from the `X-Shop-Id` request header. Without the header, requests use
+  the default shop (id 1), which migration 0002 creates.
+- **This is demo-level shop selection, not authentication or authorization.** Any client
+  that can reach the API can send any shop id. It keeps the shops' data apart, but it does
+  not protect it. A production deployment needs real user authentication and per-shop
+  authorization, and those are not built.
+
+### Writes: preview, then explicit confirmation
+- Each write has two endpoints:
+  - `POST …/preview` validates the request and returns exactly what would be saved.
+    Nothing is written.
+  - `POST …` saves. It requires `"confirmed": true` and a client-generated
+    `idempotency_key`.
+- Retrying with the same key returns the original row (HTTP 200, `replayed: true`).
+- Reusing a key for a different request returns 409.
+- The Phase 2 assistant will drive the same two endpoints through its pending actions.
+- `backend/app/modules/ledger/service.py` is the only code that writes financial rows.
+
+### Ledger rules
+- **Sale:** `total > 0`, `0 <= cash <= total`, `credit = total − cash`. Credit requires a
+  customer. Walk-in sales have no customer and must be paid fully in cash.
+- **Repayment:** the amount must be greater than 0 and no more than the outstanding
+  balance. Otherwise the API returns `REPAYMENT_EXCEEDS_BALANCE` or
+  `NO_OUTSTANDING_BALANCE` with the balance in `details`. Advance payments are not supported.
+- **Reversal:** a new row that stores the negated amounts and the `reverses_id` of the
+  original. A reason is mandatory.
+  - A transaction can be reversed only once, and a reversal can't be reversed.
+  - A reversal that would push a balance below zero is rejected. For example, to reverse a
+    sale that has already been repaid, reverse the repayment first.
+- **Balance:** `SUM(balance_delta_paise)` per customer. It is never stored and never
+  computed in the frontend.
+
+### Database protections
+These back up the service rules at the database level:
+- CHECK constraints on each transaction kind's amounts.
+- The rule `credit_paise = 0 OR customer_id IS NOT NULL`.
+- A UNIQUE constraint on `reverses_id`.
+- Triggers that reject any UPDATE or DELETE on `transactions`.
+- Every SQLite transaction starts with `BEGIN IMMEDIATE`, so a balance check and the
+  insert that depends on it can't interleave with another request's write.
+
+### Daily report (`GET /api/reports/daily?date=YYYY-MM-DD`)
+See "Daily summary" above for the categories.
+- Reversals are reported separately, as positive amounts.
+- Gross sales are never reduced by a reversal; only the net figures are.
+
+### Migrations
+- `0002_customers_ledger` creates the shops, customers and transactions tables, the
+  append-only triggers, and the default shop.
+- `0003_customer_aliases` adds `customer_aliases`. It only adds a table, so existing
+  customers, their ids and every ledger row are untouched. A test upgrades a database
+  populated at 0002 and compares every row.
 
 ## Implementation phases (Round 2)
 

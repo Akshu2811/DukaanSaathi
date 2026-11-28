@@ -5,3 +5,5 @@ sqlalchemy==2.1.9
 alembic==1.20.1
 pydantic==2.14.4
 pydantic-settings==2.16.3
+# IANA timezone data for zoneinfo (Asia/Kolkata). Windows has no system tz database.
+tzdata==2026.6

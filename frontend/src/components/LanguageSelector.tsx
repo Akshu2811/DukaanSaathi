@@ -1,10 +1,9 @@
 import type { LanguagePreference } from '../api/types.ts'
-import type { UiStrings } from '../i18n/strings.ts'
+import { useI18n } from '../i18n/useI18n.ts'
 
 interface Props {
   value: LanguagePreference
   onChange: (value: LanguagePreference) => void
-  t: UiStrings
 }
 
 // Language names are always shown in their own script, so every shopkeeper can find theirs.
@@ -14,7 +13,8 @@ const OPTIONS: { value: Exclude<LanguagePreference, 'auto'>; label: string }[] =
   { value: 'en', label: 'English' },
 ]
 
-export function LanguageSelector({ value, onChange, t }: Props) {
+export function LanguageSelector({ value, onChange }: Props) {
+  const { t } = useI18n()
   return (
     <label className="flex items-center gap-2 text-sm">
       <span className="text-stone-600 dark:text-stone-400">{t.language}</span>

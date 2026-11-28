@@ -1,11 +1,11 @@
 import type { ProviderInfo } from '../api/types.ts'
 import type { SystemStatus } from '../hooks/useSystemStatus.ts'
 import type { UiStrings } from '../i18n/strings.ts'
+import { useI18n } from '../i18n/useI18n.ts'
 
 interface Props {
   status: SystemStatus
   onRetry: () => void
-  t: UiStrings
 }
 
 function Dot({ tone }: { tone: 'good' | 'warn' | 'bad' | 'idle' }) {
@@ -34,7 +34,8 @@ function providerLabel(kind: ProviderInfo['kind'], t: UiStrings): string {
   return { stt: t.speechInput, tts: t.speechOutput, llm: t.understanding }[kind]
 }
 
-export function SystemStatusPanel({ status, onRetry, t }: Props) {
+export function SystemStatusPanel({ status, onRetry }: Props) {
+  const { t } = useI18n()
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
       <h2 className="mb-2 text-lg font-semibold">{t.systemStatus}</h2>

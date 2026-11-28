@@ -1,10 +1,13 @@
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.main import create_app
@@ -42,7 +45,39 @@ def migrated_settings(settings: Settings) -> Settings:
     return settings
 
 
+class FakeClock:
+    """A settable clock. Default: 2026-11-28 11:30 IST (06:00 UTC)."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def set(self, iso_utc: str) -> None:
+        self.now = datetime.fromisoformat(iso_utc).replace(tzinfo=UTC)
+
+
 @pytest.fixture
-def client(migrated_settings: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(migrated_settings)) as test_client:
+def clock() -> FakeClock:
+    return FakeClock(datetime(2026, 11, 28, 6, 0, tzinfo=UTC))
+
+
+@pytest.fixture
+def app(migrated_settings: Settings, clock: FakeClock) -> FastAPI:
+    application = create_app(migrated_settings)
+    application.state.clock = clock
+    return application
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def db(app: FastAPI) -> Iterator[Session]:
+    """A direct database session, for checks that bypass the API."""
+    with app.state.session_factory() as session:
+        yield session
