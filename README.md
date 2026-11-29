@@ -15,12 +15,16 @@ Built for the Scaler × Wispr Flow India Ransom Voice Hackathon.
 >   verified aliases, so customers can be found in any of the three scripts.
 > - Every financial write is previewed and then explicitly confirmed.
 >
-> - **Phase 2, milestone 2A:** a text chat on the home screen records **English sales**
->   (cash and udhaar), showing where each amount came from, and saves only after an
->   explicit Confirm or "yes". No API keys are needed.
+> - **Phase 2, milestones 2A–2B:** a text chat on the home screen records **sales and
+>   customer payments in Telugu, Hindi and English**, including romanized and code-mixed
+>   messages, in cash and udhaar.
+>   - It shows where each amount came from.
+>   - It asks one question whenever an amount or customer is unclear.
+>   - It saves only after an explicit Confirm or "yes" (అవును / हाँ).
+>   - No API keys are needed.
 >
-> Telugu and Hindi in the chat, repayments, read-only questions, UPI, LLM extraction and
-> voice come in the next Phase 2 milestones. See [docs/architecture.md](docs/architecture.md).
+> Read-only questions, UPI, LLM extraction and voice come in the next Phase 2 milestones.
+> See [docs/architecture.md](docs/architecture.md).
 
 > **Security notice: `X-Shop-Id` is not authentication.** The API picks the shop from the
 > `X-Shop-Id` request header, or uses shop 1 when the header is absent. This is a

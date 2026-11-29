@@ -99,10 +99,14 @@ def send_message(
             type=body.selection.type,
             customer_id=body.selection.customer_id,
         )
-        result = service.handle_selection(db, shop_id, conversation_id, selection, now, _ttl(request))
+        result = service.handle_selection(
+            db, shop_id, conversation_id, selection, now, _ttl(request), body.language_override
+        )
     else:
         assert body.text is not None
-        result = service.handle_text(db, shop_id, conversation_id, body.text, now, _ttl(request))
+        result = service.handle_text(
+            db, shop_id, conversation_id, body.text, now, _ttl(request), body.language_override
+        )
     return _reply(db, shop_id, result)
 
 

@@ -295,6 +295,72 @@ error code.
 Telugu and Hindi chat (the assistant says so), repayments, read-only questions, UPI, LLM
 extraction, voice, and undo (reversals stay on the ledger and history screens).
 
+## Phase 2, milestone 2B: Telugu, Hindi and payments in the chat
+
+No database migration was needed: `pending_actions.kind` already allows `repayment`, and
+`conversations.language` already existed.
+
+### Language-specific understanding (`assistant/nlu/`)
+- **`tokens.py`** keeps Telugu and Devanagari vowel signs and viramas inside words. Python's
+  `\w` does not, and would split "రమేష్" into pieces. ZWNJ becomes a word break, so
+  "రమేష్‌కి" is read as name + suffix. The danda `।` and joining words (और / aur / మరియు)
+  are clause boundaries.
+- **`lexicon.py`** holds separate English, Hindi and Telugu lists (native script and common
+  romanized forms): role cues, sale-wide phrases, sale and payment verbs, name markers,
+  yes/no/cancel words and hints. They are merged, so code-mixed messages work. Each list
+  follows its own grammar:
+  - Hindi marks the customer with postpositions (रमेश **को** / **ने** / **जी**).
+    "500 **का सामान दिया**" is one sale phrase, so its "दिया" is never read as a cash payment.
+  - Telugu attaches suffixes to the name (రమేష్**కి**, సురేష్ **గారు**). ఇచ్చాను ("I
+    gave") describes goods given by the shop; ఇచ్చాడు / కట్టాడు ("he gave / paid") describes
+    the customer paying.
+- **`numbers.py`** reads amounts as integer paise, never through floats:
+  - Hindi words including डेढ़ (1½), ढाई (2½), साढ़े (+½), सवा (+¼) and पौने (−¼), computed in
+    quarter-rupees (साढ़े तीन सौ = 350, पौने दो सौ = 175).
+  - Telugu words, including one-word hundreds (ఐదొందలు = 500), the genitives వందల / వేల
+    and రెండున్నర (2½).
+  - Currency words in all three languages (₹, Rs, रुपये, రూపాయలు, rupaye, rupayalu).
+  - **A number word counts as money only with a scale word (sau, వంద, hundred, హజార్…) or a
+    currency word**, so "दो" ("give" / two) and "ek kilo" are never amounts. Digits are
+    always numbers.
+- **`language.py`** decides the reply language:
+  1. The app's manual choice (`language_override`).
+  2. Otherwise Telugu or Devanagari script.
+  3. Otherwise romanized keywords, but only with a clear margin and at least 3 words.
+  4. Otherwise the conversation keeps its current language, so a reply like "500" or "ok"
+     never flips it.
+
+  Detection is pure and runs before the locked transaction.
+- **`locales/en.py`, `hi.py`, `te.py`**: templates with the same names in each language. All
+  money text is still built by the backend.
+
+### Payments (repayments)
+- A payment verb (paid / चुकाए / ने … दिए / కట్టాడు / తీర్చాడు) with a customer and no sale
+  wording is a payment.
+- Its single field is the amount received. A debt word next to the amount ("udhaar ke 300
+  chukaye", "అప్పు 200 తీర్చాడు") still marks it as the payment. Two or more amounts lead to
+  a question, and every amount mentioned must be the payment.
+- The preview shows "Received in cash" and the balance before and after.
+  `ledger.plan_repayment` validates it.
+- An overpayment (`REPAYMENT_EXCEEDS_BALANCE`) is never accepted. The assistant states the
+  balance and asks for the correct amount, keeping the customer.
+- Confirmation uses the same atomic path as sales (`ledger.record_repayment(commit=False)`).
+- **Method:** the ledger records cash only. UPI, PhonePe, Google Pay and Paytm are refused
+  in all three languages and the assistant asks for the cash amount; they are never
+  recorded as cash.
+
+### Suggestions (pulled forward from 2C, without saving spellings)
+- When a name typed in another script has no verified alias, `identify_customer`'s
+  suggestions (transliteration and sound) appear as cards of type `suggestion`.
+- A tap is an explicit pick for this one task. Namesake verification still applies after it.
+- **No alias is saved**: "remember this spelling" stays a separate, confirmed step (2C).
+
+### Frontend
+- The language selector (Auto / తెలుగు / हिन्दी / English) is sent as `language_override`;
+  Auto sends none.
+- In Auto mode, the UI follows the conversation's detected language.
+- New: repayment preview cards, suggestion cards, and language-specific examples.
+
 ## Implementation phases (Round 2)
 
 | Phase | Scope |

@@ -166,17 +166,19 @@ const en = {
 
   // Assistant chat (milestone 2A: English sales)
   assistant: 'Assistant',
-  chatPlaceholder: 'Type a sale, e.g. Ramesh bought goods for 500, paid 200 cash',
+  chatPlaceholder: 'Type a sale or payment, e.g. Ramesh bought goods for 500, paid 200 cash',
   chatSend: 'Send',
   chatNew: 'New conversation',
-  chatEmpty: 'Tell me about a sale. Nothing is saved until you confirm.',
-  chatEnglishOnly: 'For now the assistant understands sales typed in English.',
+  chatEmpty: 'Tell me about a sale or a customer payment in English, Hindi or Telugu. Nothing is saved until you confirm.',
   chooseCustomer: 'Choose the customer:',
   checkSale: 'Check this sale',
   cashPaid: 'Cash paid',
   fromWords: (words: string) => `from "${words}"`,
   yourAnswer: (words: string) => `your answer "${words}"`,
   calculated: 'calculated',
+  checkPayment: 'Check this payment',
+  receivedInCash: 'Received in cash',
+  chooseSuggestion: 'Possible matches. Tap one only if it is the same person:',
 
   errors: {
     SELECTION_STALE: 'Those choices are out of date. Please use the latest message.',
@@ -376,17 +378,19 @@ const hi: UiStrings = {
   noMobile: 'मोबाइल नहीं',
 
   assistant: 'सहायक',
-  chatPlaceholder: 'बिक्री लिखें, जैसे: Ramesh bought goods for 500, paid 200 cash',
+  chatPlaceholder: 'बिक्री या भुगतान लिखें, जैसे: रमेश ने 500 का सामान लिया, 200 नकद दिए',
   chatSend: 'भेजें',
   chatNew: 'नई बातचीत',
-  chatEmpty: 'बिक्री के बारे में बताइए। पक्का करने तक कुछ भी सेव नहीं होगा।',
-  chatEnglishOnly: 'अभी सहायक सिर्फ़ अंग्रेज़ी में लिखी बिक्री समझता है।',
+  chatEmpty: 'हिंदी, तेलुगु या अंग्रेज़ी में बिक्री या ग्राहक का भुगतान बताइए। पक्का करने तक कुछ भी सेव नहीं होगा।',
   chooseCustomer: 'ग्राहक चुनें:',
   checkSale: 'यह बिक्री जाँचें',
   cashPaid: 'मिला नकद',
   fromWords: (words: string) => `"${words}" से`,
   yourAnswer: (words: string) => `आपका जवाब "${words}"`,
   calculated: 'गणना की गई',
+  checkPayment: 'यह भुगतान जाँचें',
+  receivedInCash: 'नकद मिला',
+  chooseSuggestion: 'संभावित ग्राहक। तभी चुनें जब पक्का हो कि यही व्यक्ति है:',
 
   errors: {
     SELECTION_STALE: 'ये विकल्प पुराने हो गए हैं। नए संदेश का इस्तेमाल करें।',
@@ -585,17 +589,19 @@ const te: UiStrings = {
   noMobile: 'మొబైల్ లేదు',
 
   assistant: 'సహాయకుడు',
-  chatPlaceholder: 'అమ్మకం టైప్ చేయండి, ఉదా: Ramesh bought goods for 500, paid 200 cash',
+  chatPlaceholder: 'అమ్మకం లేదా చెల్లింపు టైప్ చేయండి, ఉదా: రమేష్ 500 సరుకులు తీసుకున్నాడు, 200 నగదు ఇచ్చాడు',
   chatSend: 'పంపండి',
   chatNew: 'కొత్త సంభాషణ',
-  chatEmpty: 'అమ్మకం గురించి చెప్పండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.',
-  chatEnglishOnly: 'ప్రస్తుతం సహాయకుడు ఇంగ్లీష్‌లో టైప్ చేసిన అమ్మకాలను మాత్రమే అర్థం చేసుకుంటాడు.',
+  chatEmpty: 'తెలుగు, హిందీ లేదా ఇంగ్లీష్‌లో అమ్మకం లేదా కస్టమర్ చెల్లింపు గురించి చెప్పండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.',
   chooseCustomer: 'కస్టమర్‌ను ఎంచుకోండి:',
   checkSale: 'ఈ అమ్మకాన్ని సరిచూడండి',
   cashPaid: 'చెల్లించిన నగదు',
   fromWords: (words: string) => `"${words}" నుండి`,
   yourAnswer: (words: string) => `మీ సమాధానం "${words}"`,
   calculated: 'లెక్కించబడింది',
+  checkPayment: 'ఈ చెల్లింపును సరిచూడండి',
+  receivedInCash: 'నగదుగా వచ్చింది',
+  chooseSuggestion: 'సాధ్యమైన కస్టమర్లు. అదే వ్యక్తి అని ఖచ్చితంగా తెలిస్తేనే ఎంచుకోండి:',
 
   errors: {
     SELECTION_STALE: 'ఈ ఎంపికలు పాతవి. తాజా సందేశాన్ని ఉపయోగించండి.',

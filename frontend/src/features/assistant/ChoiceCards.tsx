@@ -31,10 +31,13 @@ export function ChoiceCards({ offer, busy, onSelect }: Props) {
     )
   }
 
+  const suggestion = offer.type === 'suggestion'
   return (
-    <Card>
-      <p className="mb-2 text-sm text-stone-600 dark:text-stone-400">{t.chooseCustomer}</p>
-      <div className="flex flex-col gap-2" data-testid="assistant-candidates">
+    <Card className={suggestion ? 'border-dashed border-amber-400 dark:border-amber-700' : ''}>
+      <p className="mb-2 text-sm text-stone-600 dark:text-stone-400">
+        {suggestion ? t.chooseSuggestion : t.chooseCustomer}
+      </p>
+      <div className="flex flex-col gap-2" data-testid={suggestion ? 'assistant-suggestions' : 'assistant-candidates'}>
         {offer.customers.map((customer) => (
           <button
             key={customer.id}

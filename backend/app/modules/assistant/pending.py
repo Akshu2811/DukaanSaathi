@@ -140,10 +140,11 @@ def confirm(db: Session, shop_id: int, action_id: int, now: datetime) -> Confirm
         expire(db, action.id, now)
         return ConfirmOutcome("expired", action)
 
-    if action.kind != "sale":
-        raise DomainError("ACTION_KIND_UNSUPPORTED", f"Cannot confirm a {action.kind} yet.")
+    record = {"sale": ledger.record_sale, "repayment": ledger.record_repayment}.get(action.kind)
+    if record is None:
+        raise DomainError("ACTION_KIND_UNSUPPORTED", f"Cannot confirm a {action.kind}.")
     try:
-        result = ledger.record_sale(
+        result = record(
             db,
             shop_id,
             **action.payload,

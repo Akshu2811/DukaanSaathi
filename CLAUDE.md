@@ -45,9 +45,12 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
       aliases, and progressive `identify_customer`.
     - `ledger/`: the only writer of financial rows. Preview/commit for sales, repayments and reversals.
     - `reports/`: the daily summary in the business timezone, and the outstanding list.
-    - `assistant/`: Phase 2 chat. `nlu/` (numbers, rules, roles, grounding, confirm words; pure,
-      no DB), `dialogue.py` (the step machine for one turn), `pending.py` (atomic confirmation),
-      `service.py` (turn transaction + conditional state write), `router.py`.
+    - `assistant/`: Phase 2 chat. `nlu/` (tokens, lexicon per language, numbers, rules, roles,
+      grounding, language, confirm words; pure, no DB), `dialogue.py` (the step machine for one
+      turn; sales and repayments), `pending.py` (atomic confirmation), `service.py` (turn
+      transaction + conditional state write), `locales/{en,hi,te}.py` (replies), `router.py`.
+      Add language words to `nlu/lexicon.py`, not to the parser. Number words need a scale or
+      currency word to count as money.
       Never hold a DB transaction across extraction or provider calls. Only `pending.confirm`
       calls `ledger.record_*` (with `commit=False`) from the chat.
   - `app/core/`: `errors.py` (`DomainError` → `{"error": {code, message, details}}`), `money.py`

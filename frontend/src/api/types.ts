@@ -275,24 +275,43 @@ export interface AssistantSalePreview {
   balance_after_paise: number | null
 }
 
-export interface AssistantPendingAction {
-  id: number
-  kind: 'sale' | 'repayment'
-  status: string
-  preview: AssistantSalePreview
-  evidence: Record<'total' | 'cash' | 'credit', AmountEvidence>
-  expires_at: string
+export interface AssistantRepaymentPreview {
+  customer: CustomerBrief
+  amount_paise: number
+  method: 'cash'
+  balance_before_paise: number
+  balance_after_paise: number
 }
+
+export type AssistantPendingAction =
+  | {
+      id: number
+      kind: 'sale'
+      status: string
+      preview: AssistantSalePreview
+      evidence: Record<'total' | 'cash' | 'credit', AmountEvidence>
+      expires_at: string
+    }
+  | {
+      id: number
+      kind: 'repayment'
+      status: string
+      preview: AssistantRepaymentPreview
+      evidence: Record<'repayment', AmountEvidence>
+      expires_at: string
+    }
 
 export interface AssistantOffer {
   offer_id: string
-  type: 'candidate' | 'verify_namesake'
+  /** candidate: one of several matches; suggestion: a possible match by spelling or sound. */
+  type: 'candidate' | 'suggestion' | 'verify_namesake'
   customers: CustomerBrief[]
 }
 
 export interface AssistantConversation {
   id: number
-  language: string
+  /** The conversation's reply language (detected, or the manual choice). */
+  language: LanguageCode
   step: string
   state_version: number
   turns: AssistantTurn[]
@@ -308,6 +327,10 @@ export interface AssistantReply {
 }
 
 /** Exactly one of text (a typed message) or selection (a tapped card). */
-export type AssistantMessage =
+export type AssistantMessage = (
   | { text: string }
   | { selection: { offer_id: string; type: AssistantOffer['type']; customer_id: number } }
+) & {
+  /** The app's manual language choice; omitted in Auto mode. */
+  language_override?: LanguageCode
+}

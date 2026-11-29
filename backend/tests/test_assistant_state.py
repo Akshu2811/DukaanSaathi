@@ -136,7 +136,7 @@ def test_offer_cannot_be_reused(client: TestClient, two_rameshes: tuple[dict, di
         {},
         {"text": "   "},
         {"text": "hi", "selection": {"offer_id": "1-1", "type": "candidate", "customer_id": 1}},
-        {"selection": {"offer_id": "1-1", "type": "suggestion", "customer_id": 1}},
+        {"selection": {"offer_id": "1-1", "type": "alias", "customer_id": 1}},
         {"selection": {"offer_id": "1-1", "type": "candidate", "customer_id": "1"}},
     ],
 )

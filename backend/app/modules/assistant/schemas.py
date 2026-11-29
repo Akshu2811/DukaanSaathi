@@ -11,7 +11,7 @@ class SelectionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     offer_id: str = Field(min_length=1, max_length=64)
-    type: Literal["candidate", "verify_namesake"]
+    type: Literal["candidate", "suggestion", "verify_namesake"]
     customer_id: StrictInt
 
 
@@ -22,7 +22,7 @@ class MessageIn(BaseModel):
 
     text: str | None = Field(default=None, max_length=500)
     selection: SelectionIn | None = None
-    # Accepted for forward compatibility; milestone 2A understands English only.
+    # The app's manual language choice. None = detect from each message.
     language_override: Literal["te", "hi", "en"] | None = None
 
     @model_validator(mode="after")
@@ -58,7 +58,7 @@ class PendingActionOut(BaseModel):
 
 class OfferOut(BaseModel):
     offer_id: str
-    type: Literal["candidate", "verify_namesake"]
+    type: Literal["candidate", "suggestion", "verify_namesake"]
     customers: list[CustomerBrief]
 
 

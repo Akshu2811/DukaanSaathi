@@ -7,7 +7,13 @@ import {
   getConversation,
   sendAssistantMessage,
 } from '../../api/client.ts'
-import type { AssistantConversation, AssistantMessage, AssistantReply, CustomerBrief } from '../../api/types.ts'
+import type {
+  AssistantConversation,
+  AssistantMessage,
+  AssistantReply,
+  CustomerBrief,
+  LanguageCode,
+} from '../../api/types.ts'
 import { Button, Card, ErrorBanner, Loading } from '../../components/ui.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
 import { ChoiceCards } from './ChoiceCards.tsx'
@@ -49,6 +55,10 @@ async function openConversation(): Promise<AssistantConversation> {
 interface Props {
   /** Called after the chat saves a new ledger row, so other panels can refresh. */
   onSaved?: () => void
+  /** The app's manual language choice; null in Auto mode (the backend detects each message). */
+  languageOverride?: LanguageCode | null
+  /** Reports the conversation's language, so the app can follow it in Auto mode. */
+  onLanguage?: (language: LanguageCode) => void
 }
 
 /**
@@ -56,7 +66,7 @@ interface Props {
  * which customer, which amount is which. This screen only shows the conversation and sends
  * text, card taps, and explicit Confirm / Cancel.
  */
-export function ChatScreen({ onSaved }: Props) {
+export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Props) {
   const { t } = useI18n()
   const [conversation, setConversation] = useState<AssistantConversation | null>(null)
   const [text, setText] = useState('')
@@ -103,8 +113,18 @@ export function ChatScreen({ onSaved }: Props) {
     }
   }
 
+  const conversationLanguage = conversation?.language
+  useEffect(() => {
+    if (conversationLanguage) onLanguage?.(conversationLanguage)
+  }, [conversationLanguage, onLanguage])
+
   const send = (message: AssistantMessage) =>
-    run(() => sendAssistantMessage((conversation as AssistantConversation).id, message))
+    run(() =>
+      sendAssistantMessage(
+        (conversation as AssistantConversation).id,
+        languageOverride ? { ...message, language_override: languageOverride } : message,
+      ),
+    )
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -151,7 +171,6 @@ export function ChatScreen({ onSaved }: Props) {
         {conversation.turns.length === 0 ? (
           <div className="text-sm text-stone-500">
             <p>{t.chatEmpty}</p>
-            <p className="mt-1">{t.chatEnglishOnly}</p>
           </div>
         ) : (
           <ol className="flex flex-col gap-2" data-testid="assistant-turns">
