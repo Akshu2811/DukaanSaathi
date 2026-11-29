@@ -39,6 +39,7 @@ from app.modules.assistant.nlu.grounding import (
     Evidence,
     SaleAmounts,
     answer_paid,
+    answer_remainder,
     answer_repayment,
     answer_total,
     apply_method,
@@ -403,7 +404,7 @@ class Turn:
                 self._retry()
                 return
             task["mobile"] = digits
-        elif awaiting in ("total", "paid", "cash", "method", "repayment"):
+        elif awaiting in ("total", "paid", "cash", "method", "repayment", "remainder"):
             # ("cash" is how a state stored before 2U asked for the amount paid now.)
             amounts = self._amounts()
             if awaiting == "total":
@@ -418,6 +419,22 @@ class Turn:
                     self._retry()
                     return
                 amounts.fields.update(updates)
+            elif awaiting == "remainder":
+                # The unpaid rest of a sale the LLM helped read (2D): udhaar only if the
+                # shopkeeper says so.
+                detail = task.get("method_for") or {}
+                remainder = int(detail.get("amount_paise", 0))
+                choice = answer_remainder(parsed)
+                # An amount in the reply must be exactly the unpaid rest ("cash 300"); any other
+                # amount ("cash 100", "100 udhaar") would be silently dropped, so ask again.
+                if choice is None or any(m.paise != remainder for m in parsed.money):
+                    self._retry()
+                    return
+                if choice == "credit":
+                    amounts.fields["credit"] = Evidence(remainder, "answer", parsed.raw)
+                else:
+                    apply_method(amounts, choice, detail, parsed.raw)  # type: ignore[arg-type]
+                task["method_for"] = None
             elif awaiting == "method":
                 method = said_method(parsed)
                 if method is None:
@@ -549,6 +566,9 @@ class Turn:
             elif resolution.ask == "method":
                 task["method_for"] = resolution.detail
                 text = self.t.ask_method(r.rupees, resolution.detail["amount_paise"])
+            elif resolution.ask == "remainder":
+                task["method_for"] = resolution.detail
+                text = self.t.ask_remainder(r.rupees, resolution.detail["amount_paise"])
             else:
                 text = self.t.ASK_PAID
             self._ask("collecting", resolution.ask, text)

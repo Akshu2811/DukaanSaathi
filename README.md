@@ -29,8 +29,23 @@ Built for the Scaler × Wispr Flow India Ransom Voice Hackathon.
 >   and the chat. **UPI is what the shopkeeper declares**: nothing is verified with a bank or
 >   UPI app, and there is no payment gateway, QR code or reconciliation.
 >
-> LLM extraction and voice come in the next Phase 2 milestones.
+> - **2D:** optional Sarvam LLM extraction (`LLM_PROVIDER=sarvam` plus `SARVAM_API_KEY`) helps
+>   read messages the rules can't, such as amounts with no cue word. Its answers are checked
+>   against the message and the rules, it never decides cash or UPI, and every entry still
+>   needs your confirmation. Without a key, everything works through the rules.
+>
+> Voice comes in the next Phase 2 milestone.
 > See [docs/architecture.md](docs/architecture.md).
+
+> **Privacy: what is sent to Sarvam.** With `LLM_PROVIDER=sarvam`, the text of some chat
+> messages, those the built-in rules cannot fully read (for example an amount with no word
+> saying what it is), is sent to Sarvam's external API to help interpret it. That text can
+> include customer names and amounts you typed. Messages the rules understand on their own,
+> short answers ("500", "cash"), questions and record requests are not sent, and nothing
+> from the database is sent. The API key stays on the backend and is never sent to the
+> browser or written to logs. If Sarvam fails or is slow, the app falls back to the rules.
+> Avoid typing sensitive details the shop doesn't need. With the default
+> `LLM_PROVIDER=mock`, nothing is sent anywhere. Details: [docs/providers.md](docs/providers.md).
 
 > **Security notice: `X-Shop-Id` is not authentication.** The API picks the shop from the
 > `X-Shop-Id` request header, or uses shop 1 when the header is absent. This is a

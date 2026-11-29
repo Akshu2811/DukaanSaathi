@@ -36,8 +36,9 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
 
 - `backend/`: FastAPI app factory `app.main:create_app` (run with `--factory`).
   - `app/core/`: settings (`config.py`), engine and session (`db.py`), languages.
-  - `app/providers/`: STT/TTS/LLM interfaces (`base.py`), mocks, and `registry.py`
-    (unknown or unimplemented providers fall back to mock).
+  - `app/providers/`: STT/TTS/LLM interfaces (`base.py`), mocks, `sarvam.py` (the Sarvam LLM,
+    2D; standard-library HTTP, key only in the header, never logged), and `registry.py`
+    (unknown, unimplemented or keyless providers fall back to mock).
   - `app/api/system.py`: `GET /api/health` (503 if the DB is down or migrations are pending)
     and `GET /api/capabilities`.
   - `app/modules/`: business domains, each with models, schemas, service and router.
@@ -49,8 +50,9 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
     - `ledger/`: the only writer of financial rows. Preview/commit for sales, repayments and reversals.
     - `reports/`: the daily summary in the business timezone, and the outstanding list.
     - `assistant/`: Phase 2 chat. `nlu/` (tokens, lexicon per language, numbers, rules, roles,
-      grounding, language, confirm words, `requests.py` for 2C questions / aliases / registration;
-      pure, no DB), `dialogue.py` (the step machine for one turn; sales, repayments, read-only
+      grounding, language, confirm words, `requests.py` for 2C questions / aliases / registration,
+      `llm.py` for 2D LLM extraction that only fills gaps the rules leave, after grounding and
+      agreement checks, never deciding cash or UPI; pure, no DB), `dialogue.py` (the step machine for one turn; sales, repayments, read-only
       questions, and alias / registration proposals kept in the conversation state and saved
       only on an explicit yes), `pending.py` (atomic confirmation), `service.py` (turn
       transaction + conditional state write), `locales/{en,hi,te}.py` (replies), `router.py`.
@@ -93,6 +95,9 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
 ## Conventions
 
 - Pinned Python dependencies live in `backend/requirements*.txt` (Python 3.13). Node 24.
+- Automated tests never call Sarvam: providers are tested with canned HTTP responses and the
+  chat with a fake LLM. `backend/scripts/evaluate_llm.py` is the manual live evaluation (uses
+  the real key from `.env`, about 60 small calls).
 - Every new backend feature gets pytest coverage. Tests use temporary SQLite files through
   `tests/conftest.py`'s `make_settings` (ignores the real `.env`). `tests/api.py` has the request
   helpers, and the `clock` fixture controls timestamps.

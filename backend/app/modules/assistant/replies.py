@@ -38,6 +38,9 @@ def evidence_line(t: ModuleType, field: str, ev: dict[str, Any]) -> str:
         return f"{t.FIELD[field]} {amount} ({t.calculated(t.FORMULAS.get(ev['text'], ev['text']))})"
     if ev["source"] == "answer":
         return f"{t.FIELD[field]} {amount} ({t.your_answer(ev['text'])})"
+    if ev["source"] == "model":
+        # The amount is in the message; its role was understood by the LLM (2D).
+        return f"{t.FIELD[field]} {amount} ({t.understood(ev['text'])})"
     return f"{t.FIELD[field]} {amount} ({t.from_words(ev['text'])})"
 
 

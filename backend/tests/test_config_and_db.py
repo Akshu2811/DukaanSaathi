@@ -11,6 +11,15 @@ def test_blank_api_key_is_treated_as_missing(tmp_path: Path) -> None:
     assert make_settings(tmp_path, sarvam_api_key="   ").sarvam_api_key is None
 
 
+def test_placeholder_api_key_is_treated_as_missing(tmp_path: Path) -> None:
+    assert make_settings(tmp_path, sarvam_api_key="paste_your_sarvam_api_key_here").sarvam_api_key is None
+    assert make_settings(tmp_path, sarvam_api_key="sk_real_looking").sarvam_api_key == "sk_real_looking"
+
+
+def test_sarvam_model_defaults_to_sarvam_105b(tmp_path: Path) -> None:
+    assert make_settings(tmp_path).sarvam_llm_model == "sarvam-105b"
+
+
 def test_cors_origins_are_comma_separated(tmp_path: Path) -> None:
     settings = make_settings(tmp_path, cors_origins="http://a.test, http://b.test ,")
     assert settings.cors_origin_list == ["http://a.test", "http://b.test"]

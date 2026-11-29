@@ -146,7 +146,7 @@ def send_message(
         assert body.text is not None
         result = service.handle_text(
             db, shop_id, conversation_id, body.text, now, _ttl(request), body.language_override,
-            timezone=_tz(request),
+            timezone=_tz(request), llm=request.app.state.providers.llm,
         )
     return _reply(db, shop_id, result)
 

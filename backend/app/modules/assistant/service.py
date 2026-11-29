@@ -24,18 +24,22 @@ from app.modules.assistant import pending
 from app.modules.assistant.dialogue import Selection, Turn, initial_state
 from app.modules.assistant.models import Conversation, ConversationTurn, PendingAction
 from app.modules.assistant.nlu import language as lang
+from app.modules.assistant.nlu.llm import improve
 from app.modules.assistant.nlu.requests import understand
 from app.modules.assistant.nlu.rules import Parsed
 from app.modules.customers.models import Customer
 from app.modules.ledger.models import LedgerTransaction
+from app.providers.base import LLMProvider
 
 MAX_ATTEMPTS = 3
 TURN_HISTORY = 100
 
 
-def extract(text: str) -> Parsed:
-    """Language understanding. Must not touch the database."""
-    return understand(text)
+def extract(text: str, llm: LLMProvider | None = None) -> Parsed:
+    """Language understanding: the rules, then the LLM for messages they cannot fully read
+    (milestone 2D; see nlu/llm.py). Must not touch the database, and runs with no database
+    transaction open, so a slow LLM call never holds a lock."""
+    return improve(understand(text), llm)
 
 
 @dataclass
@@ -186,9 +190,10 @@ def handle_text(
     ttl_seconds: int,
     language_override: str | None = None,
     timezone: str = DEFAULT_TIMEZONE,
+    llm: LLMProvider | None = None,
 ) -> TurnResult:
     db.rollback()  # end the shop-check transaction: no lock is held during extraction
-    parsed = extract(text)
+    parsed = extract(text, llm)
     detected = lang.detect(text).language  # pure; the current language is read in the turn
     return _run_turn(
         db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,

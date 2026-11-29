@@ -24,6 +24,7 @@ class RoleResult:
     conflict: bool
     evidence: str  # the words that justify the role, e.g. "for 500"
     with_total: bool = False  # a UPI amount that is also described as the total
+    from_model: bool = False  # no cue word: the role was proposed by the LLM (2D)
 
 
 def _clauses(parsed: Parsed) -> list[int]:
@@ -90,6 +91,11 @@ def assign_roles(parsed: Parsed) -> list[RoleResult]:
         span_start = min([m.start] + [c.start for c in cue_of[idx]])
         span_end = max([m.end] + [c.end for c in cue_of[idx]])
         evidence = parsed.raw[parsed.tokens[span_start].start : parsed.tokens[span_end - 1].end]
+        from_model = False
+        if not found and m.start in parsed.model_roles:
+            # No cue word: use the LLM's grounded proposal (total or paid only;
+            # never udhaar or a payment method).
+            found, from_model = {parsed.model_roles[m.start]}, True
         results.append(
             RoleResult(
                 mention=m,
@@ -98,6 +104,7 @@ def assign_roles(parsed: Parsed) -> list[RoleResult]:
                 evidence=evidence,
                 # "goods worth 500, paid by UPI": one amount that is both the total and UPI.
                 with_total=with_total and found == {"upi"},
+                from_model=from_model,
             )
         )
     return results

@@ -12,6 +12,7 @@ from typing import Literal
 from app.core.config import Settings
 from app.providers.base import LLMProvider, SpeechToTextProvider, TextToSpeechProvider
 from app.providers.mock import MockLLM, MockSpeechToText, MockTextToSpeech
+from app.providers.sarvam import SarvamLLM
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ _TTS_FACTORIES: dict[str, Callable[[Settings], TextToSpeechProvider]] = {
 }
 _LLM_FACTORIES: dict[str, Callable[[Settings], LLMProvider]] = {
     "mock": lambda _settings: MockLLM(),
+    "sarvam": SarvamLLM,  # milestone 2D: extraction only
 }
 
 
@@ -65,6 +67,11 @@ def _resolve[T: (SpeechToTextProvider, TextToSpeechProvider, LLMProvider)](
         factory = factories["mock"]
 
     provider = factory(settings)
+    if not provider.available and requested != "mock" and reason is None:
+        # Selected but not usable (for example, no API key): typed input and the rules work.
+        reason = f"'{requested}' {kind} provider has no API key configured; using mock."
+        logger.warning(reason)
+        provider = factories["mock"](settings)
     status = ProviderStatus(
         kind=kind,
         requested=requested,

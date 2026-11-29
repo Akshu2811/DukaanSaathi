@@ -103,7 +103,7 @@ EN = Lexicon(
                           "takes", "taken", "sale", "sold", "sell", "goods", "items", "saman",
                           "saaman", "worth", "bill"}),
     repayment_words=frozenset({"repaid", "repay", "repays", "repayment", "returned", "settled",
-                               "cleared", "payment", "towards"}),
+                               "cleared", "payment", "towards", "dues"}),
     pay_words=frozenset({"paid", "pay", "pays", "gave", "given"}),
     query_words=frozenset({"balance", "owe", "owes", "outstanding", "history", "transactions",
                            "summary", "report", "statement", "ledger", "how", "much"}),

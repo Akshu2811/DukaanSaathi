@@ -55,6 +55,10 @@ def from_words(text: str) -> str:
     return f'from "{text}"'
 
 
+def understood(text: str) -> str:
+    return f'understood from "{text}"'
+
+
 def your_answer(text: str) -> str:
     return f'your answer: "{text}"'
 
@@ -291,6 +295,10 @@ CORRECTED = "Updated. The earlier preview was not saved."
 CORRECTION_HINT = (
     'Tell me the amount with the method, for example "UPI 400" or "cash 300", or say "no" to cancel.'
 )
+
+
+def ask_remainder(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} is not paid yet. Is it udhaar, or was it paid in cash or by UPI? Say "udhaar", "cash" or "UPI".'
 
 
 def ask_method(rupees: Rupees, amount: int) -> str:
