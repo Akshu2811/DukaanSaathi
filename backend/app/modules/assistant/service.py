@@ -23,6 +23,7 @@ from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.assistant import pending
 from app.modules.assistant.dialogue import Selection, Turn, initial_state
 from app.modules.assistant.models import Conversation, ConversationTurn, PendingAction
+from app.modules.assistant.nlu import language as lang
 from app.modules.assistant.nlu.rules import Parsed, parse
 from app.modules.customers.models import Customer
 from app.modules.ledger.models import LedgerTransaction
@@ -70,13 +71,22 @@ def get_conversation(db: Session, shop_id: int, conversation_id: int) -> Convers
 
 
 def write_state(
-    db: Session, conversation_id: int, *, expected_version: int, state: dict, now: datetime
+    db: Session,
+    conversation_id: int,
+    *,
+    expected_version: int,
+    state: dict,
+    now: datetime,
+    language: str | None = None,
 ) -> None:
     """Conditional write: fails if anyone changed the conversation since it was read."""
+    values: dict = {"state": state, "state_version": expected_version + 1, "updated_at": now}
+    if language is not None:
+        values["language"] = language
     result = db.execute(
         update(Conversation)
         .where(Conversation.id == conversation_id, Conversation.state_version == expected_version)
-        .values(state=state, state_version=expected_version + 1, updated_at=now)
+        .values(**values)
         .execution_options(synchronize_session=False)
     )
     if result.rowcount != 1:
@@ -96,12 +106,16 @@ def _run_turn(
     user_text: str,
     source: str,
     apply: Callable[[Turn], None],
+    detected: str | None = None,
+    override: str | None = None,
 ) -> TurnResult:
     failures: dict[int, DomainError] = {}
     for _ in range(MAX_ATTEMPTS):
         try:
             conversation = get_conversation(db, shop_id, conversation_id)  # BEGIN IMMEDIATE
             version = conversation.state_version
+            # Reply language: the manual choice, else a confident detection, else keep the current one.
+            language = override or detected or conversation.language or "en"
             turn = Turn(
                 db=db,
                 shop_id=shop_id,
@@ -110,24 +124,27 @@ def _run_turn(
                 ttl_seconds=ttl_seconds,
                 state=conversation.state,
                 next_version=version + 1,
+                language=language,
                 failures=failures,
             )
             apply(turn)
             db.add(
                 ConversationTurn(
                     conversation_id=conversation.id, role="user", text=user_text[:2000],
-                    language="en", source=source, created_at=now,
+                    language=language, source=source, created_at=now,
                 )
             )
             for message in turn.messages:
                 db.add(
                     ConversationTurn(
                         conversation_id=conversation.id, role="assistant", text=message,
-                        language="en", source="text", created_at=now,
+                        language=language, source="text", created_at=now,
                     )
                 )
             db.flush()
-            write_state(db, conversation.id, expected_version=version, state=turn.state, now=now)
+            write_state(
+                db, conversation.id, expected_version=version, state=turn.state, now=now, language=language
+            )
             db.commit()
         except pending.ConfirmValidationFailed as failed:
             db.rollback()
@@ -153,25 +170,39 @@ def _run_turn(
 
 
 def handle_text(
-    db: Session, shop_id: int, conversation_id: int, text: str, now: datetime, ttl_seconds: int
+    db: Session,
+    shop_id: int,
+    conversation_id: int,
+    text: str,
+    now: datetime,
+    ttl_seconds: int,
+    language_override: str | None = None,
 ) -> TurnResult:
     db.rollback()  # end the shop-check transaction: no lock is held during extraction
     parsed = extract(text)
+    detected = lang.detect(text).language  # pure; the current language is read in the turn
     return _run_turn(
         db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
         user_text=text.strip(), source="text", apply=lambda t: t.on_text(parsed),
+        detected=detected, override=language_override,
     )
 
 
 def handle_selection(
-    db: Session, shop_id: int, conversation_id: int, selection: Selection, now: datetime, ttl_seconds: int
+    db: Session,
+    shop_id: int,
+    conversation_id: int,
+    selection: Selection,
+    now: datetime,
+    ttl_seconds: int,
+    language_override: str | None = None,
 ) -> TurnResult:
     db.rollback()
     label = "Verified" if selection.type == "verify_namesake" else "Selected"
     return _run_turn(
         db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
         user_text=f"{label} customer #{selection.customer_id}", source="selection",
-        apply=lambda t: t.on_selection(selection),
+        apply=lambda t: t.on_selection(selection), override=language_override,
     )
 
 

@@ -14,9 +14,12 @@ class Chat:
         self.id = response.json()["id"]
         self.last: dict[str, Any] = response.json()
 
-    def send(self, text: str, expect: int = 200) -> dict[str, Any]:
+    def send(self, text: str, expect: int = 200, language: str | None = None) -> dict[str, Any]:
+        body: dict[str, Any] = {"text": text}
+        if language is not None:
+            body["language_override"] = language
         response = self.client.post(
-            f"/api/assistant/conversations/{self.id}/messages", json={"text": text}, headers=self.headers
+            f"/api/assistant/conversations/{self.id}/messages", json=body, headers=self.headers
         )
         assert response.status_code == expect, response.text
         body = response.json()
@@ -76,6 +79,44 @@ class Chat:
     @property
     def step(self) -> str:
         return self.last["step"]
+
+
+def register_with_aliases(
+    client: TestClient,
+    first: str,
+    last: str,
+    mobile: str | None = None,
+    aliases: list[tuple[str, str]] | None = None,
+) -> dict[str, Any]:
+    """Register a customer (canonical English name) and add verified aliases [(part, spelling)]."""
+    response = client.post("/api/customers", json={"first_name": first, "last_name": last, "mobile": mobile})
+    assert response.status_code == 201, response.text
+    customer = response.json()["customer"]
+    for part, spelling in aliases or []:
+        added = client.post(
+            f"/api/customers/{customer['id']}/aliases",
+            json={"name_part": part, "alias": spelling, "confirmed": True},
+        )
+        assert added.status_code == 201, added.text
+    return customer
+
+
+def credit_sale(client: TestClient, customer_id: int, rupees: int) -> None:
+    """Give a customer an outstanding balance through the Phase 1 API."""
+    import uuid
+
+    response = client.post(
+        "/api/ledger/sales",
+        json={
+            "customer_id": customer_id,
+            "total_paise": rupees * 100,
+            "cash_paise": 0,
+            "identity_confirmed": True,
+            "confirmed": True,
+            "idempotency_key": uuid.uuid4().hex,
+        },
+    )
+    assert response.status_code == 201, response.text
 
 
 def ledger_count(client: TestClient, shop: int | None = None) -> int:

@@ -1,8 +1,16 @@
 """Finds the numbers in a message and decides which of them are amounts of money.
 
-Every amount is converted to integer paise by splitting strings, never via floats.
-Numbers that are not money are kept with another kind, so they are never mistaken for
-amounts: quantities ("5 kg"), mobile numbers (10+ digits), dates ("12/11") and times.
+Every amount is converted to integer paise by splitting strings (digits) or by integer
+arithmetic in quarter-rupees (number words such as डेढ़ सौ = 150, सवा सौ = 125). Floats are
+never used.
+
+Numbers that are not money keep another kind, so they are never mistaken for amounts:
+quantities ("5 kg", "2 किलो"), mobile numbers (10+ digits), dates ("12/11") and times.
+
+Number WORDS (English, Hindi, Telugu, native or romanized) count as money only when they
+contain a scale word (hundred / सौ / వంద …) or are followed by a currency word (rupees /
+रुपये / రూపాయలు). This keeps everyday words that are also numbers ("दो" = two / give,
+"ek" = one / a) from turning into amounts.
 """
 
 from dataclasses import dataclass
@@ -19,21 +27,84 @@ _UNITS = frozenset(
         "litre", "litres", "liter", "liters", "ml", "packet", "packets", "pkt", "pkts", "pc",
         "pcs", "piece", "pieces", "dozen", "bag", "bags", "bottle", "bottles", "box", "boxes",
         "units", "unit", "nos", "items", "item",
+        "किलो", "ग्राम", "लीटर", "पैकेट", "दर्जन", "बोतल", "थैली", "पीस",
+        "కిలో", "కిలోలు", "కేజీ", "కేజీలు", "గ్రాములు", "లీటర్", "లీటర్లు", "ప్యాకెట్", "ప్యాకెట్లు",
+        "డజను", "బస్తా", "సీసా",
     }
 )  # fmt: skip
-_CURRENCY_BEFORE = frozenset({"₹", "rs", "inr"})
-_CURRENCY_AFTER = frozenset({"rupees", "rupee", "rs", "₹", "bucks"})
+_CURRENCY_BEFORE = frozenset({"₹", "rs", "inr", "रु", "रू", "రూ"})
+_CURRENCY_AFTER = frozenset(
+    {"rupees", "rupee", "rs", "₹", "bucks", "रुपये", "रुपए", "रुपया", "रुपयों", "रु", "रू",
+     "rupaye", "rupay", "rupiya", "rupya", "rupaiye", "రూపాయలు", "రూపాయల", "రూపాయి", "రూ",
+     "rupayalu", "rupayala", "rupai"}
+)  # fmt: skip
 
-_SMALL = {
+# Values in whole rupees. ("unit", n) adds; ("scale", n) multiplies; ("hundreds", n) is a
+# one-word "n hundred" (Telugu ఐదొందలు); ("frac", quarters) is a Hindi/Telugu fraction prefix.
+_UNIT_WORDS: dict[str, int] = {
+    # English
     "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
     "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
     "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
     "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
     "seventy": 70, "eighty": 80, "ninety": 90,
+    # Hindi (Devanagari)
+    "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पाँच": 5, "पांच": 5, "छह": 6, "छः": 6, "छे": 6,
+    "सात": 7, "आठ": 8, "नौ": 9, "दस": 10, "ग्यारह": 11, "बारह": 12, "तेरह": 13, "चौदह": 14,
+    "पंद्रह": 15, "पन्द्रह": 15, "सोलह": 16, "सत्रह": 17, "अठारह": 18, "उन्नीस": 19, "बीस": 20,
+    "पच्चीस": 25, "तीस": 30, "पैंतीस": 35, "चालीस": 40, "पैंतालीस": 45, "पचास": 50,
+    "पचपन": 55, "साठ": 60, "पैंसठ": 65, "सत्तर": 70, "पचहत्तर": 75, "अस्सी": 80, "पचासी": 85,
+    "नब्बे": 90, "पंचानवे": 95,
+    # Hindi (romanized)
+    "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6,
+    "che": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10, "gyarah": 11, "barah": 12,
+    "pandrah": 15, "bees": 20, "pachees": 25, "pachchis": 25, "tees": 30, "chalis": 40,
+    "chalees": 40, "pachas": 50, "pachaas": 50, "saath": 60, "sattar": 70, "pachattar": 75,
+    "assi": 80, "nabbe": 90,
+    # Telugu (script)
+    "ఒకటి": 1, "ఒక": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5, "అయిదు": 5, "ఆరు": 6,
+    "ఏడు": 7, "ఎనిమిది": 8, "తొమ్మిది": 9, "పది": 10, "పదకొండు": 11, "పన్నెండు": 12,
+    "పదిహేను": 15, "ఇరవై": 20, "పాతిక": 25, "ముప్పై": 30, "నలభై": 40, "యాభై": 50,
+    "అరవై": 60, "డెబ్బై": 70, "ఎనభై": 80, "తొంభై": 90, "నూరు": 100,
+    # Telugu (romanized)
+    "okati": 1, "oka": 1, "rendu": 2, "moodu": 3, "mudu": 3, "naalugu": 4, "nalugu": 4,
+    "aidu": 5, "aidhu": 5, "aaru": 6, "edu": 7, "enimidi": 8, "tommidi": 9, "padi": 10,
+    "iravai": 20, "muppai": 30, "nalabhai": 40, "yabhai": 50, "yaabhai": 50, "aravai": 60,
+    "debbai": 70, "enabhai": 80, "tombhai": 90, "nooru": 100,
 }  # fmt: skip
-_SCALES = {"hundred": 100, "thousand": 1_000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000,
-           "crore": 10_000_000}  # fmt: skip
-NUMBER_WORDS = frozenset(_SMALL) | frozenset(_SCALES)
+_SCALE_WORDS: dict[str, int] = {
+    "hundred": 100, "thousand": 1_000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000,
+    "crore": 10_000_000,
+    "सौ": 100, "हज़ार": 1_000, "हजार": 1_000, "लाख": 100_000, "करोड़": 10_000_000,
+    "sau": 100, "hazaar": 1_000, "hazar": 1_000, "hajar": 1_000, "hajaar": 1_000,
+    "వంద": 100, "వందలు": 100, "వందల": 100, "వెయ్యి": 1_000, "వేలు": 1_000, "వేల": 1_000,
+    "లక్ష": 100_000, "లక్షలు": 100_000, "లక్షల": 100_000,
+    "vanda": 100, "vandalu": 100, "vandala": 100, "veyyi": 1_000, "velu": 1_000, "vela": 1_000,
+    "laksha": 100_000, "lakshalu": 100_000,
+}  # fmt: skip
+# Telugu one-word hundreds: ఐదొందలు = 500.
+_HUNDREDS_WORDS: dict[str, int] = {
+    "రెండొందలు": 2, "రెండొందల": 2, "మూడొందలు": 3, "మూడొందల": 3, "నాలుగొందలు": 4,
+    "నాలుగొందల": 4, "ఐదొందలు": 5, "ఐదొందల": 5, "అయిదొందలు": 5, "ఐదువందలు": 5,
+    "ఆరొందలు": 6, "ఆరొందల": 6, "ఏడొందలు": 7, "ఏడొందల": 7, "ఎనిమిదొందలు": 8,
+    "తొమ్మిదొందలు": 9, "రెండువందలు": 2, "మూడువందలు": 3,
+    "rendondalu": 2, "mudondalu": 3, "moodondalu": 3, "nalugondalu": 4, "aidondalu": 5,
+    "arondalu": 6, "edondalu": 7, "enimidondalu": 8, "tommidondalu": 9,
+}  # fmt: skip
+# Fraction prefixes in quarter-rupees: डेढ़ = 1½, ढाई = 2½ (complete numbers that multiply a
+# following scale); साढ़े = +½, सवा = +¼, पौने = −¼ (adjust the number that follows).
+_FIXED_FRACTIONS = {"डेढ़": 6, "डेढ": 6, "dedh": 6, "ढाई": 10, "dhai": 10, "adhai": 10,
+                    "ఒకటిన్నర": 6, "రెండున్నర": 10, "okatinnara": 6, "rendunnara": 10}  # fmt: skip
+_ADJUST_FRACTIONS = {"साढ़े": 2, "साढे": 2, "sadhe": 2, "saade": 2, "saadhe": 2,
+                     "सवा": 1, "sava": 1, "sawa": 1, "पौने": -1, "paune": -1, "pone": -1}  # fmt: skip
+
+NUMBER_WORDS = (
+    frozenset(_UNIT_WORDS)
+    | frozenset(_SCALE_WORDS)
+    | frozenset(_HUNDREDS_WORDS)
+    | frozenset(_FIXED_FRACTIONS)
+    | frozenset(_ADJUST_FRACTIONS)
+)
 
 
 @dataclass(frozen=True)
@@ -42,7 +113,7 @@ class Mention:
     kind: Kind
     start: int  # token index (inclusive)
     end: int  # token index (exclusive)
-    text: str  # the original text of the number, with any currency sign
+    text: str  # the original text of the number, with any currency word
 
 
 def _digits_to_paise(token: str) -> tuple[int, bool] | None:
@@ -53,25 +124,40 @@ def _digits_to_paise(token: str) -> tuple[int, bool] | None:
     rupees_text, _, fraction = body.partition(".")
     if not rupees_text.isdigit() or (fraction and (not fraction.isdigit() or len(fraction) > 2)):
         return None
-    phone_like = not fraction and not thousands and len(rupees_text) >= 10
-    rupees = int(rupees_text) * (1000 if thousands else 1)
-    paise = rupees * 100 + (int(fraction.ljust(2, "0")) if fraction else 0)
     if thousands and fraction:
         return None
-    return paise, phone_like
+    phone_like = not fraction and not thousands and len(rupees_text) >= 10
+    rupees = int(rupees_text) * (1000 if thousands else 1)
+    return rupees * 100 + (int(fraction.ljust(2, "0")) if fraction else 0), phone_like
 
 
-def _words_value(words: list[str]) -> int:
-    total, current = 0, 0
+def _words_paise(words: list[str]) -> tuple[int, bool]:
+    """(paise, has_scale) for a run of number words, computed in quarter-rupees."""
+    total = current = 0  # quarter-rupees
+    adjust = 0  # pending साढ़े / सवा / पौने adjustment for the next number
+    has_scale = False
     for w in words:
-        if w in _SMALL:
-            current += _SMALL[w]
-        elif w == "hundred":
-            current = max(current, 1) * 100
-        elif w in _SCALES:
-            total += max(current, 1) * _SCALES[w]
-            current = 0
-    return total + current
+        if w in _UNIT_WORDS:
+            current += _UNIT_WORDS[w] * 4 + adjust
+            adjust = 0
+        elif w in _FIXED_FRACTIONS:
+            current += _FIXED_FRACTIONS[w]
+        elif w in _ADJUST_FRACTIONS:
+            adjust = _ADJUST_FRACTIONS[w]
+        elif w in _HUNDREDS_WORDS:
+            has_scale = True
+            current = (current + _HUNDREDS_WORDS[w] * 4) * 100
+        elif w in _SCALE_WORDS:
+            has_scale = True
+            scale = _SCALE_WORDS[w]
+            base = current if current else 4 + adjust  # "सवा सौ" = 1¼ × 100
+            adjust = 0
+            if scale == 100:
+                current = base * 100
+            else:
+                total += base * scale
+                current = 0
+    return (total + current) * 25, has_scale
 
 
 def _text_of(raw: str, tokens: list[Token], start: int, end: int) -> str:
@@ -83,7 +169,7 @@ def find_numbers(raw: str, tokens: list[Token]) -> list[Mention]:
     i = 0
     while i < len(tokens):
         t = tokens[i]
-        start, value_paise, phone_like = i, None, False
+        start, value_paise, phone_like, from_words, has_scale = i, None, False, False, False
 
         if t.is_number:
             parsed = _digits_to_paise(t.text)
@@ -94,37 +180,38 @@ def find_numbers(raw: str, tokens: list[Token]) -> list[Mention]:
             value_paise, phone_like = parsed
             end = i + 1
         elif t.text in NUMBER_WORDS or (
-            t.text in {"a", "an"} and i + 1 < len(tokens) and tokens[i + 1].text in _SCALES
+            t.text in {"a", "an"} and i + 1 < len(tokens) and tokens[i + 1].text in _SCALE_WORDS
         ):
             j = i
             words: list[str] = []
             while j < len(tokens) and (
                 tokens[j].text in NUMBER_WORDS
-                or (tokens[j].text in {"a", "an"} and j + 1 < len(tokens) and tokens[j + 1].text in _SCALES)
-                or (tokens[j].text == "and" and words and j + 1 < len(tokens) and tokens[j + 1].text in NUMBER_WORDS)
+                or (tokens[j].text in {"a", "an"} and j + 1 < len(tokens) and tokens[j + 1].text in _SCALE_WORDS)
+                or (tokens[j].text in {"and", "और"} and words and j + 1 < len(tokens) and tokens[j + 1].text in NUMBER_WORDS)
             ):
                 if tokens[j].text in NUMBER_WORDS:
                     words.append(tokens[j].text)
                 j += 1
-            value_paise = _words_value(words) * 100
+            value_paise, has_scale = _words_paise(words)
+            from_words = True
             end = j
         else:
             i += 1
             continue
 
         kind: Kind = "phone" if phone_like else "money"
-        # Currency sign before: "₹500", "rs 500", "rs. 500".
+        # Currency sign before: "₹500", "rs 500", "rs. 500", "रु. 500".
         if start > 0 and tokens[start - 1].text in _CURRENCY_BEFORE:
             start -= 1
-        elif start > 1 and tokens[start - 1].text == "." and tokens[start - 2].text == "rs":
+        elif start > 1 and tokens[start - 1].text == "." and tokens[start - 2].text in _CURRENCY_BEFORE:
             start -= 2
-        # What follows decides the kind.
         nxt = tokens[end].text if end < len(tokens) else ""
         after = tokens[end + 1].text if end + 1 < len(tokens) else ""
         before = tokens[i - 1].text if i > 0 else ""
+        currency_after = nxt in _CURRENCY_AFTER
         if nxt in _UNITS:
             kind, end = "quantity", end + 1
-        elif nxt in {"am", "pm", "%", "x"} or (nxt == ":" and after[:1].isdigit()):
+        elif nxt in {"am", "pm", "%", "x", "बजे", "గంటలకు"} or (nxt == ":" and after[:1].isdigit()):
             kind = "other"
         elif nxt == "/" and after[:1].isdigit():
             kind = "other"  # a date such as 12/11
@@ -132,8 +219,10 @@ def find_numbers(raw: str, tokens: list[Token]) -> list[Mention]:
             kind = "other"  # the second half of a date or time
         elif nxt == "/" and after == "-":
             end += 2  # "500/-"
-        elif nxt in _CURRENCY_AFTER:
+        elif currency_after:
             end += 1
+        if from_words and kind == "money" and not (has_scale or currency_after or start < i):
+            kind = "other"  # a bare number word is not trusted as an amount
         if kind == "money" and value_paise is not None and value_paise > MAX_AMOUNT_PAISE:
             kind = "other"
 

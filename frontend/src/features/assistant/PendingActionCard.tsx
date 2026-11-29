@@ -10,12 +10,11 @@ interface Props {
 }
 
 /**
- * The sale exactly as it will be saved, with where each amount came from.
+ * The sale or payment exactly as it will be saved, with where each amount came from.
  * Nothing is saved until Confirm (or a typed "yes") reaches the backend.
  */
 export function PendingActionCard({ action, busy, onConfirm, onCancel }: Props) {
   const { t } = useI18n()
-  const { preview, evidence } = action
 
   const source = (e: AmountEvidence) =>
     e.source === 'derived' ? t.calculated : e.source === 'answer' ? t.yourAnswer(e.text) : t.fromWords(e.text)
@@ -27,16 +26,22 @@ export function PendingActionCard({ action, busy, onConfirm, onCancel }: Props) 
     </Row>
   )
 
+  const { preview } = action
+  const customer = preview.customer
   return (
     <Card className="border-orange-300 dark:border-orange-800">
-      <h3 className="mb-2 font-semibold">{t.checkSale}</h3>
+      <h3 className="mb-2 font-semibold">{action.kind === 'sale' ? t.checkSale : t.checkPayment}</h3>
       <dl data-testid="assistant-preview">
-        <Row label={t.customer}>
-          {preview.customer ? `${preview.customer.full_name} (${preview.customer.code})` : t.walkInCustomer}
-        </Row>
-        {line(t.total, evidence.total)}
-        {line(t.cashPaid, evidence.cash)}
-        {line(t.credit, evidence.credit, true)}
+        <Row label={t.customer}>{customer ? `${customer.full_name} (${customer.code})` : t.walkInCustomer}</Row>
+        {action.kind === 'sale' ? (
+          <>
+            {line(t.total, action.evidence.total)}
+            {line(t.cashPaid, action.evidence.cash)}
+            {line(t.credit, action.evidence.credit, true)}
+          </>
+        ) : (
+          line(t.receivedInCash, action.evidence.repayment, true)
+        )}
         {preview.balance_before_paise !== null && preview.balance_after_paise !== null && (
           <>
             <Row label={t.balanceBefore}>

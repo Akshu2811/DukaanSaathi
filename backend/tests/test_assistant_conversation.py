@@ -227,11 +227,8 @@ def test_namesake_picked_from_list_still_needs_verification(client: TestClient) 
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("Ramesh paid 200", "Recording payments in the chat is coming soon"),
         ("what is Ramesh's balance", "coming soon"),
         ("hello", "I can record sales"),
-        ("రమేష్ 500 అప్పు", "only understand English"),
-        ("रमेश को 500 का सामान", "only understand English"),
     ],
 )
 def test_out_of_scope_messages_save_nothing(client: TestClient, ramesh: dict, text: str, message: str) -> None:

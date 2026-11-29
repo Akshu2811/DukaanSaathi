@@ -12,6 +12,7 @@ import { RecordRepaymentScreen } from './features/ledger/RecordRepaymentScreen.t
 import { RecordSaleScreen } from './features/ledger/RecordSaleScreen.tsx'
 import { useLanguagePreference } from './hooks/useLanguagePreference.ts'
 import { useSystemStatus, type SystemStatus } from './hooks/useSystemStatus.ts'
+import type { LanguageCode } from './api/types.ts'
 import { I18nContext, makeI18n } from './i18n/useI18n.ts'
 import { href, useRoute, type Route } from './router.ts'
 
@@ -20,7 +21,22 @@ function customerIdParam(route: Route): number | null {
   return Number.isInteger(value) && value > 0 ? value : null
 }
 
-function Screen({ route, status, onRetry }: { route: Route; status: SystemStatus; onRetry: () => void }) {
+interface ChatLanguage {
+  languageOverride: LanguageCode | null
+  onLanguage: (language: LanguageCode) => void
+}
+
+function Screen({
+  route,
+  status,
+  onRetry,
+  chat,
+}: {
+  route: Route
+  status: SystemStatus
+  onRetry: () => void
+  chat: ChatLanguage
+}) {
   const ledgerMatch = /^\/customers\/(\d+)$/.exec(route.path)
   if (ledgerMatch) return <CustomerLedgerScreen key={ledgerMatch[1]} customerId={Number(ledgerMatch[1])} />
 
@@ -36,16 +52,20 @@ function Screen({ route, status, onRetry }: { route: Route; status: SystemStatus
     case '/history':
       return <HistoryScreen />
     default:
-      return <HomeScreen status={status} onRetry={onRetry} />
+      return <HomeScreen status={status} onRetry={onRetry} chat={chat} />
   }
 }
 
-function HomeScreen({ status, onRetry }: { status: SystemStatus; onRetry: () => void }) {
+function HomeScreen({ status, onRetry, chat }: { status: SystemStatus; onRetry: () => void; chat: ChatLanguage }) {
   // Re-mount the dashboard after the chat saves a sale, so today's figures are fresh.
   const [saved, setSaved] = useState(0)
   return (
     <div className="flex flex-col gap-4">
-      <ChatScreen onSaved={() => setSaved((n) => n + 1)} />
+      <ChatScreen
+        onSaved={() => setSaved((n) => n + 1)}
+        languageOverride={chat.languageOverride}
+        onLanguage={chat.onLanguage}
+      />
       <DashboardScreen key={saved} />
       <SystemStatusPanel status={status} onRetry={onRetry} />
     </div>
@@ -57,9 +77,13 @@ export default function App() {
   const { status, retry } = useSystemStatus()
   const route = useRoute()
 
-  // In auto mode the UI uses the backend's default language until a detected language exists (Phase 2).
+  // Auto mode follows the language the assistant detected in the conversation, else the default.
+  const [detected, setDetected] = useState<LanguageCode | null>(null)
   const uiLanguage =
-    language !== 'auto' ? language : status.state === 'ready' ? status.capabilities.default_language : 'en'
+    language !== 'auto'
+      ? language
+      : (detected ?? (status.state === 'ready' ? status.capabilities.default_language : 'en'))
+  const chat: ChatLanguage = { languageOverride: language === 'auto' ? null : language, onLanguage: setDetected }
   const i18n = makeI18n(uiLanguage)
 
   return (
@@ -73,7 +97,7 @@ export default function App() {
           <LanguageSelector value={language} onChange={setLanguage} />
         </header>
         <main>
-          <Screen route={route} status={status} onRetry={retry} />
+          <Screen route={route} status={status} onRetry={retry} chat={chat} />
         </main>
       </div>
       <BottomNav currentPath={route.path} />

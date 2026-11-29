@@ -1,10 +1,15 @@
-"""Reply rendering. All text that mentions money is built here from integer paise."""
+"""Reply rendering in English, Hindi or Telugu. All money text is built here from integer paise."""
 
+from types import ModuleType
 from typing import Any
 
-from app.modules.assistant.locales import en
+from app.modules.assistant.locales import en, hi, te
 
-_FIELD_LABEL = {"total": "Total", "cash": "Cash paid", "credit": "Udhaar (credit)"}
+LOCALES: dict[str, ModuleType] = {"en": en, "hi": hi, "te": te}
+
+
+def locale(language: str) -> ModuleType:
+    return LOCALES.get(language, en)
 
 
 def rupees(paise: int) -> str:
@@ -26,30 +31,31 @@ def rupees(paise: int) -> str:
     return f"−{text}" if negative else text
 
 
-def evidence_line(field: str, ev: dict[str, Any]) -> str:
+def evidence_line(t: ModuleType, field: str, ev: dict[str, Any]) -> str:
     amount = rupees(int(ev["paise"]))
     if ev["source"] == "derived":
-        return f"{_FIELD_LABEL[field]} {amount} (calculated: {ev['text']})"
+        # Backend-generated formulas ("total − cash") are shown in the reply language.
+        return f"{t.FIELD[field]} {amount} ({t.calculated(t.FORMULAS.get(ev['text'], ev['text']))})"
     if ev["source"] == "answer":
-        return f'{_FIELD_LABEL[field]} {amount} (your answer: "{ev["text"]}")'
-    return f'{_FIELD_LABEL[field]} {amount} (from "{ev["text"]}")'
+        return f"{t.FIELD[field]} {amount} ({t.your_answer(ev['text'])})"
+    return f"{t.FIELD[field]} {amount} ({t.from_words(ev['text'])})"
 
 
-def preview(preview: dict[str, Any], evidence: dict[str, Any]) -> str:
+def preview(language: str, kind: str, preview: dict[str, Any], evidence: dict[str, Any]) -> str:
+    t = locale(language)
     customer = preview.get("customer")
-    lines = ["Please check this sale:"]
-    lines.append(
-        f"Customer: {customer['full_name']} ({customer['code']})" if customer else "Customer: walk-in"
-    )
-    for field in ("total", "cash", "credit"):
-        lines.append(evidence_line(field, evidence[field]))
+    fields = ("total", "cash", "credit") if kind == "sale" else ("repayment",)
+    lines = [t.CHECK_SALE if kind == "sale" else t.CHECK_PAYMENT]
+    lines.append(f"{t.CUSTOMER}: {customer['full_name']} ({customer['code']})" if customer else f"{t.CUSTOMER}: {t.WALK_IN}")
+    for field in fields:
+        lines.append(evidence_line(t, field, evidence[field]))
     if preview.get("balance_before_paise") is not None:
         lines.append(
-            f"Balance: {rupees(preview['balance_before_paise'])} → {rupees(preview['balance_after_paise'])}"
+            f"{t.BALANCE}: {rupees(preview['balance_before_paise'])} → {rupees(preview['balance_after_paise'])}"
         )
-    lines.append(en.CONFIRM_REASK)
+    lines.append(t.CONFIRM_REASK if kind == "sale" else t.CONFIRM_REASK_PAYMENT)
     return "\n".join(lines)
 
 
-def error(code: str, details: dict[str, Any]) -> str:
-    return en.error(rupees, code, details)
+def error(language: str, code: str, details: dict[str, Any]) -> str:
+    return locale(language).error(rupees, code, details)

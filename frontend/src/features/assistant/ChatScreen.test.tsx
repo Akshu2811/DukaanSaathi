@@ -201,6 +201,72 @@ describe('ChatScreen', () => {
     expect(onSaved).not.toHaveBeenCalled()
   })
 
+  it('sends the manual language choice with typed messages and card taps', async () => {
+    const withOffer = conversation({
+      language: 'te',
+      offer: { offer_id: '7-2', type: 'suggestion', customers: [ramesh] },
+      turns: [turn(1, 'assistant', 'సురేష్ పేరుతో కస్టమర్ కనిపించలేదు.')],
+    })
+    const api = mockApi({
+      'POST /assistant/conversations': { status: 201, body: conversation() },
+      'POST /assistant/conversations/7/messages': (body) =>
+        (body as { text?: string }).text
+          ? { body: { conversation: withOffer, transaction: null, customer_balance_paise: null, replayed: false } }
+          : { body: { conversation: withPreview, transaction: null, customer_balance_paise: null, replayed: false } },
+    })
+    renderWithI18n(<ChatScreen languageOverride="te" />)
+    await typeAndSend('Ramesh took goods worth 500 on credit')
+    expect(api.to('POST /assistant/conversations/7/messages')[0].body).toEqual({
+      text: 'Ramesh took goods worth 500 on credit',
+      language_override: 'te',
+    })
+
+    // A suggestion card is labelled as a possible match and only used after an explicit tap.
+    expect(await screen.findByText(en.chooseSuggestion)).toBeTruthy()
+    expect(screen.queryByTestId('assistant-preview')).toBeNull()
+    await userEvent.click(within(screen.getByTestId('assistant-suggestions')).getByRole('button', { name: /Ramesh Kumar/ }))
+    expect(api.to('POST /assistant/conversations/7/messages')[1].body).toEqual({
+      selection: { offer_id: '7-2', type: 'suggestion', customer_id: 1 },
+      language_override: 'te',
+    })
+  })
+
+  it('reports the conversation language so Auto mode can follow it', async () => {
+    window.localStorage.setItem('dukaansaathi.conversation', '7')
+    mockApi({ 'GET /assistant/conversations/7': { body: conversation({ language: 'hi' }) } })
+    const onLanguage = vi.fn()
+    renderWithI18n(<ChatScreen onLanguage={onLanguage} />)
+    await waitFor(() => expect(onLanguage).toHaveBeenCalledWith('hi'))
+  })
+
+  it('previews a payment and saves it only on Confirm', async () => {
+    window.localStorage.setItem('dukaansaathi.conversation', '7')
+    const payment: AssistantPendingAction = {
+      id: 9,
+      kind: 'repayment',
+      status: 'pending',
+      preview: { customer: ramesh, amount_paise: 20_000, method: 'cash', balance_before_paise: 50_000, balance_after_paise: 30_000 },
+      evidence: { repayment: { paise: 20_000, source: 'explicit', text: '200 కట్టాడు' } },
+      expires_at: '2026-11-28T06:10:00Z',
+    }
+    const api = mockApi({
+      'GET /assistant/conversations/7': { body: conversation({ language: 'te', step: 'awaiting_confirmation', pending_action: payment }) },
+      'POST /assistant/actions/9/confirm': {
+        body: { conversation: conversation({ language: 'te' }), transaction: { ...tx, kind: 'repayment' }, customer_balance_paise: 30_000, replayed: false },
+      },
+    })
+    renderWithI18n(<ChatScreen />)
+    const card = await screen.findByTestId('assistant-preview')
+    expect(screen.getByText(en.checkPayment)).toBeTruthy()
+    expect(within(card).getByText(en.receivedInCash)).toBeTruthy()
+    expect(within(card).getByText('₹200')).toBeTruthy()
+    expect(within(card).getByText(en.fromWords('200 కట్టాడు'))).toBeTruthy()
+    expect(within(card).getByText('₹300')).toBeTruthy() // balance after, from the server
+    expect(api.to('POST /assistant/actions/9/confirm')).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: en.confirm }))
+    expect(api.to('POST /assistant/actions/9/confirm')).toHaveLength(1)
+  })
+
   it('starts a new conversation on request', async () => {
     window.localStorage.setItem('dukaansaathi.conversation', '7')
     const api = mockApi({
