@@ -46,6 +46,10 @@ def _out(tx: LedgerTransaction, reversed_by: dict[int, int]) -> TransactionOut:
     )
 
 
+# Public name for other modules (the assistant returns saved transactions in this shape).
+transaction_out = _out
+
+
 def _brief(customer: object | None) -> CustomerBrief | None:
     return CustomerBrief.model_validate(customer) if customer is not None else None
 

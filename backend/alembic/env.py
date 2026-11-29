@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.core.db import Base, create_db_engine
 
 # Import every module's models here so autogenerate can see them.
+from app.modules.assistant import models as _assistant  # noqa: F401, E402
 from app.modules.customers import models as _customers  # noqa: F401, E402
 from app.modules.ledger import models as _ledger  # noqa: F401, E402
 from app.modules.shops import models as _shops  # noqa: F401, E402

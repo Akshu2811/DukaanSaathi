@@ -1,4 +1,7 @@
 import type {
+  AssistantConversation,
+  AssistantMessage,
+  AssistantReply,
   CapabilitiesResponse,
   Confirmation,
   CustomerLedger,
@@ -155,3 +158,20 @@ export const getDailySummary = (signal?: AbortSignal) => get<DailySummary>('/rep
 
 export const getOutstanding = (limit: number, signal?: AbortSignal) =>
   get<OutstandingCustomer[]>(`/reports/outstanding?limit=${limit}`, signal)
+
+// --- Assistant -------------------------------------------------------------------------------
+
+export const createConversation = () => post<AssistantConversation>('/assistant/conversations', {})
+
+export const getConversation = (id: number, signal?: AbortSignal) =>
+  get<AssistantConversation>(`/assistant/conversations/${id}`, signal)
+
+export const sendAssistantMessage = (id: number, message: AssistantMessage) =>
+  post<AssistantReply>(`/assistant/conversations/${id}/messages`, message)
+
+/** The only way the chat saves a transaction: an explicit Confirm on a pending action. */
+export const confirmAssistantAction = (actionId: number) =>
+  post<AssistantReply>(`/assistant/actions/${actionId}/confirm`, {})
+
+export const cancelAssistantAction = (actionId: number) =>
+  post<AssistantReply>(`/assistant/actions/${actionId}/cancel`, {})

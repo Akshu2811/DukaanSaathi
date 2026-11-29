@@ -1,0 +1,233 @@
+"""Runs conversation turns with the approved transaction design.
+
+1. The request's first query (the shop check) opened a write-locked transaction. It is
+   ended BEFORE language understanding runs, so no database lock is held during
+   extraction (and, from later milestones, during LLM or speech calls).
+2. Extraction depends only on the message text, never on conversation state.
+3. One locked transaction then reads the CURRENT conversation state, applies the turn,
+   writes any pending-action or ledger changes, appends the turn rows, and stores the new
+   state with a conditional UPDATE … WHERE state_version = :read_version.
+   Zero rows updated means another writer got in between: everything rolls back
+   (CONVERSATION_CHANGED). On SQLite the lock already serializes turns, so two concurrent
+   messages are applied one after the other and neither overwrites the other.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app.core.errors import ConflictError, DomainError, NotFoundError
+from app.modules.assistant import pending
+from app.modules.assistant.dialogue import Selection, Turn, initial_state
+from app.modules.assistant.models import Conversation, ConversationTurn, PendingAction
+from app.modules.assistant.nlu.rules import Parsed, parse
+from app.modules.customers.models import Customer
+from app.modules.ledger.models import LedgerTransaction
+
+MAX_ATTEMPTS = 3
+TURN_HISTORY = 100
+
+
+def extract(text: str) -> Parsed:
+    """Language understanding. Must not touch the database."""
+    return parse(text)
+
+
+@dataclass
+class TurnResult:
+    conversation: Conversation
+    transaction: LedgerTransaction | None
+    balance_paise: int | None
+    replayed: bool
+
+
+def create_conversation(db: Session, shop_id: int, now: datetime) -> Conversation:
+    conversation = Conversation(
+        shop_id=shop_id,
+        language="en",
+        language_locked=False,
+        state=initial_state(),
+        state_version=0,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(conversation)
+    db.commit()
+    return conversation
+
+
+def get_conversation(db: Session, shop_id: int, conversation_id: int) -> Conversation:
+    conversation = db.scalar(
+        select(Conversation).where(Conversation.id == conversation_id, Conversation.shop_id == shop_id)
+    )
+    if conversation is None:
+        raise NotFoundError("CONVERSATION_NOT_FOUND", f"Conversation {conversation_id} was not found.")
+    db.refresh(conversation)  # always the committed state, never a cached copy
+    return conversation
+
+
+def write_state(
+    db: Session, conversation_id: int, *, expected_version: int, state: dict, now: datetime
+) -> None:
+    """Conditional write: fails if anyone changed the conversation since it was read."""
+    result = db.execute(
+        update(Conversation)
+        .where(Conversation.id == conversation_id, Conversation.state_version == expected_version)
+        .values(state=state, state_version=expected_version + 1, updated_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        raise ConflictError(
+            "CONVERSATION_CHANGED",
+            "The conversation changed at the same time. Please look at the latest messages and try again.",
+        )
+
+
+def _run_turn(
+    db: Session,
+    *,
+    shop_id: int,
+    conversation_id: int,
+    now: datetime,
+    ttl_seconds: int,
+    user_text: str,
+    source: str,
+    apply: Callable[[Turn], None],
+) -> TurnResult:
+    failures: dict[int, DomainError] = {}
+    for _ in range(MAX_ATTEMPTS):
+        try:
+            conversation = get_conversation(db, shop_id, conversation_id)  # BEGIN IMMEDIATE
+            version = conversation.state_version
+            turn = Turn(
+                db=db,
+                shop_id=shop_id,
+                conversation_id=conversation.id,
+                now=now,
+                ttl_seconds=ttl_seconds,
+                state=conversation.state,
+                next_version=version + 1,
+                failures=failures,
+            )
+            apply(turn)
+            db.add(
+                ConversationTurn(
+                    conversation_id=conversation.id, role="user", text=user_text[:2000],
+                    language="en", source=source, created_at=now,
+                )
+            )
+            for message in turn.messages:
+                db.add(
+                    ConversationTurn(
+                        conversation_id=conversation.id, role="assistant", text=message,
+                        language="en", source="text", created_at=now,
+                    )
+                )
+            db.flush()
+            write_state(db, conversation.id, expected_version=version, state=turn.state, now=now)
+            db.commit()
+        except pending.ConfirmValidationFailed as failed:
+            db.rollback()
+            failures[failed.action_id] = failed.error
+            continue
+        except pending.RetryTurn:
+            db.rollback()
+            continue
+        except Exception:
+            db.rollback()
+            raise
+        if turn.after_commit_error is not None:
+            raise turn.after_commit_error
+        return TurnResult(
+            conversation=get_conversation(db, shop_id, conversation_id),
+            transaction=turn.transaction,
+            balance_paise=turn.balance_paise,
+            replayed=turn.replayed,
+        )
+    raise ConflictError(
+        "CONVERSATION_CHANGED", "The conversation is busy. Please try again in a moment."
+    )
+
+
+def handle_text(
+    db: Session, shop_id: int, conversation_id: int, text: str, now: datetime, ttl_seconds: int
+) -> TurnResult:
+    db.rollback()  # end the shop-check transaction: no lock is held during extraction
+    parsed = extract(text)
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text=text.strip(), source="text", apply=lambda t: t.on_text(parsed),
+    )
+
+
+def handle_selection(
+    db: Session, shop_id: int, conversation_id: int, selection: Selection, now: datetime, ttl_seconds: int
+) -> TurnResult:
+    db.rollback()
+    label = "Verified" if selection.type == "verify_namesake" else "Selected"
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text=f"{label} customer #{selection.customer_id}", source="selection",
+        apply=lambda t: t.on_selection(selection),
+    )
+
+
+def _conversation_of_action(db: Session, shop_id: int, action_id: int) -> int:
+    conversation_id = db.scalar(
+        select(PendingAction.conversation_id).where(
+            PendingAction.id == action_id, PendingAction.shop_id == shop_id
+        )
+    )
+    db.rollback()
+    if conversation_id is None:
+        raise NotFoundError("ACTION_NOT_FOUND", f"Pending action {action_id} was not found.")
+    return int(conversation_id)
+
+
+def handle_confirm(db: Session, shop_id: int, action_id: int, now: datetime, ttl_seconds: int) -> TurnResult:
+    conversation_id = _conversation_of_action(db, shop_id, action_id)
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text="[Confirm]", source="button", apply=lambda t: t.on_confirm_button(action_id),
+    )
+
+
+def handle_cancel(db: Session, shop_id: int, action_id: int, now: datetime, ttl_seconds: int) -> TurnResult:
+    conversation_id = _conversation_of_action(db, shop_id, action_id)
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text="[Cancel]", source="button", apply=lambda t: t.on_cancel_button(action_id),
+    )
+
+
+# --- Read model ----------------------------------------------------------------------------
+
+
+def turns_of(db: Session, conversation_id: int) -> list[ConversationTurn]:
+    rows = db.scalars(
+        select(ConversationTurn)
+        .where(ConversationTurn.conversation_id == conversation_id)
+        .order_by(ConversationTurn.id.desc())
+        .limit(TURN_HISTORY)
+    )
+    return list(reversed(list(rows)))
+
+
+def live_action(db: Session, conversation: Conversation) -> PendingAction | None:
+    action_id = (conversation.state or {}).get("pending_action_id")
+    if action_id is None:
+        return None
+    action = db.get(PendingAction, action_id)
+    return action if action is not None and action.status == "pending" else None
+
+
+def offered_customers(db: Session, shop_id: int, conversation: Conversation) -> list[Customer]:
+    offer = (conversation.state or {}).get("offer")
+    if not offer:
+        return []
+    ids = offer["customer_ids"]
+    found = {c.id: c for c in db.scalars(select(Customer).where(Customer.shop_id == shop_id, Customer.id.in_(ids)))}
+    return [found[i] for i in ids if i in found]

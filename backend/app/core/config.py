@@ -32,6 +32,9 @@ class Settings(BaseSettings):
 
     sarvam_api_key: str | None = None
 
+    # How long an assistant preview can be confirmed before it expires.
+    assistant_pending_ttl_seconds: int = 600
+
     @field_validator("sarvam_api_key", mode="before")
     @classmethod
     def _blank_key_is_none(cls, value: object) -> object:
