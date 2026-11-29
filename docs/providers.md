@@ -60,7 +60,60 @@ Check these details again before Phase 3/4 starts, because Sarvam changes model 
     was derived as udhaar is now asked about instead (the `remainder` question), as intended.
   - Latency (first full run): median 0.6 s, max 2.1 s.
 
-Still to verify by a live call in Phase 4:
+### Speech-to-text (milestone 2E-1), checked against the docs on 2026-11-29, no live call yet
+
+Sources: docs.sarvam.ai `api-reference-docs/speech-to-text/transcribe`, the Saaras model
+page, the speech-to-text overview, the pricing page and the data-retention page.
+
+- **Verified in the docs:** `POST /speech-to-text`, multipart, fields `file`, `model`
+  (`saaras:v4` default and recommended, `saaras:v3` legacy), `mode` (`transcribe` default,
+  `translate`, `verbatim`, `translit`, `codemix`), `language_code` (`te-IN`, `hi-IN`, `en-IN`,
+  ...; `unknown` or omitted = detect). Formats include WebM, OGG, Opus, MP4/M4A, AAC, WAV and
+  MP3, codec detected. **30 s** of audio per REST request. Answer: `request_id`,
+  `transcript`, `language_code` (nullable), `language_probability` (when detected). Errors
+  `{"error": {request_id, message, code}}`; 400, 403, 429, 500, 503, and 402 for credits.
+  ₹0.49 per minute of audio, billed per second; 60 REST requests per minute.
+- **Not documented (so not relied on):** a maximum file size, the exact error for audio over
+  30 s, and any confidence for the transcript's words (`language_probability` is only about
+  the language).
+- `STT_PROVIDER=sarvam` with `SARVAM_API_KEY` uses `SarvamSpeechToText`
+  (`app/providers/sarvam_speech.py`; standard-library HTTP and multipart, no new dependency).
+  Settings: `SARVAM_STT_MODEL` (`saaras:v4`), `SARVAM_STT_MODE` (`transcribe`; `codemix`,
+  `verbatim` or `translit` allowed, never `translate`, which answers in English),
+  `SARVAM_STT_TIMEOUT_SECONDS` (15 s), `VOICE_STT_REQUESTS_PER_MINUTE` (20).
+- **Endpoint** `POST /api/voice/transcriptions`: the raw audio is the request body (no form
+  upload), `?language=te|hi|en` is an optional hint. It returns `{text, language,
+  language_probability}` for the shopkeeper to review and send as a normal chat message. It
+  never stores anything, never calls the assistant and never creates a transaction.
+- **Checks before Sarvam is called:** `Content-Type` on an allowlist (`audio/webm`,
+  `audio/ogg`, `audio/mp4`, `audio/x-m4a`, `audio/aac`, `audio/mpeg`, `audio/wav`, with
+  `;codecs=` parameters and common aliases); at most **2 MiB** (refused from the declared
+  length, and the streamed body is cut off past the limit); at least 1 KiB; the file's first
+  bytes must match the declared container. The codec and the **duration are not checked**:
+  that needs a decoder. The browser will keep recordings under 30 s (2E-3), and Sarvam
+  rejects audio it cannot read.
+- **Errors** (`{"error": {code, message, details}}`): 415 `AUDIO_FORMAT_UNSUPPORTED`, 413
+  `AUDIO_TOO_LARGE`, 422 `AUDIO_EMPTY`, `AUDIO_MALFORMED`, `AUDIO_REJECTED` (Sarvam could not
+  read it) and `NOTHING_HEARD`, 429 `VOICE_RATE_LIMITED` (`retry_after_seconds`), 503
+  `VOICE_UNAVAILABLE` with `details.reason`: `not_configured`, `timeout`, `busy`, `quota`,
+  `auth`, `rate_limited`, `provider_error`, `malformed`, `unreachable`, `unavailable`.
+- **Capacity:** speech-to-text has its own pool of 4 threads (`STT_POOL`), separate from the
+  LLM's (`app/providers/pool.py`), with the same guarantees: the request waits at most the
+  deadline, a fifth concurrent call is refused at once (`busy`), slots are returned when a
+  call finishes, fails or is cancelled while queued, a worker can outlive the request (DNS
+  and slowly sent headers are not bounded), and shutdown waits for busy workers.
+- **Rate limit:** at most `VOICE_STT_REQUESTS_PER_MINUTE` recordings that reach Sarvam per
+  `X-Shop-Id`, in memory, per backend process. This is a demo-level guard on credits, not
+  security: any client can send any shop id, and the counts reset on restart.
+- **Privacy:** the recording is sent to Sarvam and held only in memory for the request; it
+  is never written to disk, stored or logged, and neither is the transcript. The database
+  lock is released before the upload is read. Sarvam keeps workspace data **indefinitely by
+  default** until an owner sets a retention period (Settings → Workspace → Data policy;
+  0 days is available). Set it to 0 days before live voice testing.
+
+Still to verify by a live call (2E-5, with recorded clips):
+- transcription quality for te / hi / en and code-mixed speech (names, amounts as digits or
+  words), `transcribe` against `codemix` mode, and browser WebM / MP4 recordings;
 - the quality of auto-detection on short Telugu utterances;
 - how TTS speaks amounts in Telugu and Hindi;
 - end-to-end latency.
@@ -69,11 +122,11 @@ Still to verify by a live call in Phase 4:
 
 The `STT_PROVIDER`, `TTS_PROVIDER` and `LLM_PROVIDER` environment variables choose the
 provider. `mock` is the default; `LLM_PROVIDER=sarvam` is implemented since milestone 2D
-(speech providers come in 2E). If a provider is unknown, not yet
+and `STT_PROVIDER=sarvam` since 2E-1 (`TTS_PROVIDER=sarvam` comes in 2E-2). If a provider is unknown, not yet
 implemented, or missing its key, the backend falls back to `mock` and reports the reason
 at `GET /api/capabilities`. The app never fails to start because of provider
 configuration.
 
 The mock providers report `available: false`. Calls to them raise
-`ProviderUnavailableError`, and the frontend then uses typed input (and, optionally,
-browser speech).
+`ProviderUnavailableError`, and the frontend then uses typed input. (Browser speech
+recognition is not used: in Chrome it sends audio to Google.)

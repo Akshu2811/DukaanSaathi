@@ -150,8 +150,8 @@ Hindi and Telugu are normalized by the backend (Phase 2/3).
 
 - Sarvam AI is the primary candidate. See `docs/providers.md` for the verified support
   matrix.
-- The browser's Web Speech API is an optional fallback where the browser supports it.
-- Typed input always remains available.
+- The browser's Web Speech API is not used (decided in 2E: in Chrome it sends audio to
+  Google). Typed input always remains available.
 - Providers sit behind interfaces in `backend/app/providers/base.py`, so they can be
   replaced.
 
@@ -574,6 +574,25 @@ so a slow call never holds a lock.
 - **Remainder answers:** a reply to the remainder question may name an amount only if it is
   exactly the unpaid rest ("cash 300" for ₹300); any other amount ("cash 100", "100 udhaar")
   is not applied, and the question is asked again with the sale's amounts unchanged.
+
+## Phase 2, milestone 2E: voice (in progress)
+
+Voice is only another input and output channel for the same assistant:
+speech → transcript → **the shopkeeper reviews and edits it** → the normal chat message →
+the rules and checked LLM → customer identity → preview → explicit confirmation → ledger.
+A transcript is never sent automatically and can never confirm anything by itself.
+
+- **2E-1, speech-to-text (backend, done):** `POST /api/voice/transcriptions` takes the raw
+  recording and returns `{text, language, language_probability}`. It never opens a
+  transaction beyond the shop check (rolled back before the upload is read), never calls the
+  assistant, never stores the audio or the transcript, and never writes to the ledger.
+  Uploads are checked (media-type allowlist, 2 MiB, 1 KiB minimum, container signature;
+  duration and codec are not checked without a decoder). Saaras runs on its own bounded pool,
+  independent of the LLM's (`app/providers/pool.py`). An in-memory limit per `X-Shop-Id`
+  guards credits; it is not authentication. Details: `docs/providers.md`.
+- Next: 2E-2 text-to-speech (Bulbul v3, spoken text built from the stored reply without
+  evidence or metadata), 2E-3 microphone and transcript review, 2E-4 playback with spoken
+  replies **off by default** and an explicit mute / unmute preference, 2E-5 live evaluation.
 
 ## Implementation phases (Round 2)
 

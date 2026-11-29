@@ -8,7 +8,8 @@ Verified against docs.sarvam.ai and one live call on 2026-11-29:
 - the answer is `choices[0].message.content`; errors are {"error": {message, code, request_id}}.
 
 Deadline (SARVAM_TIMEOUT_SECONDS, default 10 s). The HTTP call uses the standard library (no
-new dependency) on a DEDICATED pool of MAX_IN_FLIGHT threads:
+new dependency) on a DEDICATED pool of MAX_IN_FLIGHT threads (LLM_POOL, a ProviderPool from
+app/providers/pool.py, separate from the speech-to-text pool):
 - The caller (the chat) waits at most the deadline, then falls back to the rules. (asyncio.run
   does not wait for a dedicated pool when it closes its loop, unlike asyncio's default
   executor.) This is the only strict time guarantee.
@@ -30,20 +31,18 @@ cancellation or shutdown. The API key is sent only in the request header. It is 
 logged, and never included in an error.
 """
 
-import asyncio
 import json
 import logging
 import re
-import threading
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 
 from app.core.config import Settings
 from app.providers.base import LLMProvider, ProviderUnavailableError
+from app.providers.pool import PoolBusyError, PoolClosedError, ProviderPool
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +52,8 @@ MAX_IN_FLIGHT = 4  # concurrent Sarvam calls; more wait for nothing and use the 
 MAX_RESPONSE_BYTES = 1_000_000  # an extraction answer is a few hundred bytes
 _CHUNK = 16_384
 
-_POOL = ThreadPoolExecutor(max_workers=MAX_IN_FLIGHT, thread_name_prefix="sarvam-llm")
-_SLOTS = threading.BoundedSemaphore(MAX_IN_FLIGHT)
+# The LLM's own capacity (speech-to-text has a separate pool: app/providers/sarvam_speech.py).
+LLM_POOL = ProviderPool("sarvam-llm", MAX_IN_FLIGHT)
 
 # (url, headers, body, timeout) -> (status, response body). Replaced in tests: no network.
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
@@ -74,10 +73,6 @@ def _read_until(response: Any, deadline: float) -> bytes:
         if size > MAX_RESPONSE_BYTES:
             raise ValueError("Sarvam response is too large")
         chunks.append(chunk)
-
-
-def _release_slot(_future: Future[tuple[int, bytes]]) -> None:
-    _SLOTS.release()  # BoundedSemaphore: an extra release would raise, never raise the cap
 
 
 def urllib_transport(url: str, headers: dict[str, str], body: bytes, timeout: float) -> tuple[int, bytes]:
@@ -120,23 +115,14 @@ class SarvamLLM(LLMProvider):
         return self._model
 
     async def _call(self, headers: dict[str, str], body: bytes) -> tuple[int, bytes]:
-        """Run the blocking transport on the dedicated pool, waiting at most the deadline."""
-        if not _SLOTS.acquire(blocking=False):
+        """Run the blocking transport on the LLM's own pool, waiting at most the deadline."""
+        try:
+            return await LLM_POOL.run(self._transport, CHAT_URL, headers, body, self._timeout, timeout=self._timeout)
+        except PoolBusyError:
             logger.warning("Sarvam LLM skipped: %d calls already in flight", MAX_IN_FLIGHT)
-            raise ProviderUnavailableError("Sarvam is busy.")
-
-        try:
-            future = _POOL.submit(self._transport, CHAT_URL, headers, body, self._timeout)
-        except RuntimeError:  # the pool is shut down (process exit)
-            _SLOTS.release()
+            raise ProviderUnavailableError("Sarvam is busy.") from None
+        except PoolClosedError:  # the pool is shut down (process exit)
             raise ProviderUnavailableError("Sarvam is not available.") from None
-        # The slot is returned exactly once, when the future is done: after the transport
-        # returns or raises, or when the future is cancelled while still queued (then the
-        # transport never runs, so a release inside it would leak the slot). A future runs
-        # each done callback once; if it is already done, the callback runs here at once.
-        future.add_done_callback(_release_slot)
-        try:
-            return await asyncio.wait_for(asyncio.wrap_future(future), timeout=self._timeout)
         except TimeoutError:
             logger.warning("Sarvam LLM call exceeded the %.1fs deadline", self._timeout)
             raise ProviderUnavailableError("Sarvam did not respond in time.") from None

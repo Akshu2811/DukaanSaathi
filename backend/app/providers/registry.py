@@ -13,6 +13,7 @@ from app.core.config import Settings
 from app.providers.base import LLMProvider, SpeechToTextProvider, TextToSpeechProvider
 from app.providers.mock import MockLLM, MockSpeechToText, MockTextToSpeech
 from app.providers.sarvam import SarvamLLM
+from app.providers.sarvam_speech import SarvamSpeechToText
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ PLANNED_PROVIDERS = frozenset({"sarvam"})
 
 _STT_FACTORIES: dict[str, Callable[[Settings], SpeechToTextProvider]] = {
     "mock": lambda _settings: MockSpeechToText(),
+    "sarvam": SarvamSpeechToText,  # milestone 2E-1: Saaras
 }
 _TTS_FACTORIES: dict[str, Callable[[Settings], TextToSpeechProvider]] = {
     "mock": lambda _settings: MockTextToSpeech(),

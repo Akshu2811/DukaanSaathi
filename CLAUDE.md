@@ -37,7 +37,9 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
 - `backend/`: FastAPI app factory `app.main:create_app` (run with `--factory`).
   - `app/core/`: settings (`config.py`), engine and session (`db.py`), languages.
   - `app/providers/`: STT/TTS/LLM interfaces (`base.py`), mocks, `sarvam.py` (the Sarvam LLM,
-    2D; standard-library HTTP, key only in the header, never logged), and `registry.py`
+    2D; standard-library HTTP, key only in the header, never logged), `sarvam_speech.py`
+    (Saaras STT, 2E-1), `pool.py` (a bounded thread pool per provider kind: caller deadline,
+    busy = refuse at once, slots returned on done or cancel), and `registry.py`
     (unknown, unimplemented or keyless providers fall back to mock).
   - `app/api/system.py`: `GET /api/health` (503 if the DB is down or migrations are pending)
     and `GET /api/capabilities`.
@@ -60,6 +62,9 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
       currency word to count as money.
       Never hold a DB transaction across extraction or provider calls. Only `pending.confirm`
       calls `ledger.record_*` (with `commit=False`) from the chat.
+    - `voice/`: 2E. `POST /api/voice/transcriptions` (raw audio body → text for review; checks
+      in `audio.py`, per-shop in-memory limit in `limits.py`). Never stores audio or
+      transcripts, never calls the assistant, never writes; rolls back the shop check first.
   - `app/core/`: `errors.py` (`DomainError` → `{"error": {code, message, details}}`), `money.py`
     (`Paise` = StrictInt), `clock.py` (`app.state.clock`, replaced in tests).
   - `alembic/`: migrations. SQLite uses `render_as_batch=True`. `0002` adds the append-only

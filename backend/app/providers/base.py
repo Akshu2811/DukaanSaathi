@@ -12,14 +12,25 @@ from app.core.languages import LanguageCode
 
 
 class ProviderUnavailableError(RuntimeError):
-    """The provider is not configured or cannot be reached. Callers fall back to typed input."""
+    """The provider is not configured or cannot be reached. Callers fall back to typed input.
+
+    `reason` is a short, stable code for the caller (for example "timeout", "quota"). The
+    message and the reason never contain the API key, the audio or a transcript.
+    """
+
+    def __init__(self, message: str = "The provider is unavailable.", *, reason: str = "unavailable") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
 class Transcript:
     text: str
+    # te / hi / en, or None when the speech was in another language or none was reported.
     language: LanguageCode | None
-    confidence: float | None = None
+    # How sure the provider is about the detected LANGUAGE (0 to 1), when it detected one.
+    # It is not a confidence in the words of the transcript: Sarvam reports none.
+    language_probability: float | None = None
 
 
 @dataclass(frozen=True)
