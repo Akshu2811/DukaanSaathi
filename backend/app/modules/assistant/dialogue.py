@@ -4,6 +4,11 @@ Hindi and Telugu (milestones 2A and 2B; cash and udhaar only).
 Steps: idle → collecting (customer / amount questions) → identifying (surname, mobile, pick)
 → verifying (namesake) → awaiting_confirmation → idle.
 
+Milestone 2U adds UPI: a sale is cash + UPI + credit, and a repayment is cash or UPI. When the
+shopkeeper says an amount was paid without saying how, the step asks "cash or UPI?" (awaiting
+"method"); a method is never assumed. A correction while a preview waits ("UPI was 500") updates
+the proposal: the old pending action is superseded and a new preview is shown for confirmation.
+
 Milestone 2C adds read-only questions (balance, history, today's summary: identify, answer,
 change nothing) and two proposals that pause any task in progress: confirming_alias, and
 registering → confirming_registration. A proposal is saved only on an explicit yes, through
@@ -30,15 +35,20 @@ from app.modules.assistant import replies as r
 from app.modules.assistant.nlu import lexicon as lx
 from app.modules.assistant.nlu.confirm import classify
 from app.modules.assistant.nlu.grounding import (
+    HOLD,
     Evidence,
     SaleAmounts,
-    answer_for,
+    answer_paid,
     answer_repayment,
+    answer_total,
+    apply_method,
     ground_repayment,
     ground_sale,
     resolve,
     resolve_repayment,
+    said_method,
 )
+from app.modules.assistant.nlu.roles import assign_roles
 from app.modules.assistant.nlu.requests import AliasRequest, QueryRequest, RegisterRequest, name_run
 from app.modules.assistant.nlu.rules import Parsed, capitalize, extract_name
 from app.modules.customers.models import Customer
@@ -201,7 +211,7 @@ class Turn:
             if self._is_new_request(parsed):
                 self._supersede_pending()
                 self._start(parsed)
-            else:
+            elif not self._correct(parsed):
                 self.say(self.t.CONFIRM_REASK_PAYMENT if self.is_payment else self.t.CONFIRM_REASK)
             return
         if self.task is not None and step != "idle":
@@ -337,8 +347,6 @@ class Turn:
             "retries": 0,
             "amounts": amounts.to_dict(),
         }
-        if amounts.upi:
-            self.say(self.t.UPI_NOT_SUPPORTED_PAYMENT if kind == "repayment" else self.t.UPI_NOT_SUPPORTED)
         self._advance()
 
     def _retry(self) -> None:
@@ -371,8 +379,10 @@ class Turn:
                     return
                 task["walk_in"] = True
                 amounts = self._amounts()
-                if "total" in amounts.fields and "cash" not in amounts.fields and len(amounts.mentioned) <= 1:
-                    amounts.fields["cash"] = Evidence(amounts.fields["total"].paise, "structural", "walk-in sale")
+                paid = {"cash", "upi", HOLD} & set(amounts.fields)
+                if "total" in amounts.fields and not paid and len(amounts.mentioned) <= 1:
+                    # A walk-in sale is paid in full; how (cash or UPI) is asked next.
+                    amounts.fields[HOLD] = Evidence(amounts.fields["total"].paise, "structural", "walk-in sale")
                     self._store_amounts(amounts)
             else:
                 names = extract_name(parsed.tokens)
@@ -393,17 +403,39 @@ class Turn:
                 self._retry()
                 return
             task["mobile"] = digits
-        elif awaiting in ("total", "cash", "repayment"):
+        elif awaiting in ("total", "paid", "cash", "method", "repayment"):
+            # ("cash" is how a state stored before 2U asked for the amount paid now.)
             amounts = self._amounts()
-            evidence = (
-                answer_repayment(parsed) if awaiting == "repayment" else answer_for(awaiting, parsed, amounts)
-            )
-            if evidence is None:
-                if parsed.upi:
-                    self.say(self.t.UPI_NOT_SUPPORTED_PAYMENT if self.is_payment else self.t.UPI_NOT_SUPPORTED)
-                self._retry()
-                return
-            amounts.fields[awaiting] = evidence
+            if awaiting == "total":
+                evidence = answer_total(parsed)
+                if evidence is None:
+                    self._retry()
+                    return
+                amounts.fields["total"] = evidence
+            elif awaiting in ("paid", "cash"):
+                updates = answer_paid(parsed, amounts)
+                if updates is None:
+                    self._retry()
+                    return
+                amounts.fields.update(updates)
+            elif awaiting == "method":
+                method = said_method(parsed)
+                if method is None:
+                    self._retry()
+                    return
+                if self.is_payment:
+                    amounts.method, amounts.method_text = method, parsed.raw
+                else:
+                    apply_method(amounts, method, task.get("method_for") or {}, parsed.raw)
+                task["method_for"] = None
+            else:  # repayment amount
+                evidence, method = answer_repayment(parsed)
+                if evidence is None:
+                    self._retry()
+                    return
+                amounts.fields["repayment"] = evidence
+                if method is not None:
+                    amounts.method, amounts.method_text = method, parsed.raw
             self._store_amounts(amounts)
         else:
             self._route(parsed)
@@ -514,8 +546,11 @@ class Turn:
         if resolution.ask:
             if resolution.ask == "total":
                 text = self.t.ASK_TOTAL_UNCLEAR if amounts.unclear and not amounts.fields else self.t.ASK_TOTAL
+            elif resolution.ask == "method":
+                task["method_for"] = resolution.detail
+                text = self.t.ask_method(r.rupees, resolution.detail["amount_paise"])
             else:
-                text = self.t.ASK_CASH
+                text = self.t.ASK_PAID
             self._ask("collecting", resolution.ask, text)
             return
 
@@ -524,6 +559,7 @@ class Turn:
             "customer_id": task["customer_id"],
             "total_paise": f["total"].paise,
             "cash_paise": f["cash"].paise,
+            "upi_paise": f["upi"].paise,
             "credit_paise": f["credit"].paise if f["credit"].source != "derived" else None,
             "note": None,
             "identity_confirmed": bool(task["identity_confirmed"]),
@@ -535,6 +571,7 @@ class Turn:
                 customer_id=payload["customer_id"],
                 total_paise=payload["total_paise"],
                 cash_paise=payload["cash_paise"],
+                upi_paise=payload["upi_paise"],
                 credit_paise=payload["credit_paise"],
                 note=None,
                 identity_confirmed=payload["identity_confirmed"],
@@ -547,6 +584,7 @@ class Turn:
             "customer": CustomerBrief.model_validate(plan.customer).model_dump() if plan.customer else None,
             "total_paise": plan.total_paise,
             "cash_paise": plan.cash_paise,
+            "upi_paise": plan.upi_paise,
             "credit_paise": plan.credit_paise,
             "balance_before_paise": plan.balance_before_paise,
             "balance_after_paise": plan.balance_after_paise,
@@ -561,7 +599,7 @@ class Turn:
             self.say(r.error(self.language, resolution.problem, resolution.detail))
             self._reset()
             return
-        if resolution.ask:
+        if resolution.ask and resolution.ask != "method":
             text = self.t.ASK_REPAYMENT_UNCLEAR if amounts.unclear else self.t.ASK_REPAYMENT
             self._ask("collecting", "repayment", text)
             return
@@ -570,10 +608,13 @@ class Turn:
         payload = {
             "customer_id": task["customer_id"],
             "amount_paise": payment.paise,
+            "method": amounts.method,
             "note": None,
             "identity_confirmed": bool(task["identity_confirmed"]),
         }
         try:
+            # Checked before asking cash or UPI, so an amount above the balance is explained
+            # first. The method does not change these rules; it is only validated here.
             plan = ledger.plan_repayment(
                 self.db,
                 self.shop_id,
@@ -581,6 +622,7 @@ class Turn:
                 amount_paise=payload["amount_paise"],
                 note=None,
                 identity_confirmed=payload["identity_confirmed"],
+                method=payload["method"] or "cash",
             )
         except DomainError as exc:
             self.say(r.error(self.language, exc.code, exc.details))
@@ -594,10 +636,14 @@ class Turn:
             else:
                 self._reset()
             return
+        if resolution.ask == "method":
+            # "paid 500" without cash or UPI: ask. Never assumed to be cash.
+            self._ask("collecting", "method", self.t.ask_method(r.rupees, payment.paise))
+            return
         preview = {
             "customer": CustomerBrief.model_validate(plan.customer).model_dump(),
             "amount_paise": plan.amount_paise,
-            "method": "cash",
+            "method": plan.method,
             "balance_before_paise": plan.balance_before_paise,
             "balance_after_paise": plan.balance_after_paise,
         }
@@ -651,7 +697,8 @@ class Turn:
             self.balance_paise = outcome.balance_paise
             customer = outcome.transaction.customer if outcome.transaction else None
             if outcome.action.kind == "repayment" and customer is not None:
-                self.say(self.t.saved_payment(r.rupees, customer.full_name, outcome.balance_paise))
+                method = outcome.transaction.repayment_method if outcome.transaction else None
+                self.say(self.t.saved_payment(r.rupees, customer.full_name, outcome.balance_paise, method))
             else:
                 self.say(self.t.saved(r.rupees, customer.full_name if customer else None, outcome.balance_paise))
         elif outcome.status == "replayed":
@@ -671,6 +718,64 @@ class Turn:
             if from_button:
                 raise pending.not_pending_error(outcome.action)
             self.say(self.t.NOTHING_TO_CONFIRM)
+
+    # --- milestone 2U: corrections to a waiting preview -------------------------------------
+
+    def _correct(self, parsed: Parsed) -> bool:
+        """Apply a correction such as "UPI was 500", "cash 300" or "it was UPI" to the sale or
+        payment waiting for confirmation. The old preview is superseded (nothing is saved from
+        it) and a new one is shown, which needs its own yes. False if this is not a correction."""
+        task = self.task
+        if task is None or parsed.request is not None or parsed.first_name is not None:
+            return False
+        amounts = self._amounts()
+        if self.is_payment:
+            evidence, _ = answer_repayment(parsed)
+            method = said_method(parsed)
+            if evidence is None and method is None:
+                return False
+            if evidence is not None:
+                old = amounts.fields.get("repayment")
+                if old is not None:
+                    amounts.forget_mention(old.paise)
+                amounts.fields["repayment"] = evidence
+            if method is not None:
+                amounts.method, amounts.method_text = method, parsed.raw
+        else:
+            changes: dict[str, Evidence] = {}
+            for result in assign_roles(parsed):
+                if result.role not in ("total", "cash", "upi", "credit") or result.role in changes:
+                    return False
+                changes[result.role] = Evidence(result.mention.paise, "answer", result.evidence)
+            if not changes:
+                method = said_method(parsed)
+                if method is None:
+                    return False
+                other = "upi" if method == "cash" else "cash"
+                moving, staying = amounts.fields.get(other), amounts.fields.get(method)
+                if moving is None or not moving.paise or (staying is not None and staying.paise):
+                    self.say(self.t.CORRECTION_HINT)  # which amount? say it with the amount
+                    return True
+                changes = {
+                    method: Evidence(moving.paise, "answer", f"{moving.text}; {parsed.raw}"),
+                    other: Evidence(0, "answer", parsed.raw),
+                }
+            for name, evidence in changes.items():
+                old = amounts.fields.get(name)
+                if old is not None:
+                    amounts.forget_mention(old.paise)
+                amounts.fields[name] = evidence
+            credit = amounts.fields.get("credit")
+            if "credit" not in changes and credit is not None and credit.source != "derived":
+                # A changed payment changes the udhaar: work it out again from the new amounts.
+                amounts.forget_mention(credit.paise)
+                del amounts.fields["credit"]
+        self._store_amounts(amounts)
+        if pending.supersede_live(self.db, conversation_id=self.conversation_id, now=self.now):
+            self.say(self.t.CORRECTED)
+        self.state["pending_action_id"] = None
+        self._advance()
+        return True
 
     # --- milestone 2C: identification by mobile ------------------------------------------
 
@@ -774,8 +879,10 @@ class Turn:
                 "business_date": business_date(tx.occurred_at, self.timezone).isoformat(),
                 "total_paise": tx.total_paise,
                 "cash_paise": tx.cash_paise,
+                "upi_paise": tx.upi_paise,
                 "credit_paise": tx.credit_paise,
                 "repayment_paise": tx.repayment_paise,
+                "repayment_method": tx.repayment_method,
                 "balance_delta_paise": tx.balance_delta_paise,
                 "balance_after_paise": after,
                 "reverses_id": tx.reverses_id,
@@ -806,9 +913,14 @@ class Turn:
             "date": day.isoformat(),
             "sales_paise": s.net_sales_paise,
             "cash_sales_paise": s.net_cash_sales_paise,
+            "upi_sales_paise": s.net_upi_sales_paise,
             "credit_given_paise": s.net_credit_given_paise,
             "repayments_paise": s.net_repayments_paise,
+            "cash_repayments_paise": s.net_cash_repayments_paise,
+            "upi_repayments_paise": s.net_upi_repayments_paise,
             "cash_collected_paise": s.cash_collected_paise,
+            "upi_collected_paise": s.upi_collected_paise,
+            "total_collected_paise": s.total_collected_paise,
             "sale_count": s.sale_count,
             "repayment_count": s.repayment_count,
             "reversal_count": s.reversal_count,

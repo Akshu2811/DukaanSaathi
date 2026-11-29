@@ -34,7 +34,11 @@ function HistoryRow({ item }: { item: AssistantHistoryItem }) {
         </p>
         <p className="text-xs text-stone-500">
           {day(item.business_date)}
-          {item.kind === 'sale' && ` · ${t.cash} ${formatPaise(item.cash_paise)} · ${t.credit} ${formatPaise(item.credit_paise)}`}
+          {item.kind === 'sale' &&
+            ` · ${t.cash} ${formatPaise(item.cash_paise)}` +
+              (item.upi_paise ? ` · ${t.upi} ${formatPaise(item.upi_paise)}` : '') +
+              ` · ${t.credit} ${formatPaise(item.credit_paise)}`}
+          {item.kind === 'repayment' && ` · ${item.repayment_method === 'upi' ? t.methodUpi : t.methodCash}`}
         </p>
       </div>
       <div className="shrink-0 text-right text-sm">
@@ -112,6 +116,9 @@ function ResultBody({ result }: { result: AssistantResult }) {
         <Row label={t.cashSales}>
           <Money paise={result.cash_sales_paise} />
         </Row>
+        <Row label={t.upiSales}>
+          <Money paise={result.upi_sales_paise ?? 0} />
+        </Row>
         <Row label={t.creditGiven}>
           <Money paise={result.credit_given_paise} />
         </Row>
@@ -120,6 +127,12 @@ function ResultBody({ result }: { result: AssistantResult }) {
         </Row>
         <Row label={t.totalCashCollected} strong>
           <Money paise={result.cash_collected_paise} />
+        </Row>
+        <Row label={t.upiCollected} strong>
+          <Money paise={result.upi_collected_paise ?? 0} />
+        </Row>
+        <Row label={t.totalCollected} strong>
+          <Money paise={result.total_collected_paise ?? result.cash_collected_paise} />
         </Row>
         <Row label={t.currentOutstanding}>
           <Money paise={result.current_outstanding_paise} />

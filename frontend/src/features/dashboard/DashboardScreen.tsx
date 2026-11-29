@@ -54,11 +54,22 @@ export function DashboardScreen() {
                   <Stat label={t.totalSales} paise={summary.data.total_sales_paise} />
                 </div>
                 <Stat label={t.cashSales} paise={summary.data.cash_sales_paise} />
-                <Stat label={t.creditGiven} paise={summary.data.credit_given_paise} />
+                <Stat label={t.upiSales} paise={summary.data.upi_sales_paise} />
+                <div className="col-span-2">
+                  <Stat label={t.creditGiven} paise={summary.data.credit_given_paise} />
+                </div>
               </div>
             </section>
 
-            <Stat label={t.repaymentsCollected} paise={summary.data.repayments_paise} />
+            <section aria-label={t.repaymentsCollected}>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <Stat label={t.repaymentsCollected} paise={summary.data.repayments_paise} />
+                </div>
+                <Stat label={t.cashRepayments} paise={summary.data.cash_repayments_paise} />
+                <Stat label={t.upiRepayments} paise={summary.data.upi_repayments_paise} />
+              </div>
+            </section>
 
             <section aria-label={t.reversalsSection} data-testid="reversals">
               <h3 className="mb-2 text-sm font-semibold text-stone-500 uppercase">{t.reversalsSection}</h3>
@@ -77,12 +88,18 @@ export function DashboardScreen() {
             </section>
 
             <div className="grid grid-cols-2 gap-3">
-              <Stat label={t.netSales} paise={summary.data.net_sales_paise} />
+              <div className="col-span-2">
+                <Stat label={t.netSales} paise={summary.data.net_sales_paise} />
+              </div>
               <Stat
                 label={t.totalCashCollected}
                 paise={summary.data.cash_collected_paise}
                 note={t.cashCollectedNote}
               />
+              <Stat label={t.upiCollected} paise={summary.data.upi_collected_paise} note={t.upiCollectedNote} />
+              <div className="col-span-2">
+                <Stat label={t.totalCollected} paise={summary.data.total_collected_paise} />
+              </div>
               <div className="col-span-2">
                 <Stat
                   label={t.currentOutstanding}

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
 from app.modules.customers.models import Customer
-from app.modules.ledger.models import LedgerTransaction, TransactionKind
+from app.modules.ledger.models import LedgerTransaction, PaymentMethod, TransactionKind
 
 _T = LedgerTransaction
 
@@ -93,6 +93,7 @@ class SalePlan:
     customer: Customer | None
     total_paise: int
     cash_paise: int
+    upi_paise: int
     credit_paise: int
     note: str | None
     balance_before_paise: int | None
@@ -109,22 +110,39 @@ def plan_sale(
     credit_paise: int | None = None,
     note: str | None = None,
     identity_confirmed: bool = False,
+    upi_paise: int = 0,
 ) -> SalePlan:
+    """Cash + UPI + credit = total. Credit is derived from the others (and cross-checked when
+    given). UPI is the amount the shopkeeper declares was paid by UPI; it is not verified."""
     if total_paise <= 0:
         raise DomainError("SALE_TOTAL_NOT_POSITIVE", "Sale total must be greater than zero.")
     if cash_paise < 0:
         raise DomainError("AMOUNT_NEGATIVE", "Cash received cannot be negative.")
+    if upi_paise < 0:
+        raise DomainError("AMOUNT_NEGATIVE", "UPI received cannot be negative.")
     if cash_paise > total_paise:
         raise DomainError(
             "CASH_EXCEEDS_TOTAL",
             "Cash received cannot be more than the sale total.",
             details={"total_paise": total_paise, "cash_paise": cash_paise},
         )
-    credit = total_paise - cash_paise
+    if upi_paise > total_paise:
+        raise DomainError(
+            "UPI_EXCEEDS_TOTAL",
+            "UPI received cannot be more than the sale total.",
+            details={"total_paise": total_paise, "upi_paise": upi_paise},
+        )
+    if cash_paise + upi_paise > total_paise:
+        raise DomainError(
+            "PAID_EXCEEDS_TOTAL",
+            "Cash and UPI together cannot be more than the sale total.",
+            details={"total_paise": total_paise, "cash_paise": cash_paise, "upi_paise": upi_paise},
+        )
+    credit = total_paise - cash_paise - upi_paise
     if credit_paise is not None and credit_paise != credit:
         raise DomainError(
             "CREDIT_MISMATCH",
-            "Credit must equal the sale total minus cash received.",
+            "Credit must equal the sale total minus cash and UPI received.",
             details={"expected_credit_paise": credit, "credit_paise": credit_paise},
         )
 
@@ -145,6 +163,7 @@ def plan_sale(
         customer=customer,
         total_paise=total_paise,
         cash_paise=cash_paise,
+        upi_paise=upi_paise,
         credit_paise=credit,
         note=_clean_note(note),
         balance_before_paise=before,
@@ -159,6 +178,7 @@ def plan_sale(
 class RepaymentPlan:
     customer: Customer
     amount_paise: int
+    method: str
     note: str | None
     balance_before_paise: int
     balance_after_paise: int
@@ -172,7 +192,12 @@ def plan_repayment(
     amount_paise: int,
     note: str | None = None,
     identity_confirmed: bool = False,
+    method: str = PaymentMethod.CASH,
 ) -> RepaymentPlan:
+    if method not in (PaymentMethod.CASH, PaymentMethod.UPI):
+        raise DomainError(
+            "INVALID_PAYMENT_METHOD", "A repayment is either cash or UPI.", details={"method": method}
+        )
     if amount_paise <= 0:
         raise DomainError("REPAYMENT_NOT_POSITIVE", "Repayment amount must be greater than zero.")
     customer = _active_customer(db, shop_id, customer_id, identity_confirmed=identity_confirmed)
@@ -197,6 +222,7 @@ def plan_repayment(
     return RepaymentPlan(
         customer=customer,
         amount_paise=amount_paise,
+        method=str(method),
         note=_clean_note(note),
         balance_before_paise=balance,
         balance_after_paise=balance - amount_paise,
@@ -319,6 +345,7 @@ def record_sale(
     now: datetime,
     identity_confirmed: bool = False,
     commit: bool = True,
+    upi_paise: int = 0,
 ) -> RecordResult:
     clean = _clean_note(note)
     replay = _find_replay(
@@ -329,6 +356,7 @@ def record_sale(
         and t.customer_id == customer_id
         and t.total_paise == total_paise
         and t.cash_paise == cash_paise
+        and t.upi_paise == upi_paise
         and t.note == clean,
     )
     if replay is not None:
@@ -343,6 +371,7 @@ def record_sale(
         credit_paise=credit_paise,
         note=note,
         identity_confirmed=identity_confirmed,
+        upi_paise=upi_paise,
     )
     tx = LedgerTransaction(
         shop_id=shop_id,
@@ -350,6 +379,7 @@ def record_sale(
         kind=TransactionKind.SALE,
         total_paise=plan.total_paise,
         cash_paise=plan.cash_paise,
+        upi_paise=plan.upi_paise,
         credit_paise=plan.credit_paise,
         repayment_paise=0,
         balance_delta_paise=plan.credit_paise,
@@ -373,6 +403,7 @@ def record_repayment(
     now: datetime,
     identity_confirmed: bool = False,
     commit: bool = True,
+    method: str = PaymentMethod.CASH,
 ) -> RecordResult:
     clean = _clean_note(note)
     replay = _find_replay(
@@ -382,6 +413,7 @@ def record_repayment(
         lambda t: t.kind == TransactionKind.REPAYMENT
         and t.customer_id == customer_id
         and t.repayment_paise == amount_paise
+        and t.repayment_method == method
         and t.note == clean,
     )
     if replay is not None:
@@ -394,6 +426,7 @@ def record_repayment(
         amount_paise=amount_paise,
         note=note,
         identity_confirmed=identity_confirmed,
+        method=method,
     )
     tx = LedgerTransaction(
         shop_id=shop_id,
@@ -401,8 +434,10 @@ def record_repayment(
         kind=TransactionKind.REPAYMENT,
         total_paise=0,
         cash_paise=0,
+        upi_paise=0,
         credit_paise=0,
         repayment_paise=plan.amount_paise,
+        repayment_method=plan.method,
         balance_delta_paise=-plan.amount_paise,
         note=plan.note,
         idempotency_key=idempotency_key,
@@ -440,8 +475,11 @@ def record_reversal(
         kind=TransactionKind.REVERSAL,
         total_paise=-original.total_paise,
         cash_paise=-original.cash_paise,
+        upi_paise=-original.upi_paise,
         credit_paise=-original.credit_paise,
         repayment_paise=-original.repayment_paise,
+        # A repayment's reversal keeps its method, so cash and UPI reports net out correctly.
+        repayment_method=original.repayment_method,
         balance_delta_paise=-original.balance_delta_paise,
         reverses_id=original.id,
         reason=plan.reason,

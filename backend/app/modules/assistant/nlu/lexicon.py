@@ -25,8 +25,11 @@ def _p(*phrases: str) -> Phrases:
 @dataclass(frozen=True)
 class Lexicon:
     code: str
-    roles: dict[str, Phrases]  # total / cash / credit / upi cue phrases
-    modes: dict[str, Phrases]  # fully_paid / all_credit sale-wide phrases
+    # total / cash / upi / credit / paid cue phrases. "cash" and "upi" name HOW money was paid;
+    # "paid" says only THAT it was paid ("paid", "दिए", "ఇచ్చాడు"), so its method is asked (2U).
+    roles: dict[str, Phrases]
+    # fully_paid (method not said) / fully_cash / fully_upi / all_credit sale-wide phrases
+    modes: dict[str, Phrases]
     walk_in: Phrases
     sale_words: frozenset[str]
     repayment_words: frozenset[str]
@@ -74,28 +77,33 @@ EN = Lexicon(
         "total": _p("total", "worth", "for", "of", "bill", "amount", "price", "cost", "costing",
                     "goods", "items", "saman", "saaman", "sale", "sold", "bought", "purchased",
                     "took"),
-        "cash": _p("cash", "paid", "pay", "pays", "gave", "given", "received", "paying", "repaid",
+        "cash": _p("cash", "in cash", "by cash"),
+        "paid": _p("paid", "pay", "pays", "gave", "given", "received", "paying", "repaid",
                    "returned", "paid back", "gave back"),
         "credit": _p("on credit", "credit", "udhaar", "udhar", "udaar", "due", "balance", "baaki",
                      "baki", "pending", "later", "remaining", "rest", "owes", "owe"),
         "upi": _p("upi", "phonepe", "phone pe", "phonepay", "phone pay", "gpay", "g pay",
-                  "google pay", "googlepay", "paytm", "bhim", "online", "qr"),
+                  "google pay", "googlepay", "paytm", "bhim", "online", "qr", "by upi",
+                  "through upi", "via upi", "on upi", "upi payment"),
     },
     modes={
         "fully_paid": _p("fully paid", "paid in full", "paid full", "full payment", "full paid",
-                         "paid fully", "cash sale", "all cash", "fully cash", "full cash",
-                         "paid everything"),
+                         "paid fully", "paid everything"),
+        "fully_cash": _p("cash sale", "all cash", "fully cash", "full cash", "fully in cash",
+                         "paid in cash", "full in cash"),
+        "fully_upi": _p("upi sale", "all upi", "full upi", "fully upi", "fully by upi",
+                        "paid by upi", "all by upi", "full by upi"),
         "all_credit": _p("fully on credit", "all on credit", "on credit", "all credit",
                          "full credit", "fully credit", "on udhaar", "nothing paid",
                          "paid nothing", "no cash", "zero cash", "not paid", "unpaid",
                          "full udhaar", "all udhaar"),
     },
-    walk_in=_p("walk in", "walkin", "counter sale", "no customer", "cash sale"),
+    walk_in=_p("walk in", "walkin", "counter sale", "no customer", "cash sale", "upi sale"),
     sale_words=frozenset({"bought", "buy", "buys", "buying", "purchased", "purchase", "took", "take",
                           "takes", "taken", "sale", "sold", "sell", "goods", "items", "saman",
                           "saaman", "worth", "bill"}),
     repayment_words=frozenset({"repaid", "repay", "repays", "repayment", "returned", "settled",
-                               "cleared", "payment"}),
+                               "cleared", "payment", "towards"}),
     pay_words=frozenset({"paid", "pay", "pays", "gave", "given"}),
     query_words=frozenset({"balance", "owe", "owes", "outstanding", "history", "transactions",
                            "summary", "report", "statement", "ledger", "how", "much"}),
@@ -150,7 +158,9 @@ EN = Lexicon(
                     "costing", "phone", "pe", "google", "kg", "kgs", "rice", "sugar", "oil", "dal",
                     "milk", "atta", "soap", "tea", "record", "add", "new", "entry", "this", "that",
                     "rest", "later", "remaining", "everything", "items", "item", "goods", "back",
-                    "money", "his", "dues", "via", "using", "through"}),
+                    "money", "his", "dues", "via", "using", "through",
+                    # corrections to a waiting preview (2U): "actually 300", "sorry, UPI 500"
+                    "actually", "sorry", "wait", "correction", "instead", "change", "make", "oops"}),
     hints=frozenset({"bought", "paid", "cash", "credit", "goods", "for", "the", "sale", "sold",
                      "took", "gave", "worth", "yes", "no", "balance", "customer", "rupees",
                      "today", "his", "her", "of", "on", "with", "and", "back", "returned",
@@ -173,10 +183,11 @@ HI = Lexicon(
             "maal diya", "maal liya", "maal", "kul", "kharida", "kharidi", "liya", "le gaya",
             "bikri", "becha",
         ),
-        "cash": _p(
-            "नकद", "नगद", "नक़द", "कैश", "दिए", "दिये", "दिया", "दे दिए", "दे दिया", "भरे",
+        "cash": _p("नकद", "नगद", "नक़द", "कैश", "nakad", "nagad", "naqad"),
+        "paid": _p(
+            "दिए", "दिये", "दिया", "दे दिए", "दे दिया", "भरे",
             "पैसे दिए", "चुकाए", "चुकाया", "चुकाये", "लौटाए", "लौटाया", "वापस किए", "वापस दिए",
-            "जमा किए", "nakad", "nagad", "naqad", "diye", "diya", "de diye", "de diya", "bhare",
+            "जमा किए", "diye", "diya", "de diye", "de diya", "bhare",
             "paise diye", "chukaye", "chukaya", "lautaye", "lautaya", "wapas kiye", "wapas diye",
             "jama kiye",
         ),
@@ -185,14 +196,18 @@ HI = Lexicon(
             "उधार पर", "udhaari", "bakaya", "khate mein", "khate me", "khaate mein", "baad mein",
             "baad me",
         ),
-        "upi": _p("यूपीआई", "फोनपे", "फ़ोनपे", "फोन पे", "गूगल पे", "पेटीएम", "जीपे", "ऑनलाइन"),
+        "upi": _p("यूपीआई", "फोनपे", "फ़ोनपे", "फोन पे", "गूगल पे", "पेटीएम", "जीपे", "ऑनलाइन",
+                  "upi से", "यूपीआई से", "upi se", "online se"),
     },
     modes={
         "fully_paid": _p(
-            "पूरे पैसे दिए", "पूरा पैसा दिया", "पूरा नकद", "पूरा भुगतान", "सब नकद", "नकद बिक्री",
-            "पूरे पैसे", "poore paise diye", "pure paise diye", "pura paisa diya", "pura nakad",
-            "poora nakad", "sab nakad", "nakad bikri", "poore paise", "pure paise",
+            "पूरे पैसे दिए", "पूरा पैसा दिया", "पूरा भुगतान", "पूरे पैसे", "poore paise diye",
+            "pure paise diye", "pura paisa diya", "poore paise", "pure paise",
         ),
+        "fully_cash": _p("पूरा नकद", "सब नकद", "नकद बिक्री", "pura nakad", "poora nakad", "sab nakad",
+                         "nakad bikri"),
+        "fully_upi": _p("पूरा यूपीआई", "सब यूपीआई", "पूरा upi", "सब upi", "pura upi", "poora upi",
+                        "sab upi", "upi bikri"),
         "all_credit": _p(
             "पूरा उधार", "सब उधार", "उधार पर", "उधार में", "पूरे उधार", "कुछ नहीं दिया",
             "पैसे नहीं दिए", "pura udhaar", "poora udhaar", "sab udhaar", "udhaar pe",
@@ -204,7 +219,10 @@ HI = Lexicon(
                           "kharida", "kharidi", "liya", "maal", "bikri", "becha"}),
     repayment_words=frozenset({"चुकाया", "चुकाए", "चुकाये", "चुका", "लौटाए", "लौटाया", "लौटाये",
                                "वापस", "जमा", "भुगतान", "chukaya", "chukaye", "chuka", "lautaye",
-                               "lautaya", "wapas", "vapas", "jama", "bhugtan"}),
+                               "lautaya", "wapas", "vapas", "jama", "bhugtan",
+                               # "the old udhaar": paying off a debt, not buying (2U)
+                               "पुराने", "पुराना", "पिछला", "पिछले", "purane", "purana", "pichla",
+                               "pichle"}),
     pay_words=frozenset({"दिए", "दिये", "दिया", "भरे", "diye", "diya", "bhare"}),
     query_words=frozenset({"हिसाब", "कितना", "कितने", "इतिहास", "सारांश", "hisaab", "hisab",
                            "kitna", "kitne"}),
@@ -278,24 +296,29 @@ TE = Lexicon(
             "saamanu", "samanu", "motham", "mottham", "konnadu", "teesukunnadu", "tisukunnadu",
             "teeskunnadu", "ammanu", "ammakam",
         ),
-        "cash": _p(
-            "నగదు", "క్యాష్", "ఇచ్చాడు", "ఇచ్చింది", "ఇచ్చారు", "కట్టాడు", "కట్టింది", "కట్టారు",
-            "చెల్లించాడు", "చెల్లించింది", "నగదు ఇచ్చాడు", "డబ్బులు ఇచ్చాడు", "తీర్చాడు", "తీర్చింది",
-            "తిరిగి ఇచ్చాడు", "జమ చేశాడు", "nagadu", "ichadu", "icchadu", "ichindi", "icharu",
-            "kattadu", "kattindi", "dabbulu ichadu", "teerchadu", "tirigi ichadu",
+        "cash": _p("నగదు", "క్యాష్", "నగదు ఇచ్చాడు", "nagadu", "nagadu ichadu"),
+        "paid": _p(
+            "ఇచ్చాడు", "ఇచ్చింది", "ఇచ్చారు", "కట్టాడు", "కట్టింది", "కట్టారు",
+            "చెల్లించాడు", "చెల్లించింది", "డబ్బులు ఇచ్చాడు", "తీర్చాడు", "తీర్చింది",
+            "తిరిగి ఇచ్చాడు", "జమ చేశాడు", "ichadu", "icchadu", "ichindi", "icharu",
+            "kattadu", "kattindi", "dabbulu ichadu", "teerchadu", "tirigi ichadu", "chellinchadu",
         ),
         "credit": _p(
             "అప్పు", "బాకీ", "బాకి", "ఉద్దెర", "మిగతా", "మిగిలింది", "మిగతాది", "తర్వాత", "అప్పుగా",
             "ఖాతాలో", "appu", "migata", "migatha", "taruvata", "tarvatha", "appuga", "khatalo",
         ),
-        "upi": _p("యూపీఐ", "ఫోన్ పే", "ఫోన్పే", "గూగుల్ పే", "పేటీఎం", "జీపే", "ఆన్లైన్", "ఆన్ లైన్"),
+        "upi": _p("యూపీఐ", "ఫోన్ పే", "ఫోన్పే", "గూగుల్ పే", "పేటీఎం", "జీపే", "ఆన్లైన్", "ఆన్ లైన్",
+                  "upi ద్వారా", "యూపీఐ ద్వారా", "upi lo", "upi dwara"),
     },
     modes={
         "fully_paid": _p(
-            "మొత్తం ఇచ్చాడు", "పూర్తిగా ఇచ్చాడు", "పూర్తి డబ్బులు ఇచ్చాడు", "మొత్తం నగదు",
-            "అంతా నగదు", "పూర్తిగా నగదు", "నగదు అమ్మకం", "పూర్తిగా కట్టాడు", "మొత్తం కట్టాడు",
-            "full ga ichadu", "motham ichadu", "purtiga ichadu", "antha nagadu", "motham nagadu",
+            "మొత్తం ఇచ్చాడు", "పూర్తిగా ఇచ్చాడు", "పూర్తి డబ్బులు ఇచ్చాడు", "పూర్తిగా కట్టాడు",
+            "మొత్తం కట్టాడు", "full ga ichadu", "motham ichadu", "purtiga ichadu",
         ),
+        "fully_cash": _p("మొత్తం నగదు", "అంతా నగదు", "పూర్తిగా నగదు", "నగదు అమ్మకం", "antha nagadu",
+                         "motham nagadu"),
+        "fully_upi": _p("మొత్తం upi", "అంతా upi", "పూర్తిగా upi", "మొత్తం యూపీఐ", "అంతా యూపీఐ",
+                        "motham upi", "antha upi", "purtiga upi"),
         "all_credit": _p(
             "మొత్తం అప్పు", "పూర్తిగా అప్పు", "అంతా అప్పు", "అప్పుగా", "అప్పు మీద", "ఏమీ ఇవ్వలేదు",
             "డబ్బులు ఇవ్వలేదు", "motham appu", "antha appu", "purtiga appu", "appuga",
@@ -306,7 +329,9 @@ TE = Lexicon(
     sale_words=frozenset({"సరుకులు", "సరుకు", "సామాను", "కొన్నాడు", "కొనింది", "తీసుకున్నాడు",
                           "తీసుకుంది", "అమ్మకం", "అమ్మాను", "sarukulu", "saruku", "konnadu",
                           "teesukunnadu", "ammakam"}),
-    repayment_words=frozenset({"తీర్చాడు", "తీర్చింది", "తిరిగి", "జమ", "teerchadu", "tirigi"}),
+    repayment_words=frozenset({"తీర్చాడు", "తీర్చింది", "తిరిగి", "జమ", "teerchadu", "tirigi",
+                               # "the old baaki": paying off a debt, not buying (2U)
+                               "పాత", "బాకీలో", "paata", "paatha"}),
     pay_words=frozenset({"ఇచ్చాడు", "ఇచ్చింది", "ఇచ్చారు", "కట్టాడు", "కట్టింది", "కట్టారు",
                          "చెల్లించాడు", "చెల్లించింది", "ichadu", "icchadu", "ichindi", "kattadu",
                          "kattindi", "chellinchadu"}),
@@ -384,8 +409,12 @@ def _union(attr: str) -> frozenset[str]:
     return frozenset(out)
 
 
-ROLE_CUES: dict[str, Phrases] = {k: _merge_phrases("roles", k) for k in ("total", "cash", "credit", "upi")}
-MODE_CUES: dict[str, Phrases] = {k: _merge_phrases("modes", k) for k in ("fully_paid", "all_credit")}
+ROLE_CUES: dict[str, Phrases] = {
+    k: _merge_phrases("roles", k) for k in ("total", "cash", "upi", "credit", "paid")
+}
+MODE_CUES: dict[str, Phrases] = {
+    k: _merge_phrases("modes", k) for k in ("fully_paid", "fully_cash", "fully_upi", "all_credit")
+}
 WALK_IN: Phrases = [p for lex in LEXICONS.values() for p in lex.walk_in]
 SALE_WORDS = _union("sale_words")
 REPAYMENT_WORDS = _union("repayment_words")

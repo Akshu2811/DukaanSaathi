@@ -21,15 +21,21 @@ from app.modules.assistant.nlu.numbers import NUMBER_WORDS, Mention, find_number
 from app.modules.assistant.nlu.tokens import Token, normalize_text, tokenize
 from app.modules.customers.transliterate import detect_script
 
-Role = Literal["total", "cash", "credit", "upi"]
-Mode = Literal["fully_paid", "all_credit"]
+# cash / upi: how the money was paid. paid: that it was paid, method not said (asked, 2U).
+Role = Literal["total", "cash", "upi", "credit", "paid"]
+Mode = Literal["fully_paid", "fully_cash", "fully_upi", "all_credit"]
 Intent = Literal["sale", "repayment", "query", "greeting", "unknown"]
 
 # Kept for roles.py / grounding.py.
 ROLE_CUES = lx.ROLE_CUES
 MODE_CUES = lx.MODE_CUES
 # When a mode phrase is used as a role cue (more than one amount), this is its role.
-MODE_ROLE: dict[str, Role] = {"fully_paid": "cash", "all_credit": "credit"}
+MODE_ROLE: dict[str, Role] = {
+    "fully_paid": "paid",
+    "fully_cash": "cash",
+    "fully_upi": "upi",
+    "all_credit": "credit",
+}
 
 # Every word the lexicons know. A known word is never taken as a customer name.
 _KNOWN = (
@@ -94,6 +100,11 @@ class Parsed:
     @property
     def money(self) -> list[Mention]:
         return money(self.mentions)
+
+    @property
+    def cash_said(self) -> bool:
+        """An explicit cash word ("cash", "नकद", "నగదు"), not just "paid"."""
+        return any(c.value in ("cash", "fully_cash") for c in self.cues)
 
     @property
     def phone(self) -> str | None:
@@ -196,7 +207,7 @@ def extract_name(tokens: list[Token]) -> list[str]:
                 return before + [stem]
     # 3. "sale to X", "customer X".
     for i, t in enumerate(tokens):
-        if t.text in {"to", "customer", "ग्राहक", "కస్టమర్"} and i + 1 < len(tokens):
+        if t.text in {"to", "for", "customer", "ग्राहक", "కస్టమర్"} and i + 1 < len(tokens):
             names = _names_after(tokens, i + 1)
             if names:
                 return names
@@ -228,7 +239,7 @@ def parse(text: str) -> Parsed:
     name = extract_name(tokens)
     money_mentions = money(mentions)
     modes = {c.value for c in cues if c.kind == "mode"}
-    upi = any(c.value == "upi" for c in cues)
+    upi = any(c.value in ("upi", "fully_upi") for c in cues)
     if name:
         walk_in = False  # a named customer is never a walk-in
 

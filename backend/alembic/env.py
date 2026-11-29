@@ -38,8 +38,18 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     engine = create_db_engine(_database_url())
+    sqlite = engine.dialect.name == "sqlite"
     try:
         with engine.connect() as connection:
+            if sqlite:
+                # SQLite's table-rebuild procedure (needed to change CHECK constraints, see 0005)
+                # drops a table that other tables reference. That only works with foreign keys
+                # off, and the PRAGMA is ignored inside a transaction, so it is set on the raw
+                # connection before any migration transaction begins. It applies only to this
+                # connection, which is closed when migrations finish; the app's engine keeps
+                # foreign keys on. A migration that rebuilds a table must run
+                # PRAGMA foreign_key_check itself, before its transaction commits (see 0005).
+                connection.connection.dbapi_connection.execute("PRAGMA foreign_keys=OFF")  # type: ignore[union-attr]
             context.configure(
                 connection=connection,
                 target_metadata=target_metadata,
@@ -47,6 +57,15 @@ def run_migrations_online() -> None:
             )
             with context.begin_transaction():
                 context.run_migrations()
+                if sqlite:
+                    # A last report only. On SQLite, Alembic has already committed each migration
+                    # by now, so this cannot roll anything back; the checks that protect data run
+                    # inside the migrations themselves.
+                    violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+                    if violations:
+                        raise RuntimeError(
+                            f"Foreign key violations exist after migrating (already committed): {violations}"
+                        )
     finally:
         engine.dispose()
 

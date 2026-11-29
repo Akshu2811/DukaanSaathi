@@ -21,21 +21,36 @@ class DailySummaryOut(BaseModel):
     timezone: str
     total_sales_paise: int = Field(description="Gross sales recorded that day.")
     cash_sales_paise: int = Field(description="Cash part of the day's gross sales.")
+    upi_sales_paise: int = Field(description="UPI part of the day's gross sales (declared, not verified).")
     credit_given_paise: int = Field(description="Credit (udhaar) part of the day's gross sales.")
     sale_count: int
     repayments_paise: int = Field(description="Gross customer repayments recorded that day.")
+    cash_repayments_paise: int = Field(description="Gross repayments received in cash.")
+    upi_repayments_paise: int = Field(description="Gross repayments received by UPI (declared, not verified).")
     repayment_count: int
     reversal_count: int
     reversed_sales_paise: int = Field(description="Sales undone by reversals recorded that day.")
     reversed_cash_sales_paise: int
+    reversed_upi_sales_paise: int
     reversed_credit_paise: int
     reversed_repayments_paise: int = Field(description="Repayments undone by reversals recorded that day.")
+    reversed_cash_repayments_paise: int
+    reversed_upi_repayments_paise: int
     net_sales_paise: int = Field(description="total_sales_paise − reversed_sales_paise.")
     net_cash_sales_paise: int
+    net_upi_sales_paise: int
     net_credit_given_paise: int
     net_repayments_paise: int
+    net_cash_repayments_paise: int
+    net_upi_repayments_paise: int
     cash_collected_paise: int = Field(
-        description="Net cash sales plus net repayments. This is not cash in hand."
+        description="Net cash sales plus net cash repayments. Cash only. This is not cash in hand."
+    )
+    upi_collected_paise: int = Field(
+        description="Net UPI sales plus net UPI repayments, as declared by the shopkeeper (not verified)."
+    )
+    total_collected_paise: int = Field(
+        description="cash_collected_paise + upi_collected_paise. Credit (udhaar) is not collected money."
     )
     outstanding_end_of_day_paise: int = Field(description="Total customer credit owed at the end of the day.")
     current_outstanding_paise: int = Field(description="Total customer credit owed right now.")

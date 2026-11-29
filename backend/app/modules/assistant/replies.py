@@ -44,15 +44,26 @@ def evidence_line(t: ModuleType, field: str, ev: dict[str, Any]) -> str:
 def preview(language: str, kind: str, preview: dict[str, Any], evidence: dict[str, Any]) -> str:
     t = locale(language)
     customer = preview.get("customer")
-    fields = ("total", "cash", "credit") if kind == "sale" else ("repayment",)
     lines = [t.CHECK_SALE if kind == "sale" else t.CHECK_PAYMENT]
     lines.append(f"{t.CUSTOMER}: {customer['full_name']} ({customer['code']})" if customer else f"{t.CUSTOMER}: {t.WALK_IN}")
-    for field in fields:
-        lines.append(evidence_line(t, field, evidence[field]))
+    upi = False
+    if kind == "sale":
+        # Previews saved before 2U have no "upi" evidence; they were cash and credit only.
+        for field in ("total", "cash", "upi", "credit"):
+            if field in evidence:
+                lines.append(evidence_line(t, field, evidence[field]))
+        upi = int(preview.get("upi_paise") or 0) > 0
+    else:
+        method = preview.get("method") or "cash"
+        label = "repayment_upi" if method == "upi" else "repayment"
+        lines.append(evidence_line(t, label, evidence["repayment"]))
+        upi = method == "upi"
     if preview.get("balance_before_paise") is not None:
         lines.append(
             f"{t.BALANCE}: {rupees(preview['balance_before_paise'])} → {rupees(preview['balance_after_paise'])}"
         )
+    if upi:
+        lines.append(t.UPI_NOTE)  # declared by the shopkeeper, never verified
     lines.append(t.CONFIRM_REASK if kind == "sale" else t.CONFIRM_REASK_PAYMENT)
     return "\n".join(lines)
 
@@ -67,12 +78,14 @@ def history_line(language: str, item: dict[str, Any], day: str) -> str:
     kind = item["kind"]
     after = f"{t.LABEL['balance']} {rupees(item['balance_after_paise'])}"
     if kind == "sale":
-        detail = (
-            f"{t.KIND['sale']} {rupees(item['total_paise'])} ({t.LABEL['cash']} {rupees(item['cash_paise'])}, "
-            f"{t.LABEL['credit']} {rupees(item['credit_paise'])})"
-        )
+        parts = [f"{t.LABEL['cash']} {rupees(item['cash_paise'])}"]
+        if item.get("upi_paise"):
+            parts.append(f"{t.LABEL['upi']} {rupees(item['upi_paise'])}")
+        parts.append(f"{t.LABEL['credit']} {rupees(item['credit_paise'])}")
+        detail = f"{t.KIND['sale']} {rupees(item['total_paise'])} ({', '.join(parts)})"
     elif kind == "repayment":
-        detail = f"{t.KIND['repayment']} {rupees(item['repayment_paise'])}"
+        method = t.LABEL["upi"] if item.get("repayment_method") == "upi" else t.LABEL["cash"]
+        detail = f"{t.KIND['repayment']} {rupees(item['repayment_paise'])} ({method})"
     else:
         detail = f"{t.KIND['reversal']} #{item['reverses_id']} ({rupees(item['balance_delta_paise'])})"
     return f"{day}: {detail} → {after}"

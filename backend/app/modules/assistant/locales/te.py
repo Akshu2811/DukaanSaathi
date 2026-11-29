@@ -7,16 +7,15 @@ Rupees = Callable[[int], str]
 
 HELP = (
     'నేను అమ్మకాలు, కస్టమర్ల చెల్లింపులు నమోదు చేయగలను. ఉదాహరణకు: "రమేష్ 500 సరుకులు తీసుకున్నాడు, '
-    '200 నగదు ఇచ్చాడు", "రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", "నగదు అమ్మకం 120" లేదా "రమేష్ 300 కట్టాడు". "రమేష్ బాకీ ఎంత?", "రమేష్ లావాదేవీలు చూపించు", "ఈరోజు అమ్మకాలు ఎంత?" అని అడగవచ్చు, లేదా "కొత్త కస్టమర్ సురేష్ రెడ్డి" అనవచ్చు.'
+    '200 నగదు ఇచ్చాడు", "రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", "నగదు అమ్మకం 120" లేదా "రమేష్ 300 కట్టాడు". "రమేష్ బాకీ ఎంత?", "రమేష్ లావాదేవీలు చూపించు", "ఈరోజు అమ్మకాలు ఎంత?" అని అడగవచ్చు, లేదా "కొత్త కస్టమర్ సురేష్ రెడ్డి" అనవచ్చు. '
+    'UPI కూడా: "రవి 1000 సరుకులు తీసుకున్నాడు, 400 UPI ద్వారా, 300 నగదు ఇచ్చాడు".'
 )
-UPI_NOT_SUPPORTED = "UPI చెల్లింపులకు ఇంకా మద్దతు లేదు, కాబట్టి UPI మొత్తాన్ని నమోదు చేయను. నగదు, అప్పు మాత్రమే నమోదు చేస్తాను."
-UPI_NOT_SUPPORTED_PAYMENT = "UPI చెల్లింపులకు ఇంకా మద్దతు లేదు, కాబట్టి UPI చెల్లింపును నమోదు చేయను. కస్టమర్ నగదు ఇచ్చి ఉంటే, నగదు మొత్తం చెప్పండి."
 ASK_CUSTOMER = 'కస్టమర్ ఎవరు? వారి పేరు చెప్పండి, లేదా కస్టమర్ లేని నగదు అమ్మకానికి "కౌంటర్" అని చెప్పండి.'
 ASK_PAYER = "ఏ కస్టమర్ చెల్లించారు? పేరు చెప్పండి."
 PAYMENT_NEEDS_CUSTOMER = "చెల్లింపుకు కస్టమర్ తప్పనిసరి. ఏ కస్టమర్ చెల్లించారు?"
 ASK_TOTAL = "మొత్తం అమ్మకం ఎంత?"
 ASK_TOTAL_UNCLEAR = "ఏ మొత్తం దేనికో నాకు ఖచ్చితంగా తెలియలేదు. మొత్తం అమ్మకం ఎంత?"
-ASK_CASH = "ఇప్పుడు నగదు ఎంత ఇచ్చారు? మొత్తం అప్పు అయితే 0 అని చెప్పండి."
+ASK_PAID = "ఇప్పుడు ఎంత ఇచ్చారు, నగదా లేక UPI ద్వారానా? మొత్తం అప్పు అయితే 0 అని చెప్పండి."
 ASK_REPAYMENT = "కస్టమర్ నగదు ఎంత చెల్లించారు?"
 ASK_REPAYMENT_UNCLEAR = "ఎంత చెల్లించారో నాకు ఖచ్చితంగా తెలియలేదు. కస్టమర్ నగదు ఎంత చెల్లించారు?"
 CONFIRM_REASK = 'ఈ అమ్మకాన్ని సేవ్ చేయడానికి "అవును" అనండి, రద్దు చేయడానికి "వద్దు" అనండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.'
@@ -35,8 +34,22 @@ CHECK_PAYMENT = "దయచేసి ఈ చెల్లింపును సర
 CUSTOMER = "కస్టమర్"
 WALK_IN = "కస్టమర్ లేకుండా"
 BALANCE = "బకాయి"
-FIELD = {"total": "మొత్తం", "cash": "ఇచ్చిన నగదు", "credit": "అప్పు", "repayment": "నగదుగా వచ్చింది"}
-FORMULAS = {"total − cash": "మొత్తం − నగదు", "total − credit": "మొత్తం − అప్పు", "cash + credit": "నగదు + అప్పు"}
+FIELD = {
+    "total": "మొత్తం",
+    "cash": "ఇచ్చిన నగదు",
+    "upi": "UPI ద్వారా ఇచ్చింది",
+    "credit": "అప్పు",
+    "repayment": "నగదుగా వచ్చింది",
+    "repayment_upi": "UPI ద్వారా వచ్చింది",
+}
+FORMULAS = {
+    "total − cash": "మొత్తం − నగదు",
+    "total − credit": "మొత్తం − అప్పు",
+    "cash + credit": "నగదు + అప్పు",
+    "total − cash − UPI": "మొత్తం − నగదు − UPI",
+    "cash + UPI + credit": "నగదు + UPI + అప్పు",
+    "not mentioned": "చెప్పలేదు",
+}
 
 
 def from_words(text: str) -> str:
@@ -91,8 +104,9 @@ def saved(rupees: Rupees, full: str | None, balance: int | None) -> str:
     return f"సేవ్ అయింది. {full} బకాయి ఇప్పుడు {rupees(balance or 0)}."
 
 
-def saved_payment(rupees: Rupees, full: str, balance: int | None) -> str:
-    return f"చెల్లింపు సేవ్ అయింది. {full} బకాయి ఇప్పుడు {rupees(balance or 0)}."
+def saved_payment(rupees: Rupees, full: str, balance: int | None, method: str | None = None) -> str:
+    how = "UPI " if method == "upi" else "నగదు " if method == "cash" else ""
+    return f"{how}చెల్లింపు సేవ్ అయింది. {full} బకాయి ఇప్పుడు {rupees(balance or 0)}."
 
 
 ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
@@ -105,8 +119,8 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
         "దయచేసి అమ్మకాన్ని మళ్ళీ చెప్పండి."
     ),
     "AMOUNTS_DONT_ADD_UP": lambda r, d: (
-        f"నగదు {r(d.get('cash', 0))}, అప్పు {r(d.get('credit', 0))} కలిపితే మొత్తం {r(d.get('total', 0))} రావడం లేదు. "
-        "దయచేసి అమ్మకాన్ని మళ్ళీ చెప్పండి."
+        f"నగదు {r(d.get('cash', 0))}, UPI {r(d.get('upi', 0))}, అప్పు {r(d.get('credit', 0))} కలిపితే మొత్తం "
+        f"{r(d.get('total', 0))} రావడం లేదు. దయచేసి అమ్మకాన్ని మళ్ళీ చెప్పండి."
     ),
     "UNEXPLAINED_AMOUNT": lambda r, d: (
         f"{r(d.get('amount_paise', 0))} దేనికో నాకు ఖచ్చితంగా తెలియలేదు. ప్రతి మొత్తాన్ని స్పష్టంగా మళ్ళీ చెప్పండి."
@@ -123,6 +137,15 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
     "CUSTOMER_NOT_FOUND": lambda r, d: "కస్టమర్ కనిపించలేదు.",
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "ఈ పేరుతో ఒకరి కంటే ఎక్కువ కస్టమర్లు ఉన్నారు. ముందుగా కస్టమర్‌ను నిర్ధారించండి.",
     "CREDIT_MISMATCH": lambda r, d: "అప్పు = మొత్తం − నగదు అయి ఉండాలి.",
+    "UPI_EXCEEDS_TOTAL": lambda r, d: (
+        f"UPI ({r(d.get('upi_paise', 0))}) మొత్తం ({r(d.get('total_paise', 0))}) కంటే ఎక్కువ ఉండకూడదు. "
+        "దయచేసి అమ్మకాన్ని మళ్ళీ చెప్పండి."
+    ),
+    "PAID_EXCEEDS_TOTAL": lambda r, d: (
+        f"ఇచ్చిన మొత్తం ({r(d.get('paid_paise', 0))}) అమ్మకం మొత్తం ({r(d.get('total_paise', 0))}) కంటే ఎక్కువ "
+        "ఉండకూడదు. దయచేసి అమ్మకాన్ని మళ్ళీ చెప్పండి."
+    ),
+    "INVALID_PAYMENT_METHOD": lambda r, d: "చెల్లింపు నగదు లేదా UPI మాత్రమే.",
     "INVALID_MOBILE": lambda r, d: "ఇది సరైన 10 అంకెల మొబైల్ నంబర్‌లా లేదు. దయచేసి మళ్ళీ చెప్పండి.",
     "MOBILE_ALREADY_REGISTERED": lambda r, d: "ఈ మొబైల్ నంబర్ ఇప్పటికే వేరే కస్టమర్ పేరున నమోదై ఉంది.",
     "MOBILE_REQUIRED_FOR_DUPLICATE_NAME": lambda r, d: "ఈ పేరుతో కస్టమర్ ఇప్పటికే ఉన్నారు, కాబట్టి వేరు చేయడానికి మొబైల్ నంబర్ కావాలి.",
@@ -147,7 +170,7 @@ QUERY_BUSY = "ఇది పూర్తయిన తర్వాత దాని
 STILL_WAITING = "ముందటి ఎంట్రీ ఇంకా మీ కోసం ఎదురుచూస్తోంది."
 NO_HISTORY_SUFFIX = "ఇంకా లావాదేవీలు లేవు."
 KIND = {"sale": "అమ్మకం", "repayment": "చెల్లింపు", "reversal": "రివర్సల్"}
-LABEL = {"cash": "నగదు", "credit": "అప్పు", "balance": "బకాయి"}
+LABEL = {"cash": "నగదు", "upi": "UPI", "credit": "అప్పు", "balance": "బకాయి"}
 
 
 def mobile_not_found(mobile: str) -> str:
@@ -171,9 +194,11 @@ def summary_reply(rupees: Rupees, day: str, s: dict) -> str:
     lines = [
         f"ఈరోజు ({day}):",
         f"అమ్మకాలు {rupees(s['sales_paise'])} ({s['sale_count']} అమ్మకాలు): నగదు {rupees(s['cash_sales_paise'])}, "
-        f"అప్పు {rupees(s['credit_given_paise'])}",
-        f"వచ్చిన చెల్లింపులు {rupees(s['repayments_paise'])} ({s['repayment_count']})",
-        f"వసూలైన నగదు {rupees(s['cash_collected_paise'])}",
+        f"UPI {rupees(s['upi_sales_paise'])}, అప్పు {rupees(s['credit_given_paise'])}",
+        f"వచ్చిన చెల్లింపులు {rupees(s['repayments_paise'])} ({s['repayment_count']}): "
+        f"నగదు {rupees(s['cash_repayments_paise'])}, UPI {rupees(s['upi_repayments_paise'])}",
+        f"వసూలైన నగదు {rupees(s['cash_collected_paise'])}, UPI {rupees(s['upi_collected_paise'])}, "
+        f"మొత్తం వసూలు {rupees(s['total_collected_paise'])}",
         f"మొత్తం బకాయిలు {rupees(s['current_outstanding_paise'])} ({s['customers_with_outstanding']} కస్టమర్లు)",
     ]
     if s["reversal_count"]:
@@ -249,3 +274,14 @@ def reg_saved(full: str, code: str) -> str:
 
 def using_new_customer(full: str) -> str:
     return f"{full} తో కొనసాగుతున్నాను."
+
+
+# --- Milestone 2U: UPI (declared by the shopkeeper, never verified) -----------------------
+
+UPI_NOTE = "UPI మీరు చెప్పినట్లు నమోదు అవుతుంది. దీన్ని ఏ బ్యాంకు లేదా UPI యాప్‌తో సరిచూడలేదు."
+CORRECTED = "మార్చాను. ముందటి ప్రివ్యూ సేవ్ కాలేదు."
+CORRECTION_HINT = 'మొత్తంతో పాటు విధానం చెప్పండి, ఉదా: "UPI 400" లేదా "నగదు 300", లేదా రద్దు చేయడానికి "వద్దు" అనండి.'
+
+
+def ask_method(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} నగదుగా ఇచ్చారా, UPI ద్వారానా? "నగదు" లేదా "UPI" అని చెప్పండి.'

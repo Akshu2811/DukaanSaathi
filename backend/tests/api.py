@@ -44,19 +44,23 @@ def post_sale(
     note: str | None = None,
     key: str | None = None,
     shop: int | None = None,
+    upi: int | None = None,
+    credit: int | None = None,
 ) -> Any:
-    return client.post(
-        "/api/ledger/sales",
-        json={
-            "customer_id": customer_id,
-            "total_paise": total,
-            "cash_paise": cash,
-            "note": note,
-            "confirmed": True,
-            "idempotency_key": key or new_key(),
-        },
-        headers=headers(shop),
-    )
+    body: dict[str, Any] = {
+        "customer_id": customer_id,
+        "total_paise": total,
+        "cash_paise": cash,
+        "note": note,
+        "confirmed": True,
+        "idempotency_key": key or new_key(),
+    }
+    # Left out unless given, so most tests also cover clients that predate UPI (2U).
+    if upi is not None:
+        body["upi_paise"] = upi
+    if credit is not None:
+        body["credit_paise"] = credit
+    return client.post("/api/ledger/sales", json=body, headers=headers(shop))
 
 
 def sale(client: TestClient, **kwargs: Any) -> dict[str, Any]:
@@ -72,17 +76,17 @@ def post_repayment(
     amount: int,
     key: str | None = None,
     shop: int | None = None,
+    method: str | None = None,
 ) -> Any:
-    return client.post(
-        "/api/ledger/repayments",
-        json={
-            "customer_id": customer_id,
-            "amount_paise": amount,
-            "confirmed": True,
-            "idempotency_key": key or new_key(),
-        },
-        headers=headers(shop),
-    )
+    body: dict[str, Any] = {
+        "customer_id": customer_id,
+        "amount_paise": amount,
+        "confirmed": True,
+        "idempotency_key": key or new_key(),
+    }
+    if method is not None:  # left out = an older client (cash)
+        body["method"] = method
+    return client.post("/api/ledger/repayments", json=body, headers=headers(shop))
 
 
 def repay(client: TestClient, **kwargs: Any) -> dict[str, Any]:

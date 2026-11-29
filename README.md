@@ -23,7 +23,13 @@ Built for the Scaler × Wispr Flow India Ransom Voice Hackathon.
 >   - It saves only after an explicit Confirm or "yes" (అవును / हाँ).
 >   - No API keys are needed.
 >
-> Read-only questions, UPI, LLM extraction and voice come in the next Phase 2 milestones.
+> - **2C:** balance, history and today's summary questions, nicknames and new customers in
+>   the chat.
+> - **2U:** sales split into cash, UPI and udhaar, and repayments in cash or UPI, in the forms
+>   and the chat. **UPI is what the shopkeeper declares**: nothing is verified with a bank or
+>   UPI app, and there is no payment gateway, QR code or reconciliation.
+>
+> LLM extraction and voice come in the next Phase 2 milestones.
 > See [docs/architecture.md](docs/architecture.md).
 
 > **Security notice: `X-Shop-Id` is not authentication.** The API picks the shop from the

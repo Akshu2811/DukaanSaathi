@@ -151,9 +151,14 @@ describe('ChatScreen read-only answers (2C)', () => {
         date: '2026-11-28',
         sales_paise: 62_000,
         cash_sales_paise: 22_000,
+        upi_sales_paise: 0,
         credit_given_paise: 40_000,
         repayments_paise: 10_000,
-        cash_collected_paise: 32_000,
+        cash_repayments_paise: 4_000,
+        upi_repayments_paise: 6_000,
+        cash_collected_paise: 26_000,
+        upi_collected_paise: 6_000,
+        total_collected_paise: 32_000,
         sale_count: 2,
         repayment_count: 1,
         reversal_count: 0,
@@ -167,7 +172,10 @@ describe('ChatScreen read-only answers (2C)', () => {
     expect(within(card).getByText(en.summaryTitle('28/11/2026'))).toBeTruthy()
     expect(within(card).getByText('₹620')).toBeTruthy()
     expect(within(card).getByText(en.totalCashCollected)).toBeTruthy()
-    expect(within(card).getByText('₹320')).toBeTruthy()
+    expect(within(card).getByText('₹260')).toBeTruthy() // cash only
+    expect(within(card).getByText(en.upiCollected)).toBeTruthy()
+    expect(within(card).getByText('₹60')).toBeTruthy()
+    expect(within(card).getByText('₹320')).toBeTruthy() // cash + UPI
   })
 
   it('clears the previous answer on the next reply', async () => {

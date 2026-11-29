@@ -103,7 +103,8 @@ Rules:
 
 ## Payments and balances (approved)
 
-- A sale may be split into cash and credit: `cash + credit = total`, and `cash <= total`.
+- A sale may be split into cash, UPI and credit: `cash + UPI + credit = total` (milestone
+  2U; UPI is declared by the shopkeeper, never verified).
 - **A repayment greater than the outstanding balance is never silently accepted.** The
   assistant asks for clarification. An advance payment (a balance below zero) is only
   possible through a separate, explicitly confirmed advance-payment workflow.
@@ -116,11 +117,11 @@ categories, so a correction never looks like an unexplained negative sale:
 
 | Category | Fields |
 |---|---|
-| Sales (gross, recorded that day) | `total_sales_paise`, `cash_sales_paise`, `credit_given_paise`, `sale_count` |
-| Customer repayments (gross) | `repayments_paise`, `repayment_count` |
+| Sales (gross, recorded that day) | `total_sales_paise`, `cash_sales_paise`, `upi_sales_paise`, `credit_given_paise`, `sale_count` |
+| Customer repayments (gross) | `repayments_paise`, `cash_repayments_paise`, `upi_repayments_paise`, `repayment_count` |
 | Reversals recorded that day | `reversal_count`, `reversed_sales_paise`, `reversed_cash_sales_paise`, `reversed_credit_paise`, `reversed_repayments_paise`. These are **positive** amounts of what was undone. |
 | Net (gross − reversals) | `net_sales_paise`, `net_cash_sales_paise`, `net_credit_given_paise`, `net_repayments_paise` |
-| Cash collected | `cash_collected_paise` = net cash sales + net repayments. **Not cash in hand**: expenses and withdrawals aren't tracked. |
+| Collected | `cash_collected_paise` = net cash sales + net cash repayments. **Not cash in hand**: expenses and withdrawals aren't tracked. `upi_collected_paise` = net UPI sales + net UPI repayments (declared, not verified). `total_collected_paise` = cash + UPI. Credit is never collected money. |
 | Balances | `outstanding_end_of_day_paise`, `current_outstanding_paise`, `customers_with_outstanding` |
 
 - Repayments are never counted as sales.
@@ -245,8 +246,8 @@ Code: `backend/app/modules/assistant/`. Endpoints, all under `/api/assistant` an
     **one question at a time**: the total first, then the cash.
   - Before any preview: cash + credit = total, the total is above zero, and **every amount
     the shopkeeper mentioned matches a field** (otherwise `UNEXPLAINED_AMOUNT`).
-  - UPI amounts are never recorded as cash. The assistant explains UPI isn't supported and
-    asks for the cash amount.
+  - UPI amounts are never recorded as cash. (Until 2U the assistant refused UPI; since 2U it
+    records UPI as UPI, see below.)
 - `nlu/confirm.py`: "yes" and "no" come from a fixed word list. Anything unclear is asked again.
 
 ### Conversation steps (`dialogue.py`)
@@ -345,9 +346,8 @@ No database migration was needed: `pending_actions.kind` already allows `repayme
 - An overpayment (`REPAYMENT_EXCEEDS_BALANCE`) is never accepted. The assistant states the
   balance and asks for the correct amount, keeping the customer.
 - Confirmation uses the same atomic path as sales (`ledger.record_repayment(commit=False)`).
-- **Method:** the ledger records cash only. UPI, PhonePe, Google Pay and Paytm are refused
-  in all three languages and the assistant asks for the cash amount; they are never
-  recorded as cash.
+- **Method (until 2U):** the ledger recorded cash only and UPI was refused. Since 2U a
+  repayment is cash or UPI, and the method is asked when it was not said.
 
 ### Suggestions (pulled forward from 2C, without saving spellings)
 - When a name typed in another script has no verified alias, `identify_customer`'s
@@ -430,6 +430,97 @@ No schema change and no migration. Proposals live in the versioned conversation 
 - Proposal cards for aliases (with the shared-name warning) and new customers (with existing
   same-name customers). Yes sends the offer's selection, and No sends `decline`.
 - A "Working…" state while a reply is pending.
+
+## Phase 2, milestone 2U: UPI as a payment method
+
+**UPI here is a payment the shopkeeper declares was received by UPI.** DukaanSaathi does not
+connect to any bank, payment app or gateway, does not generate or read QR codes, and never
+verifies, detects or reconciles a UPI payment. Every screen and assistant reply that shows
+UPI says it is recorded as entered and not verified.
+
+### Ledger (migration `0005_upi_payments`)
+- `transactions.upi_paise BIGINT NOT NULL DEFAULT 0`: the UPI part of a sale.
+  `ck_transactions_sale_split` is now `cash_paise + upi_paise + credit_paise = total_paise`.
+- `transactions.repayment_method VARCHAR(8)`: `'cash'` or `'upi'` on every repayment
+  (required by `ck_transactions_repayment_amounts`) and on every reversal of a repayment
+  (`ck_transactions_reversal_method`); NULL on sales and their reversals. A repayment keeps
+  its amount in `repayment_paise`; `upi_paise` stays 0 on repayments.
+- A reversal negates `upi_paise` too and copies the original's `repayment_method`, so the
+  cash and UPI report lines net out. There is no other reversal mechanism.
+- API: `SaleInput.upi_paise` (default 0) and `RepaymentInput.method` (`"cash" | "upi"`,
+  default `"cash"`). Older clients that send neither keep working unchanged.
+  `credit_paise`, when sent, is checked against `total − cash − UPI`. New errors:
+  `UPI_EXCEEDS_TOTAL`, `PAID_EXCEEDS_TOTAL`, `INVALID_PAYMENT_METHOD`. Idempotent replays
+  compare `upi_paise` and the method too.
+
+**Migration design.** SQLite cannot alter CHECK constraints, so 0005 rebuilds `transactions`
+with SQLite's documented procedure: create `transactions_new`, `INSERT … SELECT` every row
+(ids, shop and customer references, amounts, notes, reversal links, reasons, idempotency
+keys and timestamps unchanged), compare row counts, drop the old table, rename, and
+recreate both indexes and both append-only triggers. `alembic/env.py` turns foreign keys off
+on the raw migration connection before any migration transaction (dropping a referenced
+table needs it; the app's own engine keeps them on). On SQLite, Alembic commits each
+migration in its own transaction, so 0005 runs `PRAGMA foreign_key_check` itself, as the last
+step of its upgrade and of its downgrade. A violation raises inside that transaction and
+rolls the whole rebuild back: the version stays where it was, the original table, rows,
+indexes and triggers are kept, and no `transactions_new` is left (tested with an orphaned
+reference in both directions). A failure anywhere else in the rebuild rolls back the same
+way. `env.py` also runs a final check after all migrations, but that one can only report:
+by then the migrations are committed.
+
+**Legacy repayments.** Every repayment recorded before 0005, and every reversal of one, is
+backfilled as `'cash'`. That is what those rows already meant: the forms and the assistant
+accepted cash repayments only (UPI was refused since 2A), and the daily summary counted
+every repayment as cash collected. No amount is changed. `upi_paise` is 0 on every old row.
+
+**Downgrade** to 0004 rebuilds the old table, but is refused while any UPI amount or UPI
+repayment exists: dropping the columns would silently turn UPI money into something else.
+Restore a pre-0005 backup instead.
+
+### Daily summary
+New fields: `upi_sales_paise`, `cash_repayments_paise`, `upi_repayments_paise`, their
+`reversed_*` and `net_*` forms, `upi_collected_paise` and `total_collected_paise`.
+- `cash_collected_paise` = net cash sales + net **cash** repayments (cash only, and still
+  not cash in hand). For data recorded before 0005 this equals the old figure.
+- `upi_collected_paise` = net UPI sales + net UPI repayments.
+- `total_collected_paise` = cash + UPI. Credit (udhaar) is never collected money.
+
+### Assistant
+- Role cues are split: `cash` and `upi` name a method ("200 cash", "400 through UPI",
+  "UPI से", "UPI ద్వారా", PhonePe/GPay/Paytm); `paid` only says money was paid ("paid",
+  "दिए", "ఇచ్చాడు"). Sale-wide modes: `fully_paid` (method not said), `fully_cash`,
+  `fully_upi`, `all_credit`.
+- A sale is cash + UPI + udhaar = total. An amount paid without a method, "fully paid",
+  a walk-in sale, or a remainder after the stated udhaar is held and the assistant asks
+  **"Was ₹X paid in cash or by UPI?"**. A method is never assumed, and UPI is never
+  treated as cash. An unmentioned method is 0 (`"not mentioned"` in the evidence), and
+  udhaar can still be derived as total − cash − UPI.
+- A repayment with no method ("Ravi paid 500") gets the same question, after the amount
+  has been checked against the balance (an overpayment is explained first).
+- "how much was paid now?" accepts "0" / "udhaar", "all", "200 cash", "200 by UPI" or
+  "200 cash and 100 UPI".
+- Corrections while a preview waits ("UPI was 500", "cash 300", "it was UPI", "actually
+  300"): the task is updated, the old pending action is superseded (it can no longer be
+  confirmed), and a new preview needs its own yes. A method-only correction is applied
+  only when exactly one paid amount can move; otherwise the assistant asks for the amount.
+- Previews and saved-payment messages show the method and the "not verified" note.
+  History lines show the UPI part of sales and each repayment's method; today's summary
+  shows cash, UPI and total collected.
+- Pending actions saved before 2U (no `upi_paise` or `method` in their payload) still
+  confirm as cash.
+
+### Frontend
+- Sale form: total, cash, UPI and optional udhaar, with "All cash", "All UPI" and "Full
+  udhaar". A live line shows what is left (integer paise only; it guides the form) and
+  why a breakdown cannot be saved; Review stays disabled until it can. This display hint is
+  not authoritative: the backend validates the complete breakdown on its own, and only the
+  backend's preview is what the shopkeeper confirms. For a walk-in sale the udhaar box is
+  hidden and any value typed in it earlier is ignored (it applies again if Walk-in is
+  unticked).
+- Payment form: a Cash / UPI choice (cash by default). Changing it discards a reviewed
+  preview.
+- Transaction rows, the dashboard and the assistant cards show the UPI part, the
+  repayment method and the cash / UPI / total collected split.
 
 ## Implementation phases (Round 2)
 

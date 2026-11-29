@@ -142,8 +142,12 @@ export interface Transaction {
   customer: CustomerBrief | null
   total_paise: number
   cash_paise: number
+  /** Declared by the shopkeeper as paid by UPI. Not verified. */
+  upi_paise: number
   credit_paise: number
   repayment_paise: number
+  /** 'cash' / 'upi' on repayments and their reversals; null otherwise. */
+  repayment_method: PaymentMethod | null
   balance_delta_paise: number
   note: string | null
   reason: string | null
@@ -168,10 +172,16 @@ export interface Confirmation {
   idempotency_key: string
 }
 
+export type PaymentMethod = 'cash' | 'upi'
+
 export interface SaleRequest {
   customer_id: number | null
   total_paise: number
   cash_paise: number
+  /** Omitted by older clients: 0. */
+  upi_paise?: number
+  /** Optional cross-check: the server verifies cash + UPI + credit = total. */
+  credit_paise?: number
   note: string | null
   /** Required when another customer has the same full name. */
   identity_confirmed?: boolean
@@ -181,6 +191,7 @@ export interface SalePreview {
   customer: CustomerBrief | null
   total_paise: number
   cash_paise: number
+  upi_paise: number
   credit_paise: number
   note: string | null
   balance_before_paise: number | null
@@ -190,6 +201,8 @@ export interface SalePreview {
 export interface RepaymentRequest {
   customer_id: number
   amount_paise: number
+  /** Omitted by older clients: cash. */
+  method?: PaymentMethod
   note: string | null
   identity_confirmed?: boolean
 }
@@ -197,6 +210,7 @@ export interface RepaymentRequest {
 export interface RepaymentPreview {
   customer: CustomerBrief
   amount_paise: number
+  method: PaymentMethod
   note: string | null
   balance_before_paise: number
   balance_after_paise: number
@@ -222,23 +236,36 @@ export interface DailySummary {
   // Gross figures recorded that day
   total_sales_paise: number
   cash_sales_paise: number
+  upi_sales_paise: number
   credit_given_paise: number
   sale_count: number
   repayments_paise: number
+  cash_repayments_paise: number
+  upi_repayments_paise: number
   repayment_count: number
   // Reversals recorded that day, as positive amounts of what they undid
   reversal_count: number
   reversed_sales_paise: number
   reversed_cash_sales_paise: number
+  reversed_upi_sales_paise: number
   reversed_credit_paise: number
   reversed_repayments_paise: number
+  reversed_cash_repayments_paise: number
+  reversed_upi_repayments_paise: number
   // Net = gross − reversals
   net_sales_paise: number
   net_cash_sales_paise: number
+  net_upi_sales_paise: number
   net_credit_given_paise: number
   net_repayments_paise: number
-  /** Net cash sales plus net repayments. Not cash in hand. */
+  net_cash_repayments_paise: number
+  net_upi_repayments_paise: number
+  /** Net cash sales plus net cash repayments. Cash only, and not cash in hand. */
   cash_collected_paise: number
+  /** Net UPI sales plus net UPI repayments, as declared (not verified). */
+  upi_collected_paise: number
+  /** Cash + UPI collected. Credit (udhaar) is never collected money. */
+  total_collected_paise: number
   outstanding_end_of_day_paise: number
   current_outstanding_paise: number
   customers_with_outstanding: number
@@ -270,6 +297,8 @@ export interface AssistantSalePreview {
   customer: CustomerBrief | null
   total_paise: number
   cash_paise: number
+  /** Missing on previews saved before 2U. */
+  upi_paise?: number
   credit_paise: number
   balance_before_paise: number | null
   balance_after_paise: number | null
@@ -278,7 +307,7 @@ export interface AssistantSalePreview {
 export interface AssistantRepaymentPreview {
   customer: CustomerBrief
   amount_paise: number
-  method: 'cash'
+  method: PaymentMethod
   balance_before_paise: number
   balance_after_paise: number
 }
@@ -289,7 +318,7 @@ export type AssistantPendingAction =
       kind: 'sale'
       status: string
       preview: AssistantSalePreview
-      evidence: Record<'total' | 'cash' | 'credit', AmountEvidence>
+      evidence: Record<'total' | 'cash' | 'credit', AmountEvidence> & { upi?: AmountEvidence }
       expires_at: string
     }
   | {
@@ -341,8 +370,10 @@ export interface AssistantHistoryItem {
   business_date: string
   total_paise: number
   cash_paise: number
+  upi_paise?: number
   credit_paise: number
   repayment_paise: number
+  repayment_method?: PaymentMethod | null
   balance_delta_paise: number
   balance_after_paise: number
   reverses_id: number | null
@@ -364,9 +395,14 @@ export type AssistantResult =
       date: string
       sales_paise: number
       cash_sales_paise: number
+      upi_sales_paise?: number
       credit_given_paise: number
       repayments_paise: number
+      cash_repayments_paise?: number
+      upi_repayments_paise?: number
       cash_collected_paise: number
+      upi_collected_paise?: number
+      total_collected_paise?: number
       sale_count: number
       repayment_count: number
       reversal_count: number

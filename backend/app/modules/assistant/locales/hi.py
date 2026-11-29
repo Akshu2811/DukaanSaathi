@@ -7,16 +7,15 @@ Rupees = Callable[[int], str]
 
 HELP = (
     'मैं बिक्री और ग्राहकों के भुगतान दर्ज कर सकता हूँ। जैसे: "रमेश ने 500 का सामान लिया, 200 नकद दिए", '
-    '"रमेश ने 500 का सामान उधार पर लिया", "नकद बिक्री 120" या "रमेश ने 300 रुपये चुकाए"। आप यह भी पूछ सकते हैं: "रमेश का उधार कितना है?", "रमेश का हिसाब दिखाओ", "आज कितनी बिक्री हुई?", या कहिए "नया ग्राहक सुरेश रेड्डी जोड़ो"।'
+    '"रमेश ने 500 का सामान उधार पर लिया", "नकद बिक्री 120" या "रमेश ने 300 रुपये चुकाए"। आप यह भी पूछ सकते हैं: "रमेश का उधार कितना है?", "रमेश का हिसाब दिखाओ", "आज कितनी बिक्री हुई?", या कहिए "नया ग्राहक सुरेश रेड्डी जोड़ो"। '
+    'UPI भी चलेगा: "रवि ने 1000 का सामान लिया, 400 UPI से दिए, 300 नकद दिए"।'
 )
-UPI_NOT_SUPPORTED = "UPI भुगतान अभी समर्थित नहीं है, इसलिए मैं कोई UPI रकम दर्ज नहीं करूँगा। मैं सिर्फ़ नकद और उधार दर्ज करूँगा।"
-UPI_NOT_SUPPORTED_PAYMENT = "UPI भुगतान अभी समर्थित नहीं है, इसलिए मैं UPI भुगतान दर्ज नहीं करूँगा। अगर ग्राहक ने नकद दिया है, तो नकद रकम बताइए।"
 ASK_CUSTOMER = 'ग्राहक कौन है? उनका नाम बताइए, या बिना ग्राहक की नकद बिक्री के लिए "बिना ग्राहक" कहिए।'
 ASK_PAYER = "किस ग्राहक ने भुगतान किया? नाम बताइए।"
 PAYMENT_NEEDS_CUSTOMER = "भुगतान के लिए ग्राहक ज़रूरी है। किस ग्राहक ने भुगतान किया?"
 ASK_TOTAL = "कुल बिक्री कितने की थी?"
 ASK_TOTAL_UNCLEAR = "मुझे पक्का नहीं कि कौन-सी रकम किसकी है। कुल बिक्री कितने की थी?"
-ASK_CASH = "अभी नकद कितना मिला? अगर पूरा उधार है तो 0 कहिए।"
+ASK_PAID = "अभी कितना मिला, और नकद मिला या UPI से? अगर पूरा उधार है तो 0 कहिए।"
 ASK_REPAYMENT = "ग्राहक ने नकद कितना दिया?"
 ASK_REPAYMENT_UNCLEAR = "मुझे पक्का नहीं कि कितना भुगतान हुआ। ग्राहक ने नकद कितना दिया?"
 CONFIRM_REASK = 'यह बिक्री सेव करने के लिए "हाँ" कहिए, रद्द करने के लिए "नहीं"। पक्का करने तक कुछ भी सेव नहीं होगा।'
@@ -35,8 +34,22 @@ CHECK_PAYMENT = "कृपया यह भुगतान जाँचें:"
 CUSTOMER = "ग्राहक"
 WALK_IN = "बिना ग्राहक"
 BALANCE = "बकाया"
-FIELD = {"total": "कुल", "cash": "मिला नकद", "credit": "उधार", "repayment": "नकद मिला"}
-FORMULAS = {"total − cash": "कुल − नकद", "total − credit": "कुल − उधार", "cash + credit": "नकद + उधार"}
+FIELD = {
+    "total": "कुल",
+    "cash": "मिला नकद",
+    "upi": "UPI से मिला",
+    "credit": "उधार",
+    "repayment": "नकद मिला",
+    "repayment_upi": "UPI से मिला",
+}
+FORMULAS = {
+    "total − cash": "कुल − नकद",
+    "total − credit": "कुल − उधार",
+    "cash + credit": "नकद + उधार",
+    "total − cash − UPI": "कुल − नकद − UPI",
+    "cash + UPI + credit": "नकद + UPI + उधार",
+    "not mentioned": "बताया नहीं गया",
+}
 
 
 def from_words(text: str) -> str:
@@ -91,8 +104,9 @@ def saved(rupees: Rupees, full: str | None, balance: int | None) -> str:
     return f"सेव हो गया। {full} का बकाया अब {rupees(balance or 0)} है।"
 
 
-def saved_payment(rupees: Rupees, full: str, balance: int | None) -> str:
-    return f"भुगतान सेव हो गया। {full} का बकाया अब {rupees(balance or 0)} है।"
+def saved_payment(rupees: Rupees, full: str, balance: int | None, method: str | None = None) -> str:
+    how = "UPI " if method == "upi" else "नकद " if method == "cash" else ""
+    return f"{how}भुगतान सेव हो गया। {full} का बकाया अब {rupees(balance or 0)} है।"
 
 
 ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
@@ -105,8 +119,8 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
         "कृपया बिक्री फिर से बताइए।"
     ),
     "AMOUNTS_DONT_ADD_UP": lambda r, d: (
-        f"नकद {r(d.get('cash', 0))} और उधार {r(d.get('credit', 0))} मिलाकर कुल {r(d.get('total', 0))} नहीं बनते। "
-        "कृपया बिक्री फिर से बताइए।"
+        f"नकद {r(d.get('cash', 0))}, UPI {r(d.get('upi', 0))} और उधार {r(d.get('credit', 0))} मिलाकर कुल "
+        f"{r(d.get('total', 0))} नहीं बनते। कृपया बिक्री फिर से बताइए।"
     ),
     "UNEXPLAINED_AMOUNT": lambda r, d: (
         f"मुझे पक्का नहीं कि {r(d.get('amount_paise', 0))} किसलिए था। कृपया हर रकम साफ़-साफ़ फिर बताइए।"
@@ -123,6 +137,15 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
     "CUSTOMER_NOT_FOUND": lambda r, d: "ग्राहक नहीं मिला।",
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "इस नाम के एक से ज़्यादा ग्राहक हैं। पहले ग्राहक की पुष्टि कीजिए।",
     "CREDIT_MISMATCH": lambda r, d: "उधार = कुल रकम − नकद होना चाहिए।",
+    "UPI_EXCEEDS_TOTAL": lambda r, d: (
+        f"UPI ({r(d.get('upi_paise', 0))}) कुल रकम ({r(d.get('total_paise', 0))}) से ज़्यादा नहीं हो सकता। "
+        "कृपया बिक्री फिर से बताइए।"
+    ),
+    "PAID_EXCEEDS_TOTAL": lambda r, d: (
+        f"मिली रकम ({r(d.get('paid_paise', 0))}) कुल रकम ({r(d.get('total_paise', 0))}) से ज़्यादा नहीं हो सकती। "
+        "कृपया बिक्री फिर से बताइए।"
+    ),
+    "INVALID_PAYMENT_METHOD": lambda r, d: "भुगतान या तो नकद होता है या UPI।",
     "INVALID_MOBILE": lambda r, d: "यह सही 10 अंकों का मोबाइल नंबर नहीं लगता। कृपया फिर बताइए।",
     "MOBILE_ALREADY_REGISTERED": lambda r, d: "यह मोबाइल नंबर पहले से किसी दूसरे ग्राहक का है।",
     "MOBILE_REQUIRED_FOR_DUPLICATE_NAME": lambda r, d: "इस नाम का ग्राहक पहले से है, इसलिए फ़र्क करने के लिए मोबाइल नंबर चाहिए।",
@@ -147,7 +170,7 @@ QUERY_BUSY = "यह काम पूरा होने के बाद मै
 STILL_WAITING = "पिछली एंट्री अभी भी आपका इंतज़ार कर रही है।"
 NO_HISTORY_SUFFIX = "अभी कोई लेनदेन नहीं।"
 KIND = {"sale": "बिक्री", "repayment": "भुगतान", "reversal": "रिवर्सल"}
-LABEL = {"cash": "नकद", "credit": "उधार", "balance": "बकाया"}
+LABEL = {"cash": "नकद", "upi": "UPI", "credit": "उधार", "balance": "बकाया"}
 
 
 def mobile_not_found(mobile: str) -> str:
@@ -171,9 +194,11 @@ def summary_reply(rupees: Rupees, day: str, s: dict) -> str:
     lines = [
         f"आज ({day}):",
         f"बिक्री {rupees(s['sales_paise'])} ({s['sale_count']} बिक्री): नकद {rupees(s['cash_sales_paise'])}, "
-        f"उधार {rupees(s['credit_given_paise'])}",
-        f"मिले भुगतान {rupees(s['repayments_paise'])} ({s['repayment_count']})",
-        f"नकद वसूली {rupees(s['cash_collected_paise'])}",
+        f"UPI {rupees(s['upi_sales_paise'])}, उधार {rupees(s['credit_given_paise'])}",
+        f"मिले भुगतान {rupees(s['repayments_paise'])} ({s['repayment_count']}): "
+        f"नकद {rupees(s['cash_repayments_paise'])}, UPI {rupees(s['upi_repayments_paise'])}",
+        f"नकद वसूली {rupees(s['cash_collected_paise'])}, UPI वसूली {rupees(s['upi_collected_paise'])}, "
+        f"कुल वसूली {rupees(s['total_collected_paise'])}",
         f"कुल बकाया {rupees(s['current_outstanding_paise'])} ({s['customers_with_outstanding']} ग्राहक)",
     ]
     if s["reversal_count"]:
@@ -249,3 +274,14 @@ def reg_saved(full: str, code: str) -> str:
 
 def using_new_customer(full: str) -> str:
     return f"{full} के साथ आगे बढ़ते हैं।"
+
+
+# --- Milestone 2U: UPI (declared by the shopkeeper, never verified) -----------------------
+
+UPI_NOTE = "UPI आपके बताए अनुसार दर्ज होगा। इसे किसी बैंक या UPI ऐप से जाँचा नहीं गया है।"
+CORRECTED = "बदल दिया। पिछला प्रीव्यू सेव नहीं हुआ।"
+CORRECTION_HINT = 'रकम के साथ तरीका बताइए, जैसे "UPI 400" या "नकद 300", या रद्द करने के लिए "नहीं" कहिए।'
+
+
+def ask_method(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} नकद मिले या UPI से? "नकद" या "UPI" कहिए।'
