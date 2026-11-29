@@ -219,6 +219,82 @@ See "Daily summary" above for the categories.
   customers, their ids and every ledger row are untouched. A test upgrades a database
   populated at 0002 and compares every row.
 
+## Phase 2, milestone 2A: text assistant for English sales
+
+Code: `backend/app/modules/assistant/`. Endpoints, all under `/api/assistant` and scoped by
+`X-Shop-Id`:
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /conversations` | Create a conversation (state `idle`, `state_version` 0) |
+| `GET /conversations/{id}` | Turns, step, live pending action, current card offer |
+| `POST /conversations/{id}/messages` | **Exactly one** of `{"text": …}` or `{"selection": {"offer_id", "type": "candidate" or "verify_namesake", "customer_id"}}` |
+| `POST /actions/{id}/confirm` | The only path that saves; idempotent |
+| `POST /actions/{id}/cancel` | Saves nothing |
+
+### Understanding (no LLM, no API key)
+- `nlu/numbers.py` finds every number and keeps only money amounts. It reads ₹, Rs, `/-`,
+  Indian comma grouping, decimals, "2k" and English number words, and converts digits in
+  Devanagari or Telugu script. Quantities ("5 kg"), mobile numbers, dates and times are
+  never treated as amounts.
+- `nlu/rules.py` reads the intent, the customer name or walk-in, cue phrases and UPI
+  mentions. `nlu/roles.py` links each amount to a field (total, cash, credit or upi) using
+  cue words in the same clause, within 3 tokens, with no other amount in between.
+- `nlu/grounding.py` labels every field as explicit, structural, an answer, or derived.
+  - An amount with no role or two roles, or two amounts claiming the same field, leads to
+    **one question at a time**: the total first, then the cash.
+  - Before any preview: cash + credit = total, the total is above zero, and **every amount
+    the shopkeeper mentioned matches a field** (otherwise `UNEXPLAINED_AMOUNT`).
+  - UPI amounts are never recorded as cash. The assistant explains UPI isn't supported and
+    asks for the cash amount.
+- `nlu/confirm.py`: "yes" and "no" come from a fixed word list. Anything unclear is asked again.
+
+### Conversation steps (`dialogue.py`)
+- idle → collecting → identifying (surname, mobile, or candidate cards) → verifying (namesake
+  card) → awaiting_confirmation.
+- Identification reuses `customers.service.identify_customer`.
+- A namesake (another active customer with the same full name) is always verified with a
+  card before any preview, even after a candidate tap.
+- Previews use `ledger.plan_sale`, which saves nothing.
+- Any later turn invalidates the cards on screen. The offer id is the conversation id plus
+  the state version that issued it.
+
+### Confirmation (`pending.py`)
+Everything below happens in ONE database transaction:
+1. Read the action. Already confirmed → return the original transaction (`replayed: true`).
+   Cancelled, superseded or failed → 409. Expired → mark it expired, then 409.
+2. `ledger.record_sale(..., idempotency_key=action.idempotency_key, commit=False)`: the
+   ledger re-validates everything, then inserts and flushes the row.
+3. One conditional `UPDATE pending_actions SET status='confirmed', transaction_id=…
+   WHERE id=… AND status='pending' AND expires_at > now`. If no row changes, everything
+   rolls back and the turn is retried.
+4. Update the conversation state with a conditional write, add the turn rows, then commit once.
+
+If the ledger rejects the sale at step 2 (for example, a namesake was registered after the
+preview), everything rolls back, and a new transaction marks the action `failed` with the
+error code.
+
+**Database rules (migration 0004):**
+- `(status='confirmed') ⇔ (transaction_id IS NOT NULL)`, checked after every statement.
+- `UNIQUE(transaction_id)` and `UNIQUE(shop_id, idempotency_key)`. The action's key is also
+  the ledger row's key, which the ledger keeps unique too.
+- A partial unique index allows only one `pending` action per conversation. A new preview
+  first marks the old one `superseded`.
+
+### Conversation state concurrency (`service.py`)
+- The shop check's transaction is ended before extraction, so no lock is held while text is
+  understood (or, later, while LLM and speech calls run).
+- One `BEGIN IMMEDIATE` transaction then reads the **current** state, applies the turn, and
+  writes it with `UPDATE … WHERE state_version = :read_version`. If that changes no rows,
+  the request gets `CONVERSATION_CHANGED` and everything rolls back.
+- On SQLite this lock runs concurrent turns one after another, so none is lost. Tests cover
+  10 concurrent messages, 10 concurrent confirmations (one ledger row), a stale write, and
+  "no lock during extraction".
+
+### Not in 2A
+Telugu and Hindi chat (the assistant says so), repayments, read-only questions, UPI, LLM
+extraction, voice, and undo (reversals stay on the ledger and history screens).
+
 ## Implementation phases (Round 2)
 
 | Phase | Scope |

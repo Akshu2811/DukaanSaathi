@@ -15,6 +15,7 @@ from app.core.clock import utc_now
 from app.core.config import Settings, get_settings
 from app.core.db import create_db_engine, create_session_factory
 from app.core.errors import register_error_handlers
+from app.modules.assistant.router import router as assistant_router
 from app.modules.customers.router import router as customers_router
 from app.modules.ledger.router import router as ledger_router
 from app.modules.reports.router import router as reports_router
@@ -64,6 +65,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
     register_error_handlers(app)
-    for router in (system.router, shops_router, customers_router, ledger_router, reports_router):
+    for router in (
+        system.router,
+        shops_router,
+        customers_router,
+        ledger_router,
+        reports_router,
+        assistant_router,
+    ):
         app.include_router(router, prefix="/api")
     return app

@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { BottomNav } from './components/BottomNav.tsx'
 import { LanguageSelector } from './components/LanguageSelector.tsx'
 import { SystemStatusPanel } from './components/SystemStatusPanel.tsx'
-import { AssistantPanel } from './features/assistant/AssistantPanel.tsx'
+import { ChatScreen } from './features/assistant/ChatScreen.tsx'
 import { CustomerLedgerScreen } from './features/customers/CustomerLedgerScreen.tsx'
 import { CustomersScreen } from './features/customers/CustomersScreen.tsx'
 import { RegisterCustomerScreen } from './features/customers/RegisterCustomerScreen.tsx'
@@ -34,18 +35,21 @@ function Screen({ route, status, onRetry }: { route: Route; status: SystemStatus
       return <RegisterCustomerScreen />
     case '/history':
       return <HistoryScreen />
-    default: {
-      const voiceAvailable =
-        status.state === 'ready' && status.capabilities.providers.some((p) => p.kind === 'stt' && p.available)
-      return (
-        <div className="flex flex-col gap-4">
-          <DashboardScreen />
-          <AssistantPanel voiceAvailable={voiceAvailable} />
-          <SystemStatusPanel status={status} onRetry={onRetry} />
-        </div>
-      )
-    }
+    default:
+      return <HomeScreen status={status} onRetry={onRetry} />
   }
+}
+
+function HomeScreen({ status, onRetry }: { status: SystemStatus; onRetry: () => void }) {
+  // Re-mount the dashboard after the chat saves a sale, so today's figures are fresh.
+  const [saved, setSaved] = useState(0)
+  return (
+    <div className="flex flex-col gap-4">
+      <ChatScreen onSaved={() => setSaved((n) => n + 1)} />
+      <DashboardScreen key={saved} />
+      <SystemStatusPanel status={status} onRetry={onRetry} />
+    </div>
+  )
 }
 
 export default function App() {

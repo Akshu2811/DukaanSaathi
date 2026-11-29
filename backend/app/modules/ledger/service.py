@@ -288,8 +288,14 @@ def _replayed(db: Session, shop_id: int, tx: LedgerTransaction) -> RecordResult:
     return RecordResult(tx, balance, replayed=True)
 
 
-def _insert(db: Session, tx: LedgerTransaction) -> None:
+def _insert(db: Session, tx: LedgerTransaction, *, commit: bool = True) -> None:
     db.add(tx)
+    if not commit:
+        # The caller owns the database transaction (for example, confirming an assistant
+        # pending action atomically). Flush to get the id; an IntegrityError propagates so the
+        # caller can roll back everything it did in the same transaction.
+        db.flush()
+        return
     try:
         db.commit()
     except IntegrityError as exc:
@@ -312,6 +318,7 @@ def record_sale(
     idempotency_key: str,
     now: datetime,
     identity_confirmed: bool = False,
+    commit: bool = True,
 ) -> RecordResult:
     clean = _clean_note(note)
     replay = _find_replay(
@@ -351,7 +358,7 @@ def record_sale(
         occurred_at=now,
         created_at=now,
     )
-    _insert(db, tx)
+    _insert(db, tx, commit=commit)
     return RecordResult(tx, plan.balance_after_paise, replayed=False)
 
 
@@ -365,6 +372,7 @@ def record_repayment(
     idempotency_key: str,
     now: datetime,
     identity_confirmed: bool = False,
+    commit: bool = True,
 ) -> RecordResult:
     clean = _clean_note(note)
     replay = _find_replay(
@@ -401,7 +409,7 @@ def record_repayment(
         occurred_at=now,
         created_at=now,
     )
-    _insert(db, tx)
+    _insert(db, tx, commit=commit)
     return RecordResult(tx, plan.balance_after_paise, replayed=False)
 
 
@@ -413,6 +421,7 @@ def record_reversal(
     reason: str,
     idempotency_key: str,
     now: datetime,
+    commit: bool = True,
 ) -> RecordResult:
     replay = _find_replay(
         db,
@@ -440,7 +449,7 @@ def record_reversal(
         occurred_at=now,
         created_at=now,
     )
-    _insert(db, tx)
+    _insert(db, tx, commit=commit)
     return RecordResult(tx, plan.balance_after_paise, replayed=False)
 
 

@@ -248,3 +248,66 @@ export interface OutstandingCustomer {
   customer: CustomerBrief
   balance_paise: number
 }
+
+// --- Assistant (milestone 2A) ----------------------------------------------------------------
+
+export interface AssistantTurn {
+  id: number
+  role: 'user' | 'assistant'
+  text: string
+  source: string
+  created_at: string
+}
+
+/** Where an amount in a preview came from. */
+export interface AmountEvidence {
+  paise: number
+  source: 'explicit' | 'structural' | 'answer' | 'derived'
+  text: string
+}
+
+export interface AssistantSalePreview {
+  customer: CustomerBrief | null
+  total_paise: number
+  cash_paise: number
+  credit_paise: number
+  balance_before_paise: number | null
+  balance_after_paise: number | null
+}
+
+export interface AssistantPendingAction {
+  id: number
+  kind: 'sale' | 'repayment'
+  status: string
+  preview: AssistantSalePreview
+  evidence: Record<'total' | 'cash' | 'credit', AmountEvidence>
+  expires_at: string
+}
+
+export interface AssistantOffer {
+  offer_id: string
+  type: 'candidate' | 'verify_namesake'
+  customers: CustomerBrief[]
+}
+
+export interface AssistantConversation {
+  id: number
+  language: string
+  step: string
+  state_version: number
+  turns: AssistantTurn[]
+  pending_action: AssistantPendingAction | null
+  offer: AssistantOffer | null
+}
+
+export interface AssistantReply {
+  conversation: AssistantConversation
+  transaction: Transaction | null
+  customer_balance_paise: number | null
+  replayed: boolean
+}
+
+/** Exactly one of text (a typed message) or selection (a tapped card). */
+export type AssistantMessage =
+  | { text: string }
+  | { selection: { offer_id: string; type: AssistantOffer['type']; customer_id: number } }

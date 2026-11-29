@@ -45,10 +45,16 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
       aliases, and progressive `identify_customer`.
     - `ledger/`: the only writer of financial rows. Preview/commit for sales, repayments and reversals.
     - `reports/`: the daily summary in the business timezone, and the outstanding list.
+    - `assistant/`: Phase 2 chat. `nlu/` (numbers, rules, roles, grounding, confirm words; pure,
+      no DB), `dialogue.py` (the step machine for one turn), `pending.py` (atomic confirmation),
+      `service.py` (turn transaction + conditional state write), `router.py`.
+      Never hold a DB transaction across extraction or provider calls. Only `pending.confirm`
+      calls `ledger.record_*` (with `commit=False`) from the chat.
   - `app/core/`: `errors.py` (`DomainError` → `{"error": {code, message, details}}`), `money.py`
     (`Paise` = StrictInt), `clock.py` (`app.state.clock`, replaced in tests).
   - `alembic/`: migrations. SQLite uses `render_as_batch=True`. `0002` adds the append-only
-    triggers, and `0003` adds `customer_aliases`. Every transaction takes the SQLite write lock
+    triggers, `0003` adds `customer_aliases`, and `0004` adds the assistant tables
+    (`conversations`, `conversation_turns`, `pending_actions`). Every transaction takes the SQLite write lock
     (`BEGIN IMMEDIATE`), so tests that read through the `db` fixture must `db.rollback()`
     before making more API calls.
 - `frontend/`: Vite + React 19 + TypeScript 7 + Tailwind 4. The browser calls `/api/*`,
