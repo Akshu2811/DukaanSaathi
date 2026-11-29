@@ -4,8 +4,9 @@ Every setting has a safe default, so the app starts with no .env and no API keys
 """
 
 from functools import lru_cache
+from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.languages import LanguageCode
@@ -39,6 +40,17 @@ class Settings(BaseSettings):
     # How long the chat waits for Sarvam; after it the chat uses the rule-based parser. The
     # background call can run longer (see app/providers/sarvam.py for what is guaranteed).
     sarvam_timeout_seconds: float = 10.0
+
+    # Speech-to-text with STT_PROVIDER=sarvam (milestone 2E-1; see docs/providers.md).
+    sarvam_stt_model: str = "saaras:v4"
+    # transcribe (default) or codemix / verbatim / translit. Never translate: that mode
+    # outputs English, and the assistant must read what the shopkeeper actually said.
+    sarvam_stt_mode: Literal["transcribe", "codemix", "verbatim", "translit"] = "transcribe"
+    # How long a voice request waits for Sarvam; the background call can run longer.
+    sarvam_stt_timeout_seconds: float = 15.0
+    # Transcriptions per shop per minute, per backend process. A demo-level guard on credits,
+    # keyed by X-Shop-Id (not authentication).
+    voice_stt_requests_per_minute: int = Field(default=20, ge=1)
 
     # How long an assistant preview can be confirmed before it expires.
     assistant_pending_ttl_seconds: int = 600

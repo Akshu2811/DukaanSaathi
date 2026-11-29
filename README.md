@@ -34,7 +34,10 @@ Built for the Scaler × Wispr Flow India Ransom Voice Hackathon.
 >   against the message and the rules, it never decides cash or UPI, and every entry still
 >   needs your confirmation. Without a key, everything works through the rules.
 >
-> Voice comes in the next Phase 2 milestone.
+> - **2E (in progress):** voice. 2E-1 adds the backend speech-to-text endpoint
+>   (`STT_PROVIDER=sarvam`, Saaras). It only turns a recording into text for you to review;
+>   the microphone and spoken replies come in the next steps.
+>
 > See [docs/architecture.md](docs/architecture.md).
 
 > **Privacy: what is sent to Sarvam.** With `LLM_PROVIDER=sarvam`, the text of some chat
@@ -44,8 +47,13 @@ Built for the Scaler × Wispr Flow India Ransom Voice Hackathon.
 > short answers ("500", "cash"), questions and record requests are not sent, and nothing
 > from the database is sent. The API key stays on the backend and is never sent to the
 > browser or written to logs. If Sarvam fails or is slow, the app falls back to the rules.
-> Avoid typing sensitive details the shop doesn't need. With the default
-> `LLM_PROVIDER=mock`, nothing is sent anywhere. Details: [docs/providers.md](docs/providers.md).
+> Avoid typing sensitive details the shop doesn't need. With `STT_PROVIDER=sarvam`, each
+> recording you choose to transcribe is sent to Sarvam's speech API; the backend keeps it only
+> in memory for that request and never stores or logs the audio or the transcript. Sarvam
+> keeps workspace data indefinitely unless the workspace owner sets a retention period, so
+> set it to 0 days in the Sarvam dashboard before using voice. With the default
+> `LLM_PROVIDER=mock` and `STT_PROVIDER=mock`, nothing is sent anywhere. Details:
+> [docs/providers.md](docs/providers.md).
 
 > **Security notice: `X-Shop-Id` is not authentication.** The API picks the shop from the
 > `X-Shop-Id` request header, or uses shop 1 when the header is absent. This is a

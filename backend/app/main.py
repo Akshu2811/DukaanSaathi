@@ -20,6 +20,8 @@ from app.modules.customers.router import router as customers_router
 from app.modules.ledger.router import router as ledger_router
 from app.modules.reports.router import router as reports_router
 from app.modules.shops.router import router as shops_router
+from app.modules.voice.limits import RateLimiter
+from app.modules.voice.router import router as voice_router
 from app.providers.registry import build_providers
 
 
@@ -55,6 +57,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.providers = build_providers(settings)
+    # Demo-level, per-process guard on speech-to-text credits (see modules/voice/limits.py).
+    app.state.stt_limiter = RateLimiter(settings.voice_stt_requests_per_minute)
     # Tests replace this to control timestamps and business-day boundaries.
     app.state.clock = utc_now
 
@@ -72,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ledger_router,
         reports_router,
         assistant_router,
+        voice_router,
     ):
         app.include_router(router, prefix="/api")
     return app

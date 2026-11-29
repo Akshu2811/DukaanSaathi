@@ -20,13 +20,11 @@ from app.providers.registry import build_providers
 from app.modules.assistant.nlu.llm import improve
 from app.modules.assistant.nlu.requests import understand
 from app.providers.sarvam import (
-    _POOL,
-    _SLOTS,
+    LLM_POOL,
     CHAT_URL,
     MAX_IN_FLIGHT,
     SarvamLLM,
     _read_until,
-    _release_slot,
 )
 from tests.conftest import alembic_config, make_settings
 
@@ -272,7 +270,7 @@ def test_repeated_timeouts_cannot_pile_up_threads(tmp_path: Path) -> None:
 
 
 def free_slots() -> int:
-    return _SLOTS._value  # type: ignore[attr-defined]  # CPython's semaphore counter
+    return LLM_POOL.free_slots
 
 
 def wait_for_free_slots(expected: int) -> None:
@@ -293,7 +291,7 @@ def test_a_call_cancelled_while_queued_returns_its_slot(tmp_path: Path) -> None:
         running.wait(5)
         busy.wait(10)
 
-    blockers = [_POOL.submit(occupy) for _ in range(MAX_IN_FLIGHT)]
+    blockers = [LLM_POOL.executor.submit(occupy) for _ in range(MAX_IN_FLIGHT)]
     try:
         running.wait(5)  # all workers are busy now
         queued = CannedTransport(body=ok('{"ok": 1}'))
@@ -314,7 +312,7 @@ def test_a_call_cancelled_while_queued_returns_its_slot(tmp_path: Path) -> None:
     assert len(transport.calls) == 1
     wait_for_free_slots(MAX_IN_FLIGHT)
     with pytest.raises(ValueError):  # a bounded semaphore refuses a release past the cap
-        _SLOTS.release()
+        LLM_POOL.slots.release()
     assert free_slots() == MAX_IN_FLIGHT
 
 
@@ -334,10 +332,10 @@ def test_finished_calls_return_their_slot_exactly_once(tmp_path: Path, error: Ex
 def test_a_future_already_done_returns_its_slot_once() -> None:
     # If the call finishes before the callback is attached, the callback runs at once.
     wait_for_free_slots(MAX_IN_FLIGHT)
-    assert _SLOTS.acquire(blocking=False)
+    assert LLM_POOL.slots.acquire(blocking=False)
     future: Future[tuple[int, bytes]] = Future()
     future.set_result((200, b"{}"))
-    future.add_done_callback(_release_slot)
+    future.add_done_callback(LLM_POOL.release_slot)
     assert free_slots() == MAX_IN_FLIGHT
 
 

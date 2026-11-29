@@ -18,12 +18,12 @@ def test_defaults_are_mock_and_unavailable(tmp_path: Path) -> None:
 
 def test_planned_provider_falls_back_to_mock(tmp_path: Path) -> None:
     providers = build_providers(
-        make_settings(tmp_path, stt_provider="Sarvam", sarvam_api_key="test-key")
+        make_settings(tmp_path, tts_provider="Sarvam", sarvam_api_key="test-key")
     )
-    stt = providers.statuses[0]
-    assert stt.requested == "sarvam"
-    assert stt.active == "mock"
-    assert stt.reason is not None and "not implemented" in stt.reason
+    tts = providers.statuses[1]  # Sarvam TTS comes in milestone 2E-2
+    assert tts.requested == "sarvam"
+    assert tts.active == "mock"
+    assert tts.reason is not None and "not implemented" in tts.reason
 
 
 def test_unknown_provider_falls_back_to_mock(tmp_path: Path) -> None:
