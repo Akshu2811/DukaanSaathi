@@ -42,8 +42,30 @@ class Lexicon:
     zero_words: frozenset[str]  # "nothing was paid"
     all_words: frozenset[str]  # "paid everything"
     stop: frozenset[str] = field(default_factory=frozenset)
+    # --- milestone 2C: read-only questions and customer records ---
+    question_words: frozenset[str] = field(default_factory=frozenset)  # how much / kitna / entha / show
+    balance_words: frozenset[str] = field(default_factory=frozenset)  # owe / baaki / బాకీ
+    history_words: frozenset[str] = field(default_factory=frozenset)  # history / लेनदेन / చరిత్ర
+    summary_words: frozenset[str] = field(default_factory=frozenset)  # summary / report
+    today_words: frozenset[str] = field(default_factory=frozenset)
+    sales_topic_words: frozenset[str] = field(default_factory=frozenset)  # sales / collection
+    took_words: frozenset[str] = field(default_factory=frozenset)  # "how much udhaar did he take"
+    register_words: frozenset[str] = field(default_factory=frozenset)  # add / register / जोड़ो
+    new_words: frozenset[str] = field(default_factory=frozenset)  # new / नया / కొత్త
+    customer_words: frozenset[str] = field(default_factory=frozenset)
+    surname_words: frozenset[str] = field(default_factory=frozenset)  # a registration correction
+    # "we call him X" (phrase, then the alias) / "X bhi kehte hain", "X ani pilustam" (alias, then phrase)
+    alias_before: Phrases = field(default_factory=list)
+    alias_after: Phrases = field(default_factory=list)
+    remember_words: frozenset[str] = field(default_factory=frozenset)
+    spelling_words: frozenset[str] = field(default_factory=frozenset)
+    honorifics: frozenset[str] = field(default_factory=frozenset)  # stripped from a spoken alias
+    query_filler: frozenset[str] = field(default_factory=frozenset)  # never names in these requests
     # Romanized words that point to this language when a message is in Latin script.
     hints: frozenset[str] = field(default_factory=frozenset)
+    # Romanized words used only in this language (mostly question words, which come in short
+    # messages such as "Ravi transactions chupinchu"). Each counts twice.
+    strong_hints: frozenset[str] = field(default_factory=frozenset)
 
 
 EN = Lexicon(
@@ -90,6 +112,35 @@ EN = Lexicon(
                       "good", "looks", "a", "entry", "about", "just", "payment"}),
     zero_words=frozenset({"nothing", "none", "zero", "no", "nil"}),
     all_words=frozenset({"all", "full", "fully", "everything", "complete", "whole"}),
+    question_words=frozenset({"how", "much", "what", "whats", "what's", "show", "tell", "check",
+                              "list", "see", "view"}),
+    balance_words=frozenset({"balance", "owe", "owes", "owed", "owing", "outstanding", "dues",
+                             "due", "udhaar", "udhar", "baaki", "baki", "pending"}),
+    history_words=frozenset({"history", "transactions", "transaction", "statement", "ledger",
+                             "entries", "khata", "account"}),
+    summary_words=frozenset({"summary", "report"}),
+    today_words=frozenset({"today", "today's", "todays"}),
+    sales_topic_words=frozenset({"sell", "sold", "sale", "sales", "selling", "collection",
+                                 "collections", "collected", "collect", "earn", "earned"}),
+    took_words=frozenset({"took", "take", "taken", "borrowed"}),
+    register_words=frozenset({"add", "register", "create"}),
+    new_words=frozenset({"new"}),
+    customer_words=frozenset({"customer", "customers"}),
+    surname_words=frozenset({"surname", "lastname", "last"}),
+    alias_before=_p("we call him", "we call her", "we call them", "call him", "call her",
+                    "call them", "calls him", "calls her", "is called", "also called",
+                    "known as", "also known as", "goes by", "nickname is", "we call"),
+    remember_words=frozenset({"remember", "memorize", "memorise"}),
+    spelling_words=frozenset({"spelling", "spell", "name", "spellings"}),
+    honorifics=frozenset({"sir", "madam", "uncle", "aunty", "auntie", "bro", "brother", "mr",
+                          "mrs", "ms", "anna", "akka", "garu", "gaaru", "bhai", "bhaiya",
+                          "bhaiyya", "ji", "sahab", "saab", "didi", "dada"}),
+    query_filler=frozenset({"does", "did", "do", "me", "us", "i", "is", "are", "the", "of", "for",
+                            "all", "my", "today", "today's", "till", "so", "far", "has", "have",
+                            "given", "much", "many", "total", "in", "on", "please", "him", "her",
+                            "them", "named", "called", "a", "with", "number", "mobile", "phone",
+                            "this", "that", "as", "save", "we", "he", "she", "also", "you", "can",
+                            "could", "should", "will"}),
     stop=frozenset({"a", "an", "the", "to", "for", "of", "from", "by", "with", "and", "or", "but",
                     "then", "also", "today", "yesterday", "now", "just", "only", "is", "was", "he",
                     "she", "they", "it", "i", "we", "my", "our", "his", "her", "their", "sir",
@@ -102,7 +153,11 @@ EN = Lexicon(
                     "money", "his", "dues", "via", "using", "through"}),
     hints=frozenset({"bought", "paid", "cash", "credit", "goods", "for", "the", "sale", "sold",
                      "took", "gave", "worth", "yes", "no", "balance", "customer", "rupees",
-                     "today", "his", "her", "of", "on", "with", "and", "back", "returned"}),
+                     "today", "his", "her", "of", "on", "with", "and", "back", "returned",
+                     # 2C: questions and customer records
+                     "how", "much", "does", "did", "owe", "owes", "what", "show", "history",
+                     "transactions", "summary", "sell", "new", "add", "named", "call", "remember",
+                     "spelling", "is", "me"}),
 )
 
 HI = Lexicon(
@@ -167,6 +222,39 @@ HI = Lexicon(
     zero_words=frozenset({"कुछ", "नहीं", "शून्य", "ज़ीरो", "जीरो", "kuch", "nahi", "shunya"}),
     all_words=frozenset({"पूरा", "पूरे", "सब", "सारा", "सारे", "pura", "poora", "pure", "poore",
                          "sab", "saara", "sare"}),
+    question_words=frozenset({"कितना", "कितनी", "कितने", "क्या", "बताओ", "बताइए", "बताइये", "दिखाओ",
+                              "दिखाइए", "kitna", "kitni", "kitne", "kya", "batao", "bataiye", "dikhao",
+                              "dikhaiye"}),
+    balance_words=frozenset({"बकाया", "बाकी", "बाक़ी", "उधार", "उधारी", "बैलेंस", "bakaya", "baaki",
+                             "baki", "udhaar", "udhar", "udhaari", "balance"}),
+    history_words=frozenset({"इतिहास", "लेनदेन", "हिसाब", "खाता", "itihas", "lenden", "hisaab",
+                             "hisab", "khata"}),
+    summary_words=frozenset({"सारांश", "रिपोर्ट", "saransh", "report"}),
+    today_words=frozenset({"आज", "aaj"}),
+    sales_topic_words=frozenset({"बिक्री", "बेचा", "बिका", "कलेक्शन", "वसूली", "कमाई", "bikri", "becha",
+                                 "bika", "collection", "vasooli", "kamai", "sale", "sales"}),
+    took_words=frozenset({"लिया", "ली", "liya", "li"}),
+    register_words=frozenset({"जोड़ो", "जोड़ें", "जोड़िए", "जोड़", "बनाओ", "बनाइए", "jodo", "jodiye",
+                              "banao", "banaiye", "add"}),
+    new_words=frozenset({"नया", "नए", "नई", "naya", "naye", "nayi"}),
+    customer_words=frozenset({"ग्राहक", "कस्टमर", "grahak", "customer"}),
+    surname_words=frozenset({"उपनाम", "सरनेम", "upnaam", "surname"}),
+    alias_after=_p("भी कहते हैं", "भी कहते है", "भी बोलते हैं", "भी बोलते है", "कहते हैं", "बोलते हैं",
+                   "bhi kehte hain", "bhi kehte hai", "bhi kahte hain", "bhi kahte hai",
+                   "bhi bolte hain", "bhi bolte hai", "kehte hain", "kahte hain", "bolte hain"),
+    strong_hints=frozenset({"kitna", "kitni", "kitne", "batao", "dikhao", "hui", "aaj", "kehte",
+                            "kahte", "bolte", "yaad", "rakho", "naya", "jodo", "hisaab", "grahak"}),
+    remember_words=frozenset({"याद", "yaad"}),
+    spelling_words=frozenset({"स्पेलिंग", "नाम", "naam", "spelling"}),
+    honorifics=frozenset({"भाई", "भैया", "जी", "साहब", "दीदी", "चाचा", "bhai", "bhaiya", "bhaiyya",
+                          "ji", "sahab", "saab", "didi", "chacha"}),
+    query_filler=frozenset({"ने", "का", "की", "के", "को", "है", "हैं", "हुई", "हुआ", "हुए", "था", "थी",
+                            "पर", "में", "अभी", "तक", "कुल", "मुझे", "मेरा", "मेरी", "मैंने", "ne", "ka",
+                            "ki", "ke", "ko", "hai", "hain", "hui", "hua", "hue", "tha", "thi",
+                            "abhi", "tak", "kul", "mujhe", "mera", "meri", "maine", "inhe", "unhe",
+                            "ise", "use", "isko", "usko", "इन्हें", "उन्हें", "इसे", "उसे", "इसको",
+                            "उसको", "रखो", "rakho", "rakhna", "रखना", "karo", "करो", "नंबर", "मोबाइल",
+                            "हम", "ham", "hum", "यह", "ये", "yeh", "ye", "भी", "bhi"}),
     stop=frozenset({"और", "aur", "मैंने", "maine", "उसने", "usne", "आज", "aaj", "कल", "kal", "पैसे",
                     "paise", "रुपये", "रुपए", "rupaye", "rupay", "ने", "को", "से", "का", "की", "के",
                     "में", "mein", "me", "पर", "par", "pe", "दो", "ग्राहक", "grahak", "किलो", "चावल",
@@ -237,6 +325,38 @@ TE = Lexicon(
     zero_words=frozenset({"ఏమీ", "లేదు", "సున్నా", "ఇవ్వలేదు", "emi", "ledu", "sunna"}),
     all_words=frozenset({"మొత్తం", "పూర్తి", "పూర్తిగా", "అంతా", "motham", "purti", "purtiga",
                          "antha"}),
+    question_words=frozenset({"ఎంత", "ఎన్ని", "ఏమిటి", "చూపించు", "చూపించండి", "చెప్పు", "చెప్పండి",
+                              "entha", "enta", "enni", "chupinchu", "chupinchandi", "cheppu",
+                              "cheppandi"}),
+    balance_words=frozenset({"బాకీ", "బాకి", "అప్పు", "బ్యాలెన్స్", "బకాయి", "baaki", "baki", "appu",
+                             "balance", "bakaayi"}),
+    history_words=frozenset({"చరిత్ర", "లావాదేవీలు", "లెక్క", "లెక్కలు", "ఖాతా", "charitra",
+                             "lavadevilu", "lekka", "lekkalu", "khata", "transactions", "history"}),
+    summary_words=frozenset({"సారాంశం", "రిపోర్ట్", "saramsam", "report"}),
+    today_words=frozenset({"ఈరోజు", "ఇవాళ", "ఇవ్వాళ", "ivala", "ivvala", "eeroju", "iroju", "roju",
+                           "రోజు"}),
+    sales_topic_words=frozenset({"అమ్మకాలు", "అమ్మకం", "అమ్మాను", "వసూలు", "కలెక్షన్", "ammakalu",
+                                 "ammakam", "ammanu", "vasulu", "collection", "sales", "sale"}),
+    took_words=frozenset({"తీసుకున్నాడు", "తీసుకుంది", "తీసుకున్నారు", "teesukunnadu", "tisukunnadu"}),
+    register_words=frozenset({"చేర్చు", "చేర్చండి", "యాడ్", "నమోదు", "add", "cherchu", "namodu"}),
+    new_words=frozenset({"కొత్త", "kotha", "kottha", "kotta"}),
+    customer_words=frozenset({"కస్టమర్", "కస్టమరు", "customer"}),
+    surname_words=frozenset({"ఇంటిపేరు", "ఇంటి", "intiperu", "inti", "surname"}),
+    alias_after=_p("అని పిలుస్తాం", "అని పిలుస్తాము", "అని పిలుస్తారు", "అని అంటాం", "అని అంటాము",
+                   "ani pilustam", "ani pilustaam", "ani pilustamu", "ani pilustaamu",
+                   "ani pilustaru", "ani antam", "ani antamu"),
+    strong_hints=frozenset({"entha", "enta", "undi", "chupinchu", "chupinchandi", "ivala", "ivvala",
+                            "eeroju", "cheppu", "cheppandi", "pilustam", "pilustaamu", "gurtupettuko",
+                            "kotha", "lavadevilu"}),
+    remember_words=frozenset({"గుర్తుపెట్టుకో", "గుర్తుంచుకో", "గుర్తు", "gurtupettuko", "gurtunchuko",
+                              "gurthu", "gurtu"}),
+    spelling_words=frozenset({"పేరు", "స్పెల్లింగ్", "peru", "spelling"}),
+    honorifics=frozenset({"అన్న", "అన్నా", "అక్క", "గారు", "బావ", "మామ", "anna", "akka", "garu",
+                          "gaaru", "bava", "mama"}),
+    query_filler=frozenset({"ఉంది", "ఉన్నాయి", "కి", "కు", "ది", "యొక్క", "మొత్తం", "నాకు", "ఇప్పటివరకు",
+                            "undi", "unnayi", "ki", "ku", "di", "naaku", "naku", "motham", "lo",
+                            "ni", "ఇతన్ని", "ఆమెని", "అతన్ని", "itanni", "atanni", "manam", "memu",
+                            "మేము", "మనం", "నంబర్", "మొబైల్", "ga", "గా", "ఈ", "ee", "ఇది", "idi"}),
     stop=frozenset({"నేను", "అతను", "ఆమె", "ఈరోజు", "నిన్న", "డబ్బులు", "రూపాయలు", "రూపాయల",
                     "రూపాయి", "కి", "కు", "గారు", "గారికి", "మీద", "లో", "కస్టమర్", "బియ్యం", "చక్కెర",
                     "నూనె", "పప్పు", "పాలు", "కిలో", "కేజీ", "ఇచ్చాను", "ichanu", "nenu", "eeroju",
@@ -281,3 +401,22 @@ FILLER = _union("filler")
 ZERO_WORDS = _union("zero_words")
 ALL_WORDS = _union("all_words")
 STOP = _union("stop")
+
+# Milestone 2C
+QUESTION_WORDS = _union("question_words")
+BALANCE_WORDS = _union("balance_words")
+HISTORY_WORDS = _union("history_words")
+SUMMARY_WORDS = _union("summary_words")
+TODAY_WORDS = _union("today_words")
+SALES_TOPIC_WORDS = _union("sales_topic_words")
+TOOK_WORDS = _union("took_words")
+REGISTER_WORDS = _union("register_words")
+NEW_WORDS = _union("new_words")
+CUSTOMER_WORDS = _union("customer_words")
+SURNAME_WORDS = _union("surname_words")
+ALIAS_BEFORE: Phrases = [p for lex in LEXICONS.values() for p in lex.alias_before]
+ALIAS_AFTER: Phrases = [p for lex in LEXICONS.values() for p in lex.alias_after]
+REMEMBER_WORDS = _union("remember_words")
+SPELLING_WORDS = _union("spelling_words")
+HONORIFICS = _union("honorifics")
+QUERY_FILLER = _union("query_filler")

@@ -10,11 +10,9 @@ Rupees = Callable[[int], str]
 
 HELP = (
     'I can record sales and customer payments. For example: "Ramesh bought goods for 500, paid '
-    '200 cash", "Ramesh took goods worth 500 on credit", "cash sale of 120" or "Ramesh paid 300".'
-)
-QUERY_NOT_YET = (
-    "Balances, history and summaries in the chat are coming soon. Please use the Customers, "
-    "History or Home screens for now."
+    '200 cash", "Ramesh took goods worth 500 on credit", "cash sale of 120" or "Ramesh paid 300". '
+    'You can also ask "How much does Ramesh owe me?", "Show Ramesh\'s history", "How much did I sell '
+    'today?", or say "Add a new customer named Suresh Reddy".'
 )
 UPI_NOT_SUPPORTED = (
     "UPI payments are not supported yet, so I won't record any UPI amount. "
@@ -142,9 +140,133 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "More than one customer has this name. Please verify the customer first.",
     "CREDIT_MISMATCH": lambda r, d: "The udhaar must equal the total minus the cash paid.",
     "INVALID_MOBILE": lambda r, d: "That doesn't look like a 10-digit mobile number. Please say it again.",
+    "MOBILE_ALREADY_REGISTERED": lambda r, d: "That mobile number is already registered to another customer.",
+    "MOBILE_REQUIRED_FOR_DUPLICATE_NAME": lambda r, d: (
+        "A customer with this name already exists, so a mobile number is needed to tell them apart."
+    ),
+    "NAME_REQUIRED": lambda r, d: "Please tell me the name.",
+    "NAME_TOO_LONG": lambda r, d: "That name is too long. Please say a shorter name.",
+    "NAME_INVALID_CHARACTERS": lambda r, d: "A name can only have letters. Please say it again.",
+    "CANONICAL_NAME_NOT_LATIN": lambda r, d: "The saved name must be in English letters. Please say it again.",
+    "ALIAS_ALREADY_EXISTS": lambda r, d: "This spelling is already saved.",
+    "ALIAS_MATCHES_CANONICAL": lambda r, d: "This spelling is already the customer's saved name.",
 }
 
 
 def error(rupees: Rupees, code: str, details: dict[str, Any]) -> str:
     render = ERRORS.get(code)
     return render(rupees, details) if render else "Sorry, I couldn't do that. Please try again."
+
+
+# --- Milestone 2C: read-only answers, aliases and registration ---------------------------
+
+ASK_WHICH_CUSTOMER = "Which customer? Tell me their name or mobile number."
+QUERY_BUSY = "I can answer that once this one is finished. Say cancel to stop it, or answer the question above."
+STILL_WAITING = "The earlier entry is still waiting for you."
+NO_HISTORY_SUFFIX = "No transactions yet."
+KIND = {"sale": "Sale", "repayment": "Payment", "reversal": "Reversal"}
+LABEL = {"cash": "cash", "credit": "udhaar", "balance": "balance"}
+
+
+def mobile_not_found(mobile: str) -> str:
+    return f"No customer has the mobile number {mobile}. Please check the number or tell me the name."
+
+
+def balance_reply(rupees: Rupees, full: str, code: str, balance: int) -> str:
+    if balance > 0:
+        return f"{full} ({code}) owes you {rupees(balance)}."
+    return f"{full} ({code}) has no outstanding balance ({rupees(0)})."
+
+
+def history_header(rupees: Rupees, full: str, code: str, shown: int, total: int, balance: int) -> str:
+    if total == 0:
+        return f"{full} ({code}) has no transactions yet. Balance {rupees(balance)}."
+    more = f" (latest {shown} of {total})" if total > shown else ""
+    return f"Transactions for {full} ({code}){more}. Balance now {rupees(balance)}:"
+
+
+def summary_reply(rupees: Rupees, day: str, s: dict) -> str:
+    lines = [
+        f"Today ({day}):",
+        f"Sales {rupees(s['sales_paise'])} ({s['sale_count']} sales): cash {rupees(s['cash_sales_paise'])}, "
+        f"udhaar {rupees(s['credit_given_paise'])}",
+        f"Payments received {rupees(s['repayments_paise'])} ({s['repayment_count']})",
+        f"Cash collected {rupees(s['cash_collected_paise'])}",
+        f"Total outstanding {rupees(s['current_outstanding_paise'])} ({s['customers_with_outstanding']} customers)",
+    ]
+    if s["reversal_count"]:
+        lines.append(f"{s['reversal_count']} reversal(s) today are already subtracted.")
+    return "\n".join(lines)
+
+
+# Aliases
+ALIAS_WHO = 'Which customer do you mean? Tell me the full name, for example "Ravi Teja is also called Ravi".'
+NO_SPELLING_TO_REMEMBER = "There is no new spelling to remember right now."
+ALIAS_NOT_SAVED = "OK, I won't remember that spelling. Nothing was saved."
+ALIAS_REASK = 'Say "yes" to remember this spelling or "no" to skip it. Nothing is saved until you confirm.'
+ALIAS_INVALID = "That spelling can't be saved as a name. Please say it again."
+
+
+def ask_remember_alias(spellings: str, full: str, code: str) -> str:
+    return f'Should I remember "{spellings}" as a name for {full} ({code})? Nothing is saved until you say yes.'
+
+
+def alias_shared(spelling: str, others: str) -> str:
+    return (
+        f'Note: "{spelling}" is also a name of {others}, so when you say "{spelling}" I will still '
+        "ask which customer you mean."
+    )
+
+
+def alias_exists(spelling: str, full: str) -> str:
+    return f'"{spelling}" is already saved for {full}. Nothing to change.'
+
+
+def alias_saved(spellings: str, full: str) -> str:
+    return f'Saved. "{spellings}" now finds {full}.'
+
+
+def remember_hint(spelling: str) -> str:
+    return f'If "{spelling}" is how you say this customer\'s name, say "remember this spelling".'
+
+
+# Registration
+REG_ASK_NAME = "What is the new customer's full name (first name and surname)?"
+REG_ASK_MOBILE = 'What is their mobile number? Say "cancel" to stop.'
+REG_REASK = (
+    'Say "yes" to register this customer or "no" to cancel. To correct it, tell me the mobile number, '
+    '"surname Reddy", or the full name again.'
+)
+REG_CANCELLED = "Cancelled. No customer was registered."
+
+
+def reg_ask_surname(first: str) -> str:
+    return f"What is {first}'s surname?"
+
+
+def reg_exists(full: str, existing: str) -> str:
+    return (
+        f"{full} is already registered: {existing}. If this is a different person, tell me their mobile "
+        'number to tell them apart. Otherwise say "cancel".'
+    )
+
+
+def reg_mobile_taken(code: str, full: str) -> str:
+    return f"That mobile number already belongs to {full} ({code}). Please tell me a different number."
+
+
+def reg_confirm(first: str, last: str, mobile: str | None, native: str | None) -> str:
+    lines = ["Please check the new customer:", f"Name: {first} {last}"]
+    if native:
+        lines.append(f'(English spelling of "{native}". The original is saved as another name.)')
+    lines.append(f"Mobile: {mobile or 'not given'}")
+    lines.append('Say "yes" to register or "no" to cancel. Nothing is saved until you confirm.')
+    return "\n".join(lines)
+
+
+def reg_saved(full: str, code: str) -> str:
+    return f"Registered {full} as {code}."
+
+
+def using_new_customer(full: str) -> str:
+    return f"Continuing with {full}."

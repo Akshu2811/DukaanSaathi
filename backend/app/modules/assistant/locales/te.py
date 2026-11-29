@@ -7,9 +7,8 @@ Rupees = Callable[[int], str]
 
 HELP = (
     'నేను అమ్మకాలు, కస్టమర్ల చెల్లింపులు నమోదు చేయగలను. ఉదాహరణకు: "రమేష్ 500 సరుకులు తీసుకున్నాడు, '
-    '200 నగదు ఇచ్చాడు", "రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", "నగదు అమ్మకం 120" లేదా "రమేష్ 300 కట్టాడు".'
+    '200 నగదు ఇచ్చాడు", "రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", "నగదు అమ్మకం 120" లేదా "రమేష్ 300 కట్టాడు". "రమేష్ బాకీ ఎంత?", "రమేష్ లావాదేవీలు చూపించు", "ఈరోజు అమ్మకాలు ఎంత?" అని అడగవచ్చు, లేదా "కొత్త కస్టమర్ సురేష్ రెడ్డి" అనవచ్చు.'
 )
-QUERY_NOT_YET = "చాట్‌లో బకాయిలు, చరిత్ర, సారాంశం త్వరలో వస్తాయి. ప్రస్తుతానికి కస్టమర్లు, చరిత్ర లేదా హోమ్ స్క్రీన్ చూడండి."
 UPI_NOT_SUPPORTED = "UPI చెల్లింపులకు ఇంకా మద్దతు లేదు, కాబట్టి UPI మొత్తాన్ని నమోదు చేయను. నగదు, అప్పు మాత్రమే నమోదు చేస్తాను."
 UPI_NOT_SUPPORTED_PAYMENT = "UPI చెల్లింపులకు ఇంకా మద్దతు లేదు, కాబట్టి UPI చెల్లింపును నమోదు చేయను. కస్టమర్ నగదు ఇచ్చి ఉంటే, నగదు మొత్తం చెప్పండి."
 ASK_CUSTOMER = 'కస్టమర్ ఎవరు? వారి పేరు చెప్పండి, లేదా కస్టమర్ లేని నగదు అమ్మకానికి "కౌంటర్" అని చెప్పండి.'
@@ -125,9 +124,128 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "ఈ పేరుతో ఒకరి కంటే ఎక్కువ కస్టమర్లు ఉన్నారు. ముందుగా కస్టమర్‌ను నిర్ధారించండి.",
     "CREDIT_MISMATCH": lambda r, d: "అప్పు = మొత్తం − నగదు అయి ఉండాలి.",
     "INVALID_MOBILE": lambda r, d: "ఇది సరైన 10 అంకెల మొబైల్ నంబర్‌లా లేదు. దయచేసి మళ్ళీ చెప్పండి.",
+    "MOBILE_ALREADY_REGISTERED": lambda r, d: "ఈ మొబైల్ నంబర్ ఇప్పటికే వేరే కస్టమర్ పేరున నమోదై ఉంది.",
+    "MOBILE_REQUIRED_FOR_DUPLICATE_NAME": lambda r, d: "ఈ పేరుతో కస్టమర్ ఇప్పటికే ఉన్నారు, కాబట్టి వేరు చేయడానికి మొబైల్ నంబర్ కావాలి.",
+    "NAME_REQUIRED": lambda r, d: "దయచేసి పేరు చెప్పండి.",
+    "NAME_TOO_LONG": lambda r, d: "ఆ పేరు చాలా పెద్దది. దయచేసి చిన్న పేరు చెప్పండి.",
+    "NAME_INVALID_CHARACTERS": lambda r, d: "పేరులో అక్షరాలు మాత్రమే ఉండాలి. దయచేసి మళ్ళీ చెప్పండి.",
+    "CANONICAL_NAME_NOT_LATIN": lambda r, d: "సేవ్ చేసే పేరు ఇంగ్లీష్ అక్షరాల్లో ఉండాలి. దయచేసి మళ్ళీ చెప్పండి.",
+    "ALIAS_ALREADY_EXISTS": lambda r, d: "ఈ స్పెల్లింగ్ ఇప్పటికే సేవ్ అయి ఉంది.",
+    "ALIAS_MATCHES_CANONICAL": lambda r, d: "ఈ స్పెల్లింగ్ ఇప్పటికే కస్టమర్ సేవ్ చేసిన పేరు.",
 }
 
 
 def error(rupees: Rupees, code: str, details: dict[str, Any]) -> str:
     render = ERRORS.get(code)
     return render(rupees, details) if render else "క్షమించండి, అది కుదరలేదు. మళ్ళీ ప్రయత్నించండి."
+
+
+# --- Milestone 2C: read-only answers, aliases and registration ---------------------------
+
+ASK_WHICH_CUSTOMER = "ఏ కస్టమర్? వారి పేరు లేదా మొబైల్ నంబర్ చెప్పండి."
+QUERY_BUSY = "ఇది పూర్తయిన తర్వాత దానికి జవాబు చెప్పగలను. ఆపడానికి రద్దు అనండి, లేదా పై ప్రశ్నకు జవాబు చెప్పండి."
+STILL_WAITING = "ముందటి ఎంట్రీ ఇంకా మీ కోసం ఎదురుచూస్తోంది."
+NO_HISTORY_SUFFIX = "ఇంకా లావాదేవీలు లేవు."
+KIND = {"sale": "అమ్మకం", "repayment": "చెల్లింపు", "reversal": "రివర్సల్"}
+LABEL = {"cash": "నగదు", "credit": "అప్పు", "balance": "బకాయి"}
+
+
+def mobile_not_found(mobile: str) -> str:
+    return f"{mobile} మొబైల్ నంబర్ ఏ కస్టమర్‌దీ కాదు. దయచేసి నంబర్ సరిచూడండి లేదా పేరు చెప్పండి."
+
+
+def balance_reply(rupees: Rupees, full: str, code: str, balance: int) -> str:
+    if balance > 0:
+        return f"{full} ({code}) మీకు {rupees(balance)} బాకీ ఉన్నారు."
+    return f"{full} ({code}) కు బకాయి లేదు ({rupees(0)})."
+
+
+def history_header(rupees: Rupees, full: str, code: str, shown: int, total: int, balance: int) -> str:
+    if total == 0:
+        return f"{full} ({code}) కు ఇంకా లావాదేవీలు లేవు. బకాయి {rupees(balance)}."
+    more = f" ({total} లో చివరి {shown})" if total > shown else ""
+    return f"{full} ({code}) లావాదేవీలు{more}. ఇప్పటి బకాయి {rupees(balance)}:"
+
+
+def summary_reply(rupees: Rupees, day: str, s: dict) -> str:
+    lines = [
+        f"ఈరోజు ({day}):",
+        f"అమ్మకాలు {rupees(s['sales_paise'])} ({s['sale_count']} అమ్మకాలు): నగదు {rupees(s['cash_sales_paise'])}, "
+        f"అప్పు {rupees(s['credit_given_paise'])}",
+        f"వచ్చిన చెల్లింపులు {rupees(s['repayments_paise'])} ({s['repayment_count']})",
+        f"వసూలైన నగదు {rupees(s['cash_collected_paise'])}",
+        f"మొత్తం బకాయిలు {rupees(s['current_outstanding_paise'])} ({s['customers_with_outstanding']} కస్టమర్లు)",
+    ]
+    if s["reversal_count"]:
+        lines.append(f"ఈరోజు {s['reversal_count']} రివర్సల్‌లు ఇప్పటికే తీసివేయబడ్డాయి.")
+    return "\n".join(lines)
+
+
+# Aliases
+ALIAS_WHO = 'మీరు ఏ కస్టమర్ గురించి అంటున్నారు? పూర్తి పేరు చెప్పండి, ఉదా: "రవి తేజ ని రవి అని పిలుస్తాం".'
+NO_SPELLING_TO_REMEMBER = "ప్రస్తుతం గుర్తుంచుకోవడానికి కొత్త స్పెల్లింగ్ ఏదీ లేదు."
+ALIAS_NOT_SAVED = "సరే, ఆ స్పెల్లింగ్ గుర్తుంచుకోను. ఏదీ సేవ్ కాలేదు."
+ALIAS_REASK = 'ఈ స్పెల్లింగ్ గుర్తుంచుకోవడానికి "అవును" అనండి, వదిలేయడానికి "వద్దు" అనండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.'
+ALIAS_INVALID = "ఆ స్పెల్లింగ్‌ను పేరుగా సేవ్ చేయలేను. దయచేసి మళ్ళీ చెప్పండి."
+
+
+def ask_remember_alias(spellings: str, full: str, code: str) -> str:
+    return f'"{spellings}" ను {full} ({code}) పేరుగా గుర్తుంచుకోనా? మీరు అవును అనే వరకు ఏదీ సేవ్ కాదు.'
+
+
+def alias_shared(spelling: str, others: str) -> str:
+    return f'గమనిక: "{spelling}" {others} పేరు కూడా, కాబట్టి "{spelling}" అన్నప్పుడు ఏ కస్టమరో ఇంకా అడుగుతాను.'
+
+
+def alias_exists(spelling: str, full: str) -> str:
+    return f'"{spelling}" ఇప్పటికే {full} కోసం సేవ్ అయి ఉంది. మార్చడానికి ఏమీ లేదు.'
+
+
+def alias_saved(spellings: str, full: str) -> str:
+    return f'సేవ్ అయింది. ఇప్పుడు "{spellings}" తో {full} దొరుకుతారు.'
+
+
+def remember_hint(spelling: str) -> str:
+    return f'మీరు ఈ కస్టమర్‌ను "{spelling}" అని పిలిస్తే, "ఈ పేరు గుర్తుపెట్టుకో" అనండి.'
+
+
+# Registration
+REG_ASK_NAME = "కొత్త కస్టమర్ పూర్తి పేరు (పేరు, ఇంటి పేరు) ఏమిటి?"
+REG_ASK_MOBILE = 'వారి మొబైల్ నంబర్ ఏమిటి? ఆపడానికి "రద్దు" అనండి.'
+REG_REASK = (
+    'ఈ కస్టమర్‌ను నమోదు చేయడానికి "అవును" అనండి, రద్దు చేయడానికి "వద్దు" అనండి. సరిచేయడానికి మొబైల్ నంబర్, '
+    '"ఇంటిపేరు రెడ్డి", లేదా పూర్తి పేరు మళ్ళీ చెప్పండి.'
+)
+REG_CANCELLED = "రద్దు చేశాను. ఏ కస్టమర్ నమోదు కాలేదు."
+
+
+def reg_ask_surname(first: str) -> str:
+    return f"{first} ఇంటి పేరు ఏమిటి?"
+
+
+def reg_exists(full: str, existing: str) -> str:
+    return (
+        f"{full} ఇప్పటికే నమోదై ఉన్నారు: {existing}. ఇది వేరే వ్యక్తి అయితే, వేరు చేయడానికి వారి మొబైల్ నంబర్ "
+        'చెప్పండి. లేకపోతే "రద్దు" అనండి.'
+    )
+
+
+def reg_mobile_taken(code: str, full: str) -> str:
+    return f"ఆ మొబైల్ నంబర్ ఇప్పటికే {full} ({code}) ది. దయచేసి వేరే నంబర్ చెప్పండి."
+
+
+def reg_confirm(first: str, last: str, mobile: str | None, native: str | None) -> str:
+    lines = ["దయచేసి కొత్త కస్టమర్‌ను సరిచూడండి:", f"పేరు: {first} {last}"]
+    if native:
+        lines.append(f'("{native}" ఇంగ్లీష్ స్పెల్లింగ్. అసలు పేరు మరో పేరుగా సేవ్ అవుతుంది.)')
+    lines.append(f"మొబైల్: {mobile or 'ఇవ్వలేదు'}")
+    lines.append('నమోదు చేయడానికి "అవును" అనండి, రద్దు చేయడానికి "వద్దు" అనండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.')
+    return "\n".join(lines)
+
+
+def reg_saved(full: str, code: str) -> str:
+    return f"{full} ను {code} గా నమోదు చేశాను."
+
+
+def using_new_customer(full: str) -> str:
+    return f"{full} తో కొనసాగుతున్నాను."

@@ -7,9 +7,8 @@ Rupees = Callable[[int], str]
 
 HELP = (
     'मैं बिक्री और ग्राहकों के भुगतान दर्ज कर सकता हूँ। जैसे: "रमेश ने 500 का सामान लिया, 200 नकद दिए", '
-    '"रमेश ने 500 का सामान उधार पर लिया", "नकद बिक्री 120" या "रमेश ने 300 रुपये चुकाए"।'
+    '"रमेश ने 500 का सामान उधार पर लिया", "नकद बिक्री 120" या "रमेश ने 300 रुपये चुकाए"। आप यह भी पूछ सकते हैं: "रमेश का उधार कितना है?", "रमेश का हिसाब दिखाओ", "आज कितनी बिक्री हुई?", या कहिए "नया ग्राहक सुरेश रेड्डी जोड़ो"।'
 )
-QUERY_NOT_YET = "चैट में बकाया, इतिहास और सारांश जल्द आ रहे हैं। अभी के लिए ग्राहक, इतिहास या होम स्क्रीन देखें।"
 UPI_NOT_SUPPORTED = "UPI भुगतान अभी समर्थित नहीं है, इसलिए मैं कोई UPI रकम दर्ज नहीं करूँगा। मैं सिर्फ़ नकद और उधार दर्ज करूँगा।"
 UPI_NOT_SUPPORTED_PAYMENT = "UPI भुगतान अभी समर्थित नहीं है, इसलिए मैं UPI भुगतान दर्ज नहीं करूँगा। अगर ग्राहक ने नकद दिया है, तो नकद रकम बताइए।"
 ASK_CUSTOMER = 'ग्राहक कौन है? उनका नाम बताइए, या बिना ग्राहक की नकद बिक्री के लिए "बिना ग्राहक" कहिए।'
@@ -125,9 +124,128 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "इस नाम के एक से ज़्यादा ग्राहक हैं। पहले ग्राहक की पुष्टि कीजिए।",
     "CREDIT_MISMATCH": lambda r, d: "उधार = कुल रकम − नकद होना चाहिए।",
     "INVALID_MOBILE": lambda r, d: "यह सही 10 अंकों का मोबाइल नंबर नहीं लगता। कृपया फिर बताइए।",
+    "MOBILE_ALREADY_REGISTERED": lambda r, d: "यह मोबाइल नंबर पहले से किसी दूसरे ग्राहक का है।",
+    "MOBILE_REQUIRED_FOR_DUPLICATE_NAME": lambda r, d: "इस नाम का ग्राहक पहले से है, इसलिए फ़र्क करने के लिए मोबाइल नंबर चाहिए।",
+    "NAME_REQUIRED": lambda r, d: "कृपया नाम बताइए।",
+    "NAME_TOO_LONG": lambda r, d: "यह नाम बहुत लंबा है। कृपया छोटा नाम बताइए।",
+    "NAME_INVALID_CHARACTERS": lambda r, d: "नाम में सिर्फ़ अक्षर हो सकते हैं। कृपया फिर से बताइए।",
+    "CANONICAL_NAME_NOT_LATIN": lambda r, d: "सेव किया जाने वाला नाम अंग्रेज़ी अक्षरों में होना चाहिए। कृपया फिर बताइए।",
+    "ALIAS_ALREADY_EXISTS": lambda r, d: "यह स्पेलिंग पहले से सेव है।",
+    "ALIAS_MATCHES_CANONICAL": lambda r, d: "यह स्पेलिंग पहले से ग्राहक का सेव किया हुआ नाम है।",
 }
 
 
 def error(rupees: Rupees, code: str, details: dict[str, Any]) -> str:
     render = ERRORS.get(code)
     return render(rupees, details) if render else "माफ़ कीजिए, यह नहीं हो पाया। फिर कोशिश कीजिए।"
+
+
+# --- Milestone 2C: read-only answers, aliases and registration ---------------------------
+
+ASK_WHICH_CUSTOMER = "कौन-सा ग्राहक? उनका नाम या मोबाइल नंबर बताइए।"
+QUERY_BUSY = "यह काम पूरा होने के बाद मैं इसका जवाब दे सकता हूँ। रोकने के लिए रद्द कहिए, या ऊपर का सवाल बताइए।"
+STILL_WAITING = "पिछली एंट्री अभी भी आपका इंतज़ार कर रही है।"
+NO_HISTORY_SUFFIX = "अभी कोई लेनदेन नहीं।"
+KIND = {"sale": "बिक्री", "repayment": "भुगतान", "reversal": "रिवर्सल"}
+LABEL = {"cash": "नकद", "credit": "उधार", "balance": "बकाया"}
+
+
+def mobile_not_found(mobile: str) -> str:
+    return f"मोबाइल नंबर {mobile} किसी ग्राहक का नहीं है। कृपया नंबर जाँचें या नाम बताइए।"
+
+
+def balance_reply(rupees: Rupees, full: str, code: str, balance: int) -> str:
+    if balance > 0:
+        return f"{full} ({code}) पर {rupees(balance)} बकाया है।"
+    return f"{full} ({code}) पर कोई बकाया नहीं है ({rupees(0)})।"
+
+
+def history_header(rupees: Rupees, full: str, code: str, shown: int, total: int, balance: int) -> str:
+    if total == 0:
+        return f"{full} ({code}) का अभी कोई लेनदेन नहीं है। बकाया {rupees(balance)}।"
+    more = f" ({total} में से आख़िरी {shown})" if total > shown else ""
+    return f"{full} ({code}) के लेनदेन{more}। अभी बकाया {rupees(balance)}:"
+
+
+def summary_reply(rupees: Rupees, day: str, s: dict) -> str:
+    lines = [
+        f"आज ({day}):",
+        f"बिक्री {rupees(s['sales_paise'])} ({s['sale_count']} बिक्री): नकद {rupees(s['cash_sales_paise'])}, "
+        f"उधार {rupees(s['credit_given_paise'])}",
+        f"मिले भुगतान {rupees(s['repayments_paise'])} ({s['repayment_count']})",
+        f"नकद वसूली {rupees(s['cash_collected_paise'])}",
+        f"कुल बकाया {rupees(s['current_outstanding_paise'])} ({s['customers_with_outstanding']} ग्राहक)",
+    ]
+    if s["reversal_count"]:
+        lines.append(f"आज के {s['reversal_count']} रिवर्सल पहले ही घटा दिए गए हैं।")
+    return "\n".join(lines)
+
+
+# Aliases
+ALIAS_WHO = 'आप किस ग्राहक की बात कर रहे हैं? पूरा नाम बताइए, जैसे "रवि तेजा को रवि भी कहते हैं"।'
+NO_SPELLING_TO_REMEMBER = "अभी याद रखने के लिए कोई नई स्पेलिंग नहीं है।"
+ALIAS_NOT_SAVED = "ठीक है, मैं यह स्पेलिंग याद नहीं रखूँगा। कुछ भी सेव नहीं हुआ।"
+ALIAS_REASK = 'यह स्पेलिंग याद रखने के लिए "हाँ" कहिए, छोड़ने के लिए "नहीं"। पक्का करने तक कुछ भी सेव नहीं होगा।'
+ALIAS_INVALID = "यह स्पेलिंग नाम के रूप में सेव नहीं हो सकती। कृपया फिर से बताइए।"
+
+
+def ask_remember_alias(spellings: str, full: str, code: str) -> str:
+    return f'क्या मैं "{spellings}" को {full} ({code}) का नाम याद रखूँ? "हाँ" कहने तक कुछ भी सेव नहीं होगा।'
+
+
+def alias_shared(spelling: str, others: str) -> str:
+    return f'ध्यान दें: "{spelling}" {others} का भी नाम है, इसलिए "{spelling}" कहने पर मैं फिर भी पूछूँगा कि कौन-सा ग्राहक।'
+
+
+def alias_exists(spelling: str, full: str) -> str:
+    return f'"{spelling}" पहले से {full} के लिए सेव है। कुछ बदलने की ज़रूरत नहीं।'
+
+
+def alias_saved(spellings: str, full: str) -> str:
+    return f'सेव हो गया। अब "{spellings}" से {full} मिलेंगे।'
+
+
+def remember_hint(spelling: str) -> str:
+    return f'अगर आप इस ग्राहक को "{spelling}" कहते हैं, तो "यह स्पेलिंग याद रखो" कहिए।'
+
+
+# Registration
+REG_ASK_NAME = "नए ग्राहक का पूरा नाम (नाम और उपनाम) क्या है?"
+REG_ASK_MOBILE = 'उनका मोबाइल नंबर क्या है? रोकने के लिए "रद्द" कहिए।'
+REG_REASK = (
+    'इस ग्राहक को रजिस्टर करने के लिए "हाँ" कहिए, रद्द करने के लिए "नहीं"। सुधारने के लिए मोबाइल नंबर, '
+    '"उपनाम रेड्डी", या पूरा नाम फिर से बताइए।'
+)
+REG_CANCELLED = "रद्द कर दिया। कोई ग्राहक रजिस्टर नहीं हुआ।"
+
+
+def reg_ask_surname(first: str) -> str:
+    return f"{first} का उपनाम क्या है?"
+
+
+def reg_exists(full: str, existing: str) -> str:
+    return (
+        f"{full} पहले से रजिस्टर हैं: {existing}। अगर यह कोई और व्यक्ति है, तो फ़र्क करने के लिए उनका "
+        'मोबाइल नंबर बताइए। नहीं तो "रद्द" कहिए।'
+    )
+
+
+def reg_mobile_taken(code: str, full: str) -> str:
+    return f"यह मोबाइल नंबर पहले से {full} ({code}) का है। कृपया दूसरा नंबर बताइए।"
+
+
+def reg_confirm(first: str, last: str, mobile: str | None, native: str | None) -> str:
+    lines = ["कृपया नया ग्राहक जाँचें:", f"नाम: {first} {last}"]
+    if native:
+        lines.append(f'("{native}" की अंग्रेज़ी स्पेलिंग। मूल नाम दूसरे नाम के रूप में सेव होगा।)')
+    lines.append(f"मोबाइल: {mobile or 'नहीं दिया'}")
+    lines.append('रजिस्टर करने के लिए "हाँ" कहिए, रद्द करने के लिए "नहीं"। पक्का करने तक कुछ भी सेव नहीं होगा।')
+    return "\n".join(lines)
+
+
+def reg_saved(full: str, code: str) -> str:
+    return f"{full} को {code} के रूप में रजिस्टर कर दिया।"
+
+
+def using_new_customer(full: str) -> str:
+    return f"{full} के साथ आगे बढ़ते हैं।"

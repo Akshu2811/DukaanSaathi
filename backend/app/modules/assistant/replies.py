@@ -59,3 +59,20 @@ def preview(language: str, kind: str, preview: dict[str, Any], evidence: dict[st
 
 def error(language: str, code: str, details: dict[str, Any]) -> str:
     return locale(language).error(rupees, code, details)
+
+
+def history_line(language: str, item: dict[str, Any], day: str) -> str:
+    """One ledger row of a history answer, built from the backend's integer amounts."""
+    t = locale(language)
+    kind = item["kind"]
+    after = f"{t.LABEL['balance']} {rupees(item['balance_after_paise'])}"
+    if kind == "sale":
+        detail = (
+            f"{t.KIND['sale']} {rupees(item['total_paise'])} ({t.LABEL['cash']} {rupees(item['cash_paise'])}, "
+            f"{t.LABEL['credit']} {rupees(item['credit_paise'])})"
+        )
+    elif kind == "repayment":
+        detail = f"{t.KIND['repayment']} {rupees(item['repayment_paise'])}"
+    else:
+        detail = f"{t.KIND['reversal']} #{item['reverses_id']} ({rupees(item['balance_delta_paise'])})"
+    return f"{day}: {detail} → {after}"

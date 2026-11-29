@@ -46,8 +46,10 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
     - `ledger/`: the only writer of financial rows. Preview/commit for sales, repayments and reversals.
     - `reports/`: the daily summary in the business timezone, and the outstanding list.
     - `assistant/`: Phase 2 chat. `nlu/` (tokens, lexicon per language, numbers, rules, roles,
-      grounding, language, confirm words; pure, no DB), `dialogue.py` (the step machine for one
-      turn; sales and repayments), `pending.py` (atomic confirmation), `service.py` (turn
+      grounding, language, confirm words, `requests.py` for 2C questions / aliases / registration;
+      pure, no DB), `dialogue.py` (the step machine for one turn; sales, repayments, read-only
+      questions, and alias / registration proposals kept in the conversation state and saved
+      only on an explicit yes), `pending.py` (atomic confirmation), `service.py` (turn
       transaction + conditional state write), `locales/{en,hi,te}.py` (replies), `router.py`.
       Add language words to `nlu/lexicon.py`, not to the parser. Number words need a scale or
       currency word to count as money.

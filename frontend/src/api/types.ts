@@ -303,10 +303,76 @@ export type AssistantPendingAction =
 
 export interface AssistantOffer {
   offer_id: string
-  /** candidate: one of several matches; suggestion: a possible match by spelling or sound. */
-  type: 'candidate' | 'suggestion' | 'verify_namesake'
+  /**
+   * candidate: one of several matches; suggestion: a possible match by spelling or sound;
+   * verify_namesake: confirm a customer who shares a full name; remember_alias /
+   * confirm_registration: Yes on a proposal card (milestone 2C).
+   */
+  type: 'candidate' | 'suggestion' | 'verify_namesake' | 'remember_alias' | 'confirm_registration'
   customers: CustomerBrief[]
 }
+
+/** An alias or a new customer waiting for the shopkeeper's yes (milestone 2C). Not saved yet. */
+export type AssistantProposal =
+  | {
+      kind: 'alias'
+      customer: CustomerBrief | null
+      aliases: { name_part: 'first' | 'last'; alias: string }[]
+      /** Other customers who answer to the same name: the alias will not pick one silently. */
+      shared_with: CustomerBrief[]
+    }
+  | {
+      kind: 'registration'
+      /** 'name' / 'surname' / 'mobile' while details are still missing, else null. */
+      awaiting: string | null
+      first_name: string | null
+      last_name: string | null
+      mobile: string | null
+      /** The spellings as said, when the English name is a transliteration. */
+      native_first_name: string | null
+      native_last_name: string | null
+      same_name: CustomerBrief[]
+    }
+
+export interface AssistantHistoryItem {
+  id: number
+  kind: 'sale' | 'repayment' | 'reversal'
+  occurred_at: string
+  business_date: string
+  total_paise: number
+  cash_paise: number
+  credit_paise: number
+  repayment_paise: number
+  balance_delta_paise: number
+  balance_after_paise: number
+  reverses_id: number | null
+  reversed_by_id: number | null
+}
+
+/** A read-only answer computed by the backend from the ledger (milestone 2C). */
+export type AssistantResult =
+  | { type: 'balance'; customer: CustomerBrief; balance_paise: number }
+  | {
+      type: 'history'
+      customer: CustomerBrief
+      balance_paise: number
+      total_count: number
+      transactions: AssistantHistoryItem[]
+    }
+  | {
+      type: 'summary'
+      date: string
+      sales_paise: number
+      cash_sales_paise: number
+      credit_given_paise: number
+      repayments_paise: number
+      cash_collected_paise: number
+      sale_count: number
+      repayment_count: number
+      reversal_count: number
+      current_outstanding_paise: number
+      customers_with_outstanding: number
+    }
 
 export interface AssistantConversation {
   id: number
@@ -317,6 +383,7 @@ export interface AssistantConversation {
   turns: AssistantTurn[]
   pending_action: AssistantPendingAction | null
   offer: AssistantOffer | null
+  proposal?: AssistantProposal | null
 }
 
 export interface AssistantReply {
@@ -324,12 +391,16 @@ export interface AssistantReply {
   transaction: Transaction | null
   customer_balance_paise: number | null
   replayed: boolean
+  /** A read-only answer (milestone 2C); computed by the backend, never by the screen. */
+  result?: AssistantResult | null
 }
+
+export type AssistantSelectionType = AssistantOffer['type'] | 'decline'
 
 /** Exactly one of text (a typed message) or selection (a tapped card). */
 export type AssistantMessage = (
   | { text: string }
-  | { selection: { offer_id: string; type: AssistantOffer['type']; customer_id: number } }
+  | { selection: { offer_id: string; type: AssistantSelectionType; customer_id?: number } }
 ) & {
   /** The app's manual language choice; omitted in Auto mode. */
   language_override?: LanguageCode

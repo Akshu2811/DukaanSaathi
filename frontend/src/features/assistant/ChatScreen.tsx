@@ -10,14 +10,21 @@ import {
 import type {
   AssistantConversation,
   AssistantMessage,
+  AssistantOffer,
   AssistantReply,
+  AssistantResult,
   CustomerBrief,
   LanguageCode,
 } from '../../api/types.ts'
 import { Button, Card, ErrorBanner, Loading } from '../../components/ui.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
+import { AssistantResultCard } from './AssistantResultCard.tsx'
 import { ChoiceCards } from './ChoiceCards.tsx'
 import { PendingActionCard } from './PendingActionCard.tsx'
+import { ProposalCard } from './ProposalCard.tsx'
+
+/** Offers answered with a customer card; the others belong to a proposal card. */
+const CUSTOMER_OFFERS: AssistantOffer['type'][] = ['candidate', 'suggestion', 'verify_namesake']
 
 const STORAGE_KEY = 'dukaansaathi.conversation'
 
@@ -72,6 +79,8 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  // The latest read-only answer (balance, history, summary). Replaced by the next reply.
+  const [result, setResult] = useState<AssistantResult | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -101,6 +110,7 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
     try {
       const reply = await call()
       setConversation(reply.conversation)
+      setResult(reply.result ?? null)
       if (reply.transaction && !reply.replayed) onSaved?.()
     } catch (err) {
       setError(err)
@@ -141,6 +151,20 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
     })
   }
 
+  /** Yes / No on an alias or registration proposal: a selection tied to the current offer. */
+  function answerProposal(yes: boolean) {
+    const offer = conversation?.offer
+    if (!offer) return
+    const customerId = offer.customers[0]?.id
+    void send({
+      selection: {
+        offer_id: offer.offer_id,
+        type: yes ? offer.type : 'decline',
+        ...(yes && customerId !== undefined ? { customer_id: customerId } : {}),
+      },
+    })
+  }
+
   async function startNew() {
     setBusy(true)
     setError(null)
@@ -148,6 +172,7 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
       const created = await createConversation()
       storeId(created.id)
       setConversation(created)
+      setResult(null)
     } catch (err) {
       setError(err)
     } finally {
@@ -188,10 +213,27 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
             ))}
           </ol>
         )}
+        {busy && (
+          <p className="mt-2 text-sm text-stone-500" role="status">
+            {t.chatThinking}
+          </p>
+        )}
         <div ref={endRef} />
       </Card>
 
-      {conversation.offer && <ChoiceCards offer={conversation.offer} busy={busy} onSelect={select} />}
+      {result && <AssistantResultCard result={result} />}
+      {conversation.offer && CUSTOMER_OFFERS.includes(conversation.offer.type) && (
+        <ChoiceCards offer={conversation.offer} busy={busy} onSelect={select} />
+      )}
+      {conversation.proposal && (
+        <ProposalCard
+          proposal={conversation.proposal}
+          offer={conversation.offer}
+          busy={busy}
+          onYes={() => answerProposal(true)}
+          onNo={() => answerProposal(false)}
+        />
+      )}
       {action && (
         <PendingActionCard
           action={action}
