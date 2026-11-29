@@ -33,22 +33,36 @@ def repayment_rows(client: TestClient) -> list[dict]:
 
 
 @pytest.mark.parametrize(
-    ("message", "yes", "language", "check", "saved"),
+    ("message", "method_reply", "yes", "language", "check", "saved"),
     [
-        ("Ramesh paid 200", "yes", "en", en.CHECK_PAYMENT, "Saved the payment"),
-        ("Ramesh repaid 200 cash", "ok", "en", en.CHECK_PAYMENT, "Saved the payment"),
-        ("रमेश ने 200 रुपये चुकाए", "हाँ", "hi", hi.CHECK_PAYMENT, "भुगतान सेव हो गया"),
-        ("Ramesh ne 200 rupaye wapas kiye", "haan", "hi", hi.CHECK_PAYMENT, "भुगतान सेव हो गया"),
-        ("రమేష్ 200 కట్టాడు", "అవును", "te", te.CHECK_PAYMENT, "చెల్లింపు సేవ్ అయింది"),
-        ("రమేష్ అప్పు 200 తీర్చాడు", "సరే", "te", te.CHECK_PAYMENT, "చెల్లింపు సేవ్ అయింది"),
+        # A payment word alone ("paid", "चुकाए", "కట్టాడు") does not say cash or UPI: asked (2U).
+        ("Ramesh paid 200", "cash", "yes", "en", en.CHECK_PAYMENT, "Saved the payment in cash"),
+        ("Ramesh repaid 200 cash", None, "ok", "en", en.CHECK_PAYMENT, "Saved the payment in cash"),
+        ("रमेश ने 200 रुपये चुकाए", "नकद", "हाँ", "hi", hi.CHECK_PAYMENT, "भुगतान सेव हो गया"),
+        ("Ramesh ne 200 rupaye wapas kiye", "nakad", "haan", "hi", hi.CHECK_PAYMENT, "भुगतान सेव हो गया"),
+        ("రమేష్ 200 కట్టాడు", "నగదు", "అవును", "te", te.CHECK_PAYMENT, "చెల్లింపు సేవ్ అయింది"),
+        ("రమేష్ అప్పు 200 తీర్చాడు", "నగదు", "సరే", "te", te.CHECK_PAYMENT, "చెల్లింపు సేవ్ అయింది"),
     ],
 )
 def test_repayment_conversations(
-    client: TestClient, ramesh: dict, message: str, yes: str, language: str, check: str, saved: str
+    client: TestClient,
+    ramesh: dict,
+    message: str,
+    method_reply: str | None,
+    yes: str,
+    language: str,
+    check: str,
+    saved: str,
 ) -> None:
     chat = Chat(client)
     chat.send(message)
     assert chat.last["language"] == language
+    if method_reply is not None:
+        assert chat.action is None  # never assumed to be cash
+        locale = {"en": en, "hi": hi, "te": te}[language]
+        assert chat.reply == locale.ask_method(lambda p: f"₹{p // 100}", 20_000)
+        chat.send(method_reply)
+        assert chat.last["language"] == language
     action = chat.action
     assert action["kind"] == "repayment"
     assert action["preview"]["amount_paise"] == 20_000
@@ -69,9 +83,11 @@ def test_overpayment_is_rejected_and_the_amount_asked_again(client: TestClient, 
     chat = Chat(client)
     chat.send("Ramesh paid 800")
     assert chat.action is None
-    assert "owes only ₹500" in chat.reply
+    assert "owes only ₹500" in chat.reply  # explained before asking cash or UPI
     assert chat.step == "collecting"
     chat.send("500")
+    assert chat.reply == en.ask_method(lambda p: f"₹{p // 100}", 50_000)
+    chat.send("cash")
     assert chat.action["preview"]["balance_after_paise"] == 0
     assert repayment_rows(client) == []
     chat.confirm()
@@ -98,22 +114,26 @@ def test_payment_without_a_balance(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    ("message", "language", "notice"),
+    ("message", "language", "note"),
     [
-        ("Ramesh paid 200 by gpay", "en", en.UPI_NOT_SUPPORTED_PAYMENT),
-        ("रमेश ने 200 फोनपे से दिए", "hi", hi.UPI_NOT_SUPPORTED_PAYMENT),
-        ("రమేష్ 200 ఫోన్ పే లో కట్టాడు", "te", te.UPI_NOT_SUPPORTED_PAYMENT),
+        ("Ramesh paid 200 by gpay", "en", en.UPI_NOTE),
+        ("रमेश ने 200 फोनपे से दिए", "hi", hi.UPI_NOTE),
+        ("రమేష్ 200 ఫోన్ పే లో కట్టాడు", "te", te.UPI_NOTE),
     ],
 )
-def test_upi_payments_are_never_cash(client: TestClient, ramesh: dict, message: str, language: str, notice: str) -> None:
+def test_upi_payments_are_recorded_as_upi_never_cash(
+    client: TestClient, ramesh: dict, message: str, language: str, note: str
+) -> None:
     chat = Chat(client)
     chat.send(message)
-    assert notice in chat.reply
-    assert chat.action is None
-    chat.send("200 upi")  # still UPI: refused again
-    assert chat.action is None
-    chat.send("cancel")
+    assert chat.last["language"] == language
+    assert chat.action["preview"]["method"] == "upi"
+    assert note in chat.reply  # declared by the shopkeeper, not verified
     assert repayment_rows(client) == []
+    chat.confirm()
+    [row] = repayment_rows(client)
+    assert (row["repayment_method"], row["repayment_paise"]) == ("upi", 20_000)
+    assert balance(client, ramesh["id"]) == 30_000
 
 
 def test_ambiguous_payment_amount_is_asked(client: TestClient, ramesh: dict) -> None:
@@ -136,7 +156,7 @@ def test_shared_first_name_payment_uses_cards(client: TestClient, ramesh: dict) 
     other = register_with_aliases(client, "Ramesh", "Reddy")
     credit_sale(client, other["id"], 100)
     chat = Chat(client)
-    chat.send("Ramesh paid 50")
+    chat.send("Ramesh paid 50 cash")
     assert chat.last["offer"]["type"] == "candidate"
     chat.select("candidate", other["id"])
     assert chat.action["preview"]["customer"]["id"] == other["id"]
@@ -149,7 +169,7 @@ def test_namesake_payment_needs_verification(client: TestClient, ramesh: dict) -
     second = register_with_aliases(client, "Ramesh", "Kumar", "9876543210")
     credit_sale(client, second["id"], 300)
     chat = Chat(client)
-    chat.send("Ramesh Kumar paid 100")
+    chat.send("Ramesh Kumar paid 100 cash")
     chat.select("candidate", second["id"])
     assert chat.step == "verifying"
     assert chat.action is None
@@ -160,9 +180,9 @@ def test_namesake_payment_needs_verification(client: TestClient, ramesh: dict) -
 
 def test_payment_cancel_and_expiry(client: TestClient, ramesh: dict, clock: FakeClock, db: Session) -> None:
     chat = Chat(client)
-    chat.send("Ramesh paid 200")
+    chat.send("Ramesh paid 200 cash")
     chat.cancel()
-    chat.send("Ramesh paid 100")
+    chat.send("Ramesh paid 100 cash")
     action = chat.action_id
     clock.set("2026-11-28T06:20:00")
     assert chat.confirm(action, expect=409)["error"]["code"] == "ACTION_EXPIRED"
@@ -174,7 +194,7 @@ def test_payment_cancel_and_expiry(client: TestClient, ramesh: dict, clock: Fake
 
 def test_repeated_payment_confirmation_saves_once(client: TestClient, ramesh: dict) -> None:
     chat = Chat(client)
-    chat.send("Ramesh paid 200")
+    chat.send("Ramesh paid 200 cash")
     action = chat.action_id
     first = chat.confirm(action)
     second = chat.confirm(action)
@@ -187,7 +207,7 @@ def test_concurrent_payment_confirmations_create_one_row(
     client: TestClient, ramesh: dict, app: FastAPI, clock: FakeClock
 ) -> None:
     chat = Chat(client)
-    chat.send("Ramesh paid 200")
+    chat.send("Ramesh paid 200 cash")
     action = chat.action_id
     barrier = threading.Barrier(10)
     ids: list[int] = []

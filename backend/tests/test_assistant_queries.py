@@ -212,7 +212,7 @@ def test_history_lines_show_the_backend_amounts(client: TestClient, ravi: dict) 
     chat = Chat(client)
     chat.send("Show Ravi's history")
     assert chat.reply.split("\n")[1:] == [
-        "28/11/2026: Payment ₹100 → balance ₹300",
+        "28/11/2026: Payment ₹100 (cash) → balance ₹300",  # the method is shown (2U)
         "28/11/2026: Sale ₹500 (cash ₹100, udhaar ₹400) → balance ₹400",
     ]
 
@@ -358,6 +358,7 @@ def test_summary_while_a_question_is_pending(client: TestClient, ravi: dict) -> 
     assert en.ASK_TOTAL in chat.reply  # the sale's question is asked again
     chat.send("500")
     chat.send("200")
+    chat.send("cash")
     assert chat.action["preview"]["credit_paise"] == 30_000
 
 

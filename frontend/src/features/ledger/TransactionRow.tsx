@@ -51,8 +51,21 @@ export function TransactionRow({ tx, balanceAfter, showCustomer = false, onChang
           )}
           <p className="text-sm text-stone-500">{formatDateTime(tx.occurred_at, locale)}</p>
           {tx.kind === 'sale' && (
-            <p className="text-sm text-stone-600 dark:text-stone-400">
-              {t.cash} <Money paise={tx.cash_paise} /> · {t.credit} <Money paise={tx.credit_paise} />
+            <p className="text-sm text-stone-600 dark:text-stone-400" data-testid={`tx-${tx.id}-split`}>
+              {t.cash} <Money paise={tx.cash_paise} />
+              {tx.upi_paise !== 0 && (
+                <>
+                  {' · '}
+                  {t.upi} <Money paise={tx.upi_paise} />
+                </>
+              )}
+              {' · '}
+              {t.credit} <Money paise={tx.credit_paise} />
+            </p>
+          )}
+          {tx.repayment_method && (
+            <p className="text-sm text-stone-600 dark:text-stone-400" data-testid={`tx-${tx.id}-method`}>
+              {tx.repayment_method === 'upi' ? t.methodUpi : t.methodCash}
             </p>
           )}
           {tx.kind === 'reversal' && tx.reverses_id !== null && (

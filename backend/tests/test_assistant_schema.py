@@ -166,7 +166,7 @@ def test_upgrade_to_0004_preserves_existing_rows(tmp_path: Path) -> None:
             for table in ("shops", "customers", "customer_aliases", "transactions")
         }
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0004_assistant_conversations")  # 0005 has its own test (test_migration_0005.py)
     with engine.connect() as conn:
         for table, rows in before.items():
             assert conn.execute(text(f"SELECT * FROM {table} ORDER BY id")).all() == rows

@@ -23,7 +23,10 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
 - `X-Shop-Id` is demo-level shop selection, not authentication. Never describe it as secure.
 - A repayment above the outstanding balance is never silently accepted. Advances need their
   own explicitly confirmed workflow.
-- The daily summary says "cash collected", never "cash in hand".
+- The daily summary says "cash collected", never "cash in hand". Cash and UPI are reported
+  separately; credit is never money collected.
+- UPI is a payment method the shopkeeper declares. Never claim or imply it was verified, and
+  never assume a payment's method: if cash or UPI wasn't said, ask.
 - Amount grounding compares normalized numeric values (200 = ₹200 = "do sau"), not literal strings.
 - The app must start with no API keys. Typed input must always work.
 - Build only the current phase. Round 3 features (expenses, inventory, suppliers, insights)
@@ -58,8 +61,14 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
   - `app/core/`: `errors.py` (`DomainError` → `{"error": {code, message, details}}`), `money.py`
     (`Paise` = StrictInt), `clock.py` (`app.state.clock`, replaced in tests).
   - `alembic/`: migrations. SQLite uses `render_as_batch=True`. `0002` adds the append-only
-    triggers, `0003` adds `customer_aliases`, and `0004` adds the assistant tables
-    (`conversations`, `conversation_turns`, `pending_actions`). Every transaction takes the SQLite write lock
+    triggers, `0003` adds `customer_aliases`, `0004` adds the assistant tables
+    (`conversations`, `conversation_turns`, `pending_actions`), and `0005` rebuilds
+    `transactions` for UPI (`upi_paise`, `repayment_method`). `env.py` turns SQLite foreign
+    keys off on the migration connection (a table rebuild needs it). On SQLite, Alembic
+    commits each migration in its own transaction, so a migration that rebuilds a table must
+    run `PRAGMA foreign_key_check` itself before it ends (as 0005 does); a violation then rolls
+    that migration back. `env.py`'s final check only reports. Back up the database before any
+    rebuild, and never re-run a migration on a database that already has it. Every transaction takes the SQLite write lock
     (`BEGIN IMMEDIATE`), so tests that read through the `db` fixture must `db.rollback()`
     before making more API calls.
 - `frontend/`: Vite + React 19 + TypeScript 7 + Tailwind 4. The browser calls `/api/*`,
@@ -67,7 +76,11 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
   - Hash routes live in `src/router.ts`. Screens are in `src/features/*`. API calls go
     through `src/api/client.ts`, which throws `ApiError` with the backend's error `code`.
   - Money: `src/lib/money.ts` parses rupee strings into integer paise without float math.
-    The UI never calculates balances or credit; it shows the server's preview and response.
+    The UI never decides balances or credit; it shows the server's preview and response.
+    A form may compute an integer-paise display hint (the sale form's "₹X will be udhaar"
+    line, `src/lib/breakdown.ts`) and use it to keep Review disabled, but the hint is not
+    authoritative: the backend validates the full breakdown on its own, and only the
+    backend's preview is what the shopkeeper confirms.
 
 ## Commands (PowerShell, from the repo root)
 

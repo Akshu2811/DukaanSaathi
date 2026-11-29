@@ -15,8 +15,10 @@ function saleTx(overrides: Partial<Transaction> = {}): Transaction {
     customer: brief,
     total_paise: 50_000,
     cash_paise: 20_000,
+    upi_paise: 0,
     credit_paise: 30_000,
     repayment_paise: 0,
+    repayment_method: null,
     balance_delta_paise: 30_000,
     note: null,
     reason: null,
@@ -32,6 +34,7 @@ const preview = {
   customer: brief,
   total_paise: 50_000,
   cash_paise: 20_000,
+  upi_paise: 0,
   credit_paise: 30_000,
   note: null,
   balance_before_paise: 10_000,
@@ -65,6 +68,7 @@ describe('RecordSaleScreen', () => {
       customer_id: 1,
       total_paise: 50_000,
       cash_paise: 20_000,
+      upi_paise: 0, // the UPI box was left empty (2U)
       note: null,
       identity_confirmed: false,
     })
@@ -90,17 +94,27 @@ describe('RecordSaleScreen', () => {
     expect(screen.getByText(en.newBalance)).toBeTruthy()
   })
 
-  it('shows the server error for a walk-in sale on credit and saves nothing', async () => {
-    const api = mockApi({
-      'POST /ledger/sales/preview': apiError(422, 'CREDIT_REQUIRES_CUSTOMER', { credit_paise: 10_000 }),
-    })
+  it('blocks a walk-in sale that is not paid in full, before calling the API', async () => {
+    const api = mockApi({})
     renderWithI18n(<RecordSaleScreen />)
     await userEvent.click(screen.getByLabelText(en.walkIn))
     await userEvent.type(screen.getByLabelText(en.totalAmount), '150')
     await userEvent.type(screen.getByLabelText(en.cashReceived), '50')
+    expect(screen.getByTestId('sale-breakdown').textContent).toBe(en.breakdownWalkIn)
+    expect(screen.getByRole('button', { name: en.review }).hasAttribute('disabled')).toBe(true)
+    expect(api.calls).toHaveLength(0)
+  })
+
+  it('shows the server error and saves nothing', async () => {
+    const api = mockApi({
+      'POST /ledger/sales/preview': apiError(422, 'SALE_TOTAL_NOT_POSITIVE'),
+    })
+    renderWithI18n(<RecordSaleScreen />)
+    await userEvent.click(screen.getByLabelText(en.walkIn))
+    await userEvent.type(screen.getByLabelText(en.totalAmount), '0')
     await userEvent.click(screen.getByRole('button', { name: en.review }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain(en.errors.CREDIT_REQUIRES_CUSTOMER)
+    expect((await screen.findByRole('alert')).textContent).toContain(en.errors.SALE_TOTAL_NOT_POSITIVE)
     expect(api.to('POST /ledger/sales/preview')[0].body).toMatchObject({ customer_id: null })
     expect(api.to('POST /ledger/sales')).toHaveLength(0)
   })

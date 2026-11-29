@@ -12,22 +12,15 @@ HELP = (
     'I can record sales and customer payments. For example: "Ramesh bought goods for 500, paid '
     '200 cash", "Ramesh took goods worth 500 on credit", "cash sale of 120" or "Ramesh paid 300". '
     'You can also ask "How much does Ramesh owe me?", "Show Ramesh\'s history", "How much did I sell '
-    'today?", or say "Add a new customer named Suresh Reddy".'
-)
-UPI_NOT_SUPPORTED = (
-    "UPI payments are not supported yet, so I won't record any UPI amount. "
-    "I'll only record cash and udhaar (credit)."
-)
-UPI_NOT_SUPPORTED_PAYMENT = (
-    "UPI payments are not supported yet, so I won't record a UPI payment. "
-    "If the customer paid in cash, tell me the cash amount."
+    'today?", or say "Add a new customer named Suresh Reddy". UPI works too: "Ravi bought goods '
+    'worth 1000, paid 400 by UPI and 300 cash".'
 )
 ASK_CUSTOMER = 'Who is the customer? Tell me their name, or say "walk-in" for a cash sale without a customer.'
 ASK_PAYER = "Which customer paid? Tell me their name."
 PAYMENT_NEEDS_CUSTOMER = "A payment needs a customer, so it can't be a walk-in. Which customer paid?"
 ASK_TOTAL = "How much was the total sale?"
 ASK_TOTAL_UNCLEAR = "I'm not sure which amount is which. How much was the total sale?"
-ASK_CASH = "How much was paid now in cash? Say 0 if it is all on credit (udhaar)."
+ASK_PAID = "How much was paid now, and was it cash or UPI? Say 0 if it is all on credit (udhaar)."
 ASK_REPAYMENT = "How much did the customer pay in cash?"
 ASK_REPAYMENT_UNCLEAR = "I'm not sure which amount was paid. How much did the customer pay in cash?"
 CONFIRM_REASK = 'Say "yes" to save this sale or "no" to cancel it. Nothing is saved until you confirm.'
@@ -47,7 +40,14 @@ CHECK_PAYMENT = "Please check this payment:"
 CUSTOMER = "Customer"
 WALK_IN = "walk-in"
 BALANCE = "Balance"
-FIELD = {"total": "Total", "cash": "Cash paid", "credit": "Udhaar (credit)", "repayment": "Received in cash"}
+FIELD = {
+    "total": "Total",
+    "cash": "Cash paid",
+    "upi": "UPI paid",
+    "credit": "Udhaar (credit)",
+    "repayment": "Received in cash",
+    "repayment_upi": "Received by UPI",
+}
 FORMULAS: dict[str, str] = {}  # English formulas are shown as written
 
 
@@ -106,8 +106,9 @@ def saved(rupees: Rupees, full: str | None, balance: int | None) -> str:
     return f"Saved. {full}'s balance is now {rupees(balance or 0)}."
 
 
-def saved_payment(rupees: Rupees, full: str, balance: int | None) -> str:
-    return f"Saved the payment. {full}'s balance is now {rupees(balance or 0)}."
+def saved_payment(rupees: Rupees, full: str, balance: int | None, method: str | None = None) -> str:
+    how = " by UPI" if method == "upi" else " in cash" if method == "cash" else ""
+    return f"Saved the payment{how}. {full}'s balance is now {rupees(balance or 0)}."
 
 
 ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
@@ -120,8 +121,8 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
         "Please tell me the sale again."
     ),
     "AMOUNTS_DONT_ADD_UP": lambda r, d: (
-        f"Cash {r(d.get('cash', 0))} plus udhaar {r(d.get('credit', 0))} doesn't equal the total "
-        f"{r(d.get('total', 0))}. Please tell me the sale again."
+        f"Cash {r(d.get('cash', 0))} plus UPI {r(d.get('upi', 0))} plus udhaar {r(d.get('credit', 0))} "
+        f"doesn't equal the total {r(d.get('total', 0))}. Please tell me the sale again."
     ),
     "UNEXPLAINED_AMOUNT": lambda r, d: (
         f"I'm not sure what {r(d.get('amount_paise', 0))} was for. "
@@ -139,6 +140,15 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
     "CUSTOMER_NOT_FOUND": lambda r, d: "I couldn't find that customer.",
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "More than one customer has this name. Please verify the customer first.",
     "CREDIT_MISMATCH": lambda r, d: "The udhaar must equal the total minus the cash paid.",
+    "UPI_EXCEEDS_TOTAL": lambda r, d: (
+        f"UPI ({r(d.get('upi_paise', 0))}) can't be more than the total ({r(d.get('total_paise', 0))}). "
+        "Please tell me the sale again."
+    ),
+    "PAID_EXCEEDS_TOTAL": lambda r, d: (
+        f"The amount paid ({r(d.get('paid_paise', 0))}) can't be more than the total "
+        f"({r(d.get('total_paise', 0))}). Please tell me the sale again."
+    ),
+    "INVALID_PAYMENT_METHOD": lambda r, d: "A payment is either cash or UPI.",
     "INVALID_MOBILE": lambda r, d: "That doesn't look like a 10-digit mobile number. Please say it again.",
     "MOBILE_ALREADY_REGISTERED": lambda r, d: "That mobile number is already registered to another customer.",
     "MOBILE_REQUIRED_FOR_DUPLICATE_NAME": lambda r, d: (
@@ -165,7 +175,7 @@ QUERY_BUSY = "I can answer that once this one is finished. Say cancel to stop it
 STILL_WAITING = "The earlier entry is still waiting for you."
 NO_HISTORY_SUFFIX = "No transactions yet."
 KIND = {"sale": "Sale", "repayment": "Payment", "reversal": "Reversal"}
-LABEL = {"cash": "cash", "credit": "udhaar", "balance": "balance"}
+LABEL = {"cash": "cash", "upi": "UPI", "credit": "udhaar", "balance": "balance"}
 
 
 def mobile_not_found(mobile: str) -> str:
@@ -189,9 +199,11 @@ def summary_reply(rupees: Rupees, day: str, s: dict) -> str:
     lines = [
         f"Today ({day}):",
         f"Sales {rupees(s['sales_paise'])} ({s['sale_count']} sales): cash {rupees(s['cash_sales_paise'])}, "
-        f"udhaar {rupees(s['credit_given_paise'])}",
-        f"Payments received {rupees(s['repayments_paise'])} ({s['repayment_count']})",
-        f"Cash collected {rupees(s['cash_collected_paise'])}",
+        f"UPI {rupees(s['upi_sales_paise'])}, udhaar {rupees(s['credit_given_paise'])}",
+        f"Payments received {rupees(s['repayments_paise'])} ({s['repayment_count']}): "
+        f"cash {rupees(s['cash_repayments_paise'])}, UPI {rupees(s['upi_repayments_paise'])}",
+        f"Cash collected {rupees(s['cash_collected_paise'])}, UPI collected {rupees(s['upi_collected_paise'])}, "
+        f"total collected {rupees(s['total_collected_paise'])}",
         f"Total outstanding {rupees(s['current_outstanding_paise'])} ({s['customers_with_outstanding']} customers)",
     ]
     if s["reversal_count"]:
@@ -270,3 +282,16 @@ def reg_saved(full: str, code: str) -> str:
 
 def using_new_customer(full: str) -> str:
     return f"Continuing with {full}."
+
+
+# --- Milestone 2U: UPI (declared by the shopkeeper, never verified) -----------------------
+
+UPI_NOTE = "UPI is recorded as you told me. It is not checked with any bank or UPI app."
+CORRECTED = "Updated. The earlier preview was not saved."
+CORRECTION_HINT = (
+    'Tell me the amount with the method, for example "UPI 400" or "cash 300", or say "no" to cancel.'
+)
+
+
+def ask_method(rupees: Rupees, amount: int) -> str:
+    return f'Was {rupees(amount)} paid in cash or by UPI? Say "cash" or "UPI".'

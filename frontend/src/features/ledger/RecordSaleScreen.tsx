@@ -5,7 +5,8 @@ import { Button, Card, ErrorBanner, Field, Money, Row, ScreenTitle } from '../..
 import { usePreselectedCustomer } from '../../hooks/usePreselectedCustomer.ts'
 import { useI18n } from '../../i18n/useI18n.ts'
 import { newIdempotencyKey } from '../../lib/format.ts'
-import { parseRupeesToPaise } from '../../lib/money.ts'
+import { breakdown, type Breakdown } from '../../lib/breakdown.ts'
+import { formatPaise, parseRupeesToPaise } from '../../lib/money.ts'
 import { href } from '../../router.ts'
 import { CustomerFinder } from '../customers/CustomerFinder.tsx'
 import { VerifyCustomerCard } from '../customers/VerifyCustomerCard.tsx'
@@ -22,6 +23,7 @@ interface Pending {
 
 /**
  * Record a sale in three steps: fill the form, review the server's preview, then confirm.
+ * Cash + UPI + udhaar (credit) = total. UPI is what the shopkeeper declares; it is not verified.
  * The credit amount and the new balance always come from the backend.
  */
 export function RecordSaleScreen({ initialCustomerId = null }: Props) {
@@ -30,8 +32,16 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
   const [customer, setCustomer] = usePreselectedCustomer(initialCustomerId)
   const [total, setTotal] = useState('')
   const [cash, setCash] = useState('')
+  const [upi, setUpi] = useState('')
+  const [credit, setCredit] = useState('')
   const [note, setNote] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<{ total?: string; cash?: string; customer?: string }>({})
+  const [fieldErrors, setFieldErrors] = useState<{
+    total?: string
+    cash?: string
+    upi?: string
+    credit?: string
+    customer?: string
+  }>({})
   const [pending, setPending] = useState<Pending | null>(null)
   const [result, setResult] = useState<RecordResult | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -57,12 +67,27 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
     setWalkIn(false)
     setTotal('')
     setCash('')
+    setUpi('')
+    setCredit('')
     setNote('')
     setFieldErrors({})
     setPending(null)
     setResult(null)
     setError(null)
   }
+
+  /** Quick buttons: fully cash, fully UPI, or all on udhaar. */
+  function fill(cashValue: string, upiValue: string, creditValue: string) {
+    edit(setCash)(cashValue)
+    setUpi(upiValue)
+    setCredit(creditValue)
+  }
+
+  // The udhaar box is hidden for a walk-in sale, so a value typed before ticking Walk-in is
+  // ignored, not cleared: it applies again if Walk-in is unticked. The hidden customer is
+  // handled the same way (customer_id is null while Walk-in is ticked).
+  const creditInput = walkIn ? '' : credit
+  const check = breakdown(total, cash, upi, creditInput, walkIn)
 
   function review(event: FormEvent) {
     event.preventDefault()
@@ -71,19 +96,28 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
 
   async function runReview(identityConfirmed: boolean) {
     const totalPaise = parseRupeesToPaise(total)
-    const cashPaise = parseRupeesToPaise(cash)
+    // An empty cash or UPI box means nothing was paid that way.
+    const cashPaise = cash.trim() === '' ? 0 : parseRupeesToPaise(cash)
+    const upiPaise = upi.trim() === '' ? 0 : parseRupeesToPaise(upi)
+    const creditPaise = creditInput.trim() === '' ? undefined : parseRupeesToPaise(creditInput)
     const errors = {
       total: totalPaise === null ? t.invalidAmount : undefined,
       cash: cashPaise === null ? t.invalidAmount : undefined,
+      upi: upiPaise === null ? t.invalidAmount : undefined,
+      credit: creditPaise === null ? t.invalidAmount : undefined,
       customer: !walkIn && !customer ? t.selectCustomerFirst : undefined,
     }
     setFieldErrors(errors)
-    if (totalPaise === null || cashPaise === null || errors.customer) return
+    if (totalPaise === null || cashPaise === null || upiPaise === null || creditPaise === null || errors.customer) return
+    if (check?.problem) return // shown under the amounts
 
     const request: SaleRequest = {
       customer_id: walkIn ? null : (customer?.id ?? null),
       total_paise: totalPaise,
       cash_paise: cashPaise,
+      upi_paise: upiPaise,
+      // Sent only when typed: the server then checks cash + UPI + udhaar = total.
+      ...(creditPaise !== undefined ? { credit_paise: creditPaise } : {}),
       note: note.trim() || null,
       identity_confirmed: !walkIn && identityConfirmed,
     }
@@ -127,6 +161,9 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
             </Row>
             <Row label={t.cash}>
               <Money paise={tx.cash_paise} />
+            </Row>
+            <Row label={t.upi}>
+              <Money paise={tx.upi_paise} />
             </Row>
             <Row label={t.credit}>
               <Money paise={tx.credit_paise} />
@@ -183,23 +220,46 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
             onChange={(e) => edit(setTotal)(e.target.value)}
             error={fieldErrors.total}
           />
-          <Field
-            label={t.cashReceived}
-            inputMode="decimal"
-            value={cash}
-            onChange={(e) => edit(setCash)(e.target.value)}
-            error={fieldErrors.cash}
-          />
-          <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" onClick={() => edit(setCash)(total)}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field
+              label={t.cashReceived}
+              inputMode="decimal"
+              value={cash}
+              onChange={(e) => edit(setCash)(e.target.value)}
+              error={fieldErrors.cash}
+            />
+            <Field
+              label={t.upiReceived}
+              inputMode="decimal"
+              value={upi}
+              onChange={(e) => edit(setUpi)(e.target.value)}
+              error={fieldErrors.upi}
+            />
+          </div>
+          {!walkIn && (
+            <Field
+              label={`${t.creditAmount} (${t.optional})`}
+              hint={t.creditAmountHint}
+              inputMode="decimal"
+              value={credit}
+              onChange={(e) => edit(setCredit)(e.target.value)}
+              error={fieldErrors.credit}
+            />
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Button variant="secondary" onClick={() => fill(total, '', '')}>
               {t.fullyPaid}
             </Button>
+            <Button variant="secondary" onClick={() => fill('', total, '')}>
+              {t.fullyUpi}
+            </Button>
             {!walkIn && (
-              <Button variant="secondary" className="flex-1" onClick={() => edit(setCash)('0')}>
+              <Button variant="secondary" onClick={() => fill('0', '0', '')}>
                 {t.fullCredit}
               </Button>
             )}
           </div>
+          {check && <BreakdownStatus check={check} />}
           <Field
             label={`${t.note} (${t.optional})`}
             value={note}
@@ -207,7 +267,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
             onChange={(e) => edit(setNote)(e.target.value)}
           />
           {!pending && (
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || Boolean(check?.problem)}>
               {t.review}
             </Button>
           )}
@@ -243,6 +303,9 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
             <Row label={t.cash}>
               <Money paise={pending.preview.cash_paise} />
             </Row>
+            <Row label={t.upi}>
+              <Money paise={pending.preview.upi_paise} />
+            </Row>
             <Row label={t.credit} strong>
               <Money paise={pending.preview.credit_paise} />
             </Row>
@@ -257,6 +320,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
               </>
             )}
           </dl>
+          {pending.preview.upi_paise > 0 && <p className="mt-2 text-sm text-stone-500">{t.upiNotVerified}</p>}
           <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
           <div className="mt-3 flex gap-3">
             <Button variant="secondary" className="flex-1" onClick={() => setPending(null)} disabled={busy}>
@@ -269,5 +333,34 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
         </Card>
       )}
     </div>
+  )
+}
+
+/** Shows what is left of the total as the shopkeeper types, or why the amounts don't fit. */
+function BreakdownStatus({ check }: { check: Breakdown }) {
+  const { t } = useI18n()
+  const amount = formatPaise(Math.abs(check.remaining))
+  const text =
+    check.problem === 'over'
+      ? t.breakdownOver(amount)
+      : check.problem === 'short'
+        ? t.breakdownShort(amount)
+        : check.problem === 'walkInCredit'
+          ? t.breakdownWalkIn
+          : check.remaining > 0
+            ? t.breakdownToCredit(amount)
+            : t.breakdownBalanced
+  return (
+    <p
+      role="status"
+      data-testid="sale-breakdown"
+      className={`rounded-lg p-2 text-sm ${
+        check.problem
+          ? 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'
+          : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200'
+      }`}
+    >
+      {text}
+    </p>
   )
 }

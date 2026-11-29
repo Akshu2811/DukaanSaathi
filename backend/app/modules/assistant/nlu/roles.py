@@ -20,9 +20,10 @@ WINDOW = 3
 @dataclass(frozen=True)
 class RoleResult:
     mention: Mention
-    role: str | None  # total | cash | credit | upi | None
+    role: str | None  # total | cash | upi | credit | paid | None
     conflict: bool
     evidence: str  # the words that justify the role, e.g. "for 500"
+    with_total: bool = False  # a UPI amount that is also described as the total
 
 
 def _clauses(parsed: Parsed) -> list[int]:
@@ -81,8 +82,11 @@ def assign_roles(parsed: Parsed) -> list[RoleResult]:
     results = []
     for idx, m in enumerate(amounts):
         found = roles[idx]
+        with_total = "total" in found
         if "upi" in found:
             found = {"upi"}  # "paid 200 by upi" is a UPI amount, never cash
+        elif "cash" in found and "paid" in found:
+            found = found - {"paid"}  # "paid 200 cash": the method word says how
         span_start = min([m.start] + [c.start for c in cue_of[idx]])
         span_end = max([m.end] + [c.end for c in cue_of[idx]])
         evidence = parsed.raw[parsed.tokens[span_start].start : parsed.tokens[span_end - 1].end]
@@ -92,6 +96,8 @@ def assign_roles(parsed: Parsed) -> list[RoleResult]:
                 role=next(iter(found)) if len(found) == 1 else None,
                 conflict=len(found) > 1,
                 evidence=evidence,
+                # "goods worth 500, paid by UPI": one amount that is both the total and UPI.
+                with_total=with_total and found == {"upi"},
             )
         )
     return results

@@ -30,18 +30,25 @@ def preview(chat: Chat) -> tuple[int, int, int]:
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("text", "method_reply", "expected"),
     [
-        ("రమేష్ 500 రూపాయల సరుకులు తీసుకున్నాడు, 200 నగదు ఇచ్చాడు", (500, 200, 300)),  # partial
-        ("రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", (500, 0, 500)),  # full credit
-        ("రమేష్ ఐదొందలు సరుకులు తీసుకున్నాడు, పూర్తిగా ఇచ్చాడు", (500, 500, 0)),  # full cash
-        ("Ramesh ki 500 sarukulu ichanu, motham appu", (500, 0, 500)),  # romanized Telugu
+        ("రమేష్ 500 రూపాయల సరుకులు తీసుకున్నాడు, 200 నగదు ఇచ్చాడు", None, (500, 200, 300)),  # partial
+        ("రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", None, (500, 0, 500)),  # full credit
+        # "paid in full" without cash or UPI: asked (2U)
+        ("రమేష్ ఐదొందలు సరుకులు తీసుకున్నాడు, పూర్తిగా ఇచ్చాడు", "నగదు", (500, 500, 0)),
+        ("Ramesh ki 500 sarukulu ichanu, motham appu", None, (500, 0, 500)),  # romanized Telugu
     ],
 )
-def test_telugu_sales(client: TestClient, ramesh: dict, text: str, expected: tuple[int, int, int]) -> None:
+def test_telugu_sales(
+    client: TestClient, ramesh: dict, text: str, method_reply: str | None, expected: tuple[int, int, int]
+) -> None:
     chat = Chat(client)
     chat.send(text)
     assert chat.last["language"] == "te"
+    if method_reply is not None:
+        assert chat.reply == te.ask_method(lambda p: f"₹{p // 100}", expected[1] * 100)
+        chat.send(method_reply)
+        assert chat.last["language"] == "te"
     assert preview(chat) == expected
     assert chat.action["preview"]["customer"]["id"] == ramesh["id"]
     assert te.CHECK_SALE in chat.reply
@@ -77,8 +84,10 @@ def test_telugu_ambiguous_amounts_are_asked_in_telugu(client: TestClient, ramesh
     chat.send("రమేష్ 500 200")
     assert chat.reply == te.ASK_TOTAL_UNCLEAR
     chat.send("500")
-    assert chat.reply == te.ASK_CASH  # the short answer keeps the conversation in Telugu
+    assert chat.reply == te.ASK_PAID  # the short answer keeps the conversation in Telugu
     chat.send("200")
+    assert chat.reply == te.ask_method(lambda p: f"₹{p // 100}", 20_000)
+    chat.send("నగదు")
     assert preview(chat) == (500, 200, 300)
     assert chat.action["evidence"]["total"]["source"] == "answer"
 
@@ -91,14 +100,14 @@ def test_telugu_cancel(client: TestClient, ramesh: dict) -> None:
     assert ledger_count(client) == 0
 
 
-def test_telugu_upi_is_refused_and_cash_is_asked(client: TestClient, ramesh: dict) -> None:
+def test_telugu_upi_is_recorded_as_upi(client: TestClient, ramesh: dict) -> None:
     chat = Chat(client)
     chat.send("రమేష్ 500 సరుకులు తీసుకున్నాడు, 200 ఫోన్ పే లో ఇచ్చాడు")
-    assert te.UPI_NOT_SUPPORTED in chat.reply
-    assert te.ASK_CASH in chat.reply
-    assert chat.action is None
-    chat.send("0")
-    assert preview(chat) == (500, 0, 500)
+    assert preview(chat) == (500, 0, 300)  # (total, cash, credit): the 200 is UPI, never cash
+    assert chat.action["preview"]["upi_paise"] == 20_000
+    assert te.UPI_NOTE in chat.reply
+    chat.send("అవును")
+    assert ledger_count(client) == 1
 
 
 def test_telugu_name_without_alias_offers_a_suggestion_only(client: TestClient) -> None:
@@ -137,20 +146,27 @@ def test_telugu_namesake_needs_verification(client: TestClient, ramesh: dict) ->
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("text", "method_reply", "expected"),
     [
-        ("रमेश ने 500 का सामान लिया, 200 नकद दिए", (500, 200, 300)),  # partial
-        ("रमेश को 500 का सामान दिया, पूरा उधार", (500, 0, 500)),  # full credit
-        ("रमेश ने डेढ़ सौ का सामान लिया, पूरे पैसे दिए", (150, 150, 0)),  # full cash, number words
-        ("रमेश ने साढ़े तीन सौ का सामान लिया, सवा सौ नकद दिए", (350, 125, 225)),
-        ("Ramesh ko 500 ka saman diya, 200 nakad diye", (500, 200, 300)),  # romanized Hindi
-        ("Ramesh ne paanch sau ka saman liya, poore paise diye", (500, 500, 0)),
+        ("रमेश ने 500 का सामान लिया, 200 नकद दिए", None, (500, 200, 300)),  # partial
+        ("रमेश को 500 का सामान दिया, पूरा उधार", None, (500, 0, 500)),  # full credit
+        # "paid in full" without cash or UPI: asked (2U)
+        ("रमेश ने डेढ़ सौ का सामान लिया, पूरे पैसे दिए", "नकद", (150, 150, 0)),
+        ("रमेश ने साढ़े तीन सौ का सामान लिया, सवा सौ नकद दिए", None, (350, 125, 225)),
+        ("Ramesh ko 500 ka saman diya, 200 nakad diye", None, (500, 200, 300)),  # romanized Hindi
+        ("Ramesh ne paanch sau ka saman liya, poore paise diye", "nakad", (500, 500, 0)),
     ],
 )
-def test_hindi_sales(client: TestClient, ramesh: dict, text: str, expected: tuple[int, int, int]) -> None:
+def test_hindi_sales(
+    client: TestClient, ramesh: dict, text: str, method_reply: str | None, expected: tuple[int, int, int]
+) -> None:
     chat = Chat(client)
     chat.send(text)
     assert chat.last["language"] == "hi"
+    if method_reply is not None:
+        assert chat.reply == hi.ask_method(lambda p: f"₹{p // 100}", expected[1] * 100)
+        chat.send(method_reply)
+        assert chat.last["language"] == "hi"
     assert preview(chat) == expected
     assert hi.CHECK_SALE in chat.reply
     assert ledger_count(client) == 0
@@ -173,9 +189,12 @@ def test_hindi_ambiguous_amounts_are_asked_in_hindi(client: TestClient, ramesh: 
     chat.send("रमेश 500 200")
     assert chat.reply == hi.ASK_TOTAL_UNCLEAR
     chat.send("500")
-    assert chat.reply == hi.ASK_CASH
+    assert chat.reply == hi.ASK_PAID
     chat.send("200")
-    assert preview(chat) == (500, 200, 300)
+    assert chat.reply == hi.ask_method(lambda p: f"₹{p // 100}", 20_000)
+    chat.send("UPI")
+    assert preview(chat) == (500, 0, 300)
+    assert chat.action["preview"]["upi_paise"] == 20_000
 
 
 def test_hindi_answer_that_leaves_an_amount_unexplained_is_refused(client: TestClient, ramesh: dict) -> None:
@@ -187,11 +206,12 @@ def test_hindi_answer_that_leaves_an_amount_unexplained_is_refused(client: TestC
     assert "₹200" in chat.reply and "किसलिए" in chat.reply
 
 
-def test_hindi_upi_is_refused(client: TestClient, ramesh: dict) -> None:
+def test_hindi_upi_is_recorded_as_upi_and_no_cancels(client: TestClient, ramesh: dict) -> None:
     chat = Chat(client)
     chat.send("रमेश ने 500 का सामान लिया, 200 फोनपे से दिए")
-    assert hi.UPI_NOT_SUPPORTED in chat.reply
-    assert chat.action is None
+    assert chat.action["preview"]["upi_paise"] == 20_000
+    assert chat.action["preview"]["cash_paise"] == 0
+    assert hi.UPI_NOTE in chat.reply
     chat.send("नहीं")
     assert chat.reply == hi.CANCELLED
     assert ledger_count(client) == 0

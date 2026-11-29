@@ -10,6 +10,11 @@ from app.core.db import create_db_engine
 from app.main import create_app
 from tests.conftest import alembic_config, make_settings
 
+PHASE1_COLUMNS = (
+    "id, shop_id, customer_id, kind, total_paise, cash_paise, credit_paise, repayment_paise, "
+    "balance_delta_paise, note, reverses_id, reason, idempotency_key, occurred_at, created_at"
+)
+
 
 def test_upgrade_from_phase_one_preserves_customers_and_ledger(tmp_path: Path) -> None:
     settings = make_settings(tmp_path)
@@ -38,13 +43,21 @@ def test_upgrade_from_phase_one_preserves_customers_and_ledger(tmp_path: Path) -
             )
         )
         before_customers = conn.execute(text("SELECT * FROM customers ORDER BY id")).all()
-        before_tx = conn.execute(text("SELECT * FROM transactions ORDER BY id")).all()
+        # Every Phase 1 column, by name: 0005 adds columns, so SELECT * would differ.
+        before_tx = conn.execute(text(f"SELECT {PHASE1_COLUMNS} FROM transactions ORDER BY id")).all()
 
     command.upgrade(config, "head")
 
     with engine.connect() as conn:
         assert conn.execute(text("SELECT * FROM customers ORDER BY id")).all() == before_customers
-        assert conn.execute(text("SELECT * FROM transactions ORDER BY id")).all() == before_tx
+        assert conn.execute(text(f"SELECT {PHASE1_COLUMNS} FROM transactions ORDER BY id")).all() == before_tx
+        # 0005: nothing was UPI; repayments (and their reversals) were cash.
+        assert conn.execute(text("SELECT id, upi_paise, repayment_method FROM transactions ORDER BY id")).all() == [
+            (1, 0, None),
+            (2, 0, "cash"),
+            (3, 0, "cash"),
+            (4, 0, None),
+        ]
     assert "customer_aliases" in inspect(engine).get_table_names()
     engine.dispose()
 

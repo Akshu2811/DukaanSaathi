@@ -116,6 +116,7 @@ def test_preview_saves_nothing_and_shows_balance_change(
         },
         "total_paise": 7_500,
         "cash_paise": 2_500,
+        "upi_paise": 0,  # an older client that sends no UPI amount (2U)
         "credit_paise": 5_000,
         "note": None,
         "balance_before_paise": 10_000,

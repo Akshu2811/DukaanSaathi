@@ -4,7 +4,8 @@ import pytest
 
 from app.modules.assistant.nlu.confirm import classify
 from app.modules.assistant.nlu.grounding import (
-    answer_for,
+    answer_paid,
+    apply_method,
     ground_repayment,
     ground_sale,
     resolve,
@@ -108,23 +109,43 @@ def fields(text: str) -> dict[str, tuple[int, str]]:
     [
         ("రమేష్ 500 రూపాయల సరుకులు తీసుకున్నాడు, 200 నగదు ఇచ్చాడు", 500, 200, 300),
         ("రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", 500, 0, 500),
-        ("రమేష్ ఐదొందలు సరుకులు తీసుకున్నాడు, పూర్తిగా ఇచ్చాడు", 500, 500, 0),
-        ("రమేష్ 500 సరుకులు తీసుకున్నాడు, 300 అప్పు", 500, 200, 300),
         ("నగదు అమ్మకం 120", 120, 120, 0),
         ("Suresh ki 500 sarukulu ichanu, motham appu", 500, 0, 500),
         ("रमेश ने 500 का सामान लिया, 200 नकद दिए", 500, 200, 300),
         ("रमेश को 500 का सामान दिया, पूरा उधार", 500, 0, 500),
-        ("सुरेश ने डेढ़ सौ का सामान लिया, पूरे पैसे दिए", 150, 150, 0),
         ("रमेश ने साढ़े तीन सौ का सामान लिया, सवा सौ नकद दिए", 350, 125, 225),
-        ("रमेश ने 500 का सामान लिया, 300 उधार", 500, 200, 300),
         ("नकद बिक्री 120", 120, 120, 0),
         ("Ramesh ko 500 ka saman diya, 200 nakad diye", 500, 200, 300),
-        ("Ramesh ne paanch sau ka saman liya, poore paise diye", 500, 500, 0),
     ],
 )
 def test_sales(text: str, total: int, cash: int, credit: int) -> None:
     f = fields(text)
-    assert (f["total"][0], f["cash"][0], f["credit"][0]) == (total, cash, credit)
+    assert (f["total"][0], f["cash"][0], f["upi"][0], f["credit"][0]) == (total, cash, 0, credit)
+
+
+@pytest.mark.parametrize(
+    ("text", "total", "paid", "credit"),
+    [
+        # "paid" words that do not say cash or UPI (2U): the method is asked, never assumed.
+        ("రమేష్ ఐదొందలు సరుకులు తీసుకున్నాడు, పూర్తిగా ఇచ్చాడు", 500, 500, 0),
+        ("రమేష్ 500 సరుకులు తీసుకున్నాడు, 300 అప్పు", 500, 200, 300),
+        ("सुरेश ने डेढ़ सौ का सामान लिया, पूरे पैसे दिए", 150, 150, 0),
+        ("रमेश ने 500 का सामान लिया, 300 उधार", 500, 200, 300),
+        ("Ramesh ne paanch sau ka saman liya, poore paise diye", 500, 500, 0),
+    ],
+)
+def test_sales_where_the_method_is_asked(text: str, total: int, paid: int, credit: int) -> None:
+    p = parse(text)
+    grounded = ground_sale(p, walk_in=p.walk_in)
+    res = resolve(grounded)
+    assert res.ask == "method" and res.detail["amount_paise"] == paid * 100
+    for method, other in (("cash", "upi"), ("upi", "cash")):
+        answered = ground_sale(p, walk_in=p.walk_in)
+        apply_method(answered, method, res.detail, method)  # type: ignore[arg-type]
+        done = resolve(answered)
+        assert done.complete
+        got = {k: v.paise // 100 for k, v in done.fields.items()}
+        assert (got["total"], got[method], got[other], got["credit"]) == (total, paid, 0, credit)
 
 
 def test_hindi_sale_phrase_is_not_a_payment() -> None:
@@ -140,7 +161,7 @@ def test_hindi_sale_phrase_is_not_a_payment() -> None:
 def test_unlabelled_amounts_are_asked(text: str) -> None:
     p = parse(text)
     res = resolve(ground_sale(p, walk_in=False))
-    assert res.ask in ("total", "cash")
+    assert res.ask in ("total", "paid")
     assert not res.complete
 
 
@@ -161,9 +182,32 @@ def test_unlabelled_amounts_are_asked(text: str) -> None:
 def test_repayments(text: str, rupees: int) -> None:
     p = parse(text)
     assert p.intent == "repayment"
-    res = resolve_repayment(ground_repayment(p))
+    grounded = ground_repayment(p)
+    res = resolve_repayment(grounded)
+    assert res.fields["repayment"].paise == rupees * 100
+    # None of these say cash or UPI, so the method is asked (2U), never assumed.
+    assert res.ask == "method" and grounded.method is None
+
+
+@pytest.mark.parametrize(
+    ("text", "rupees", "method"),
+    [
+        ("Ramesh paid 200 cash", 200, "cash"),
+        ("Ramesh paid 500 through UPI towards his pending balance", 500, "upi"),
+        ("रमेश ने 300 रुपये नकद चुकाए", 300, "cash"),
+        ("रवि ने अपने पुराने उधार में से 500 UPI से दिए", 500, "upi"),
+        ("రమేష్ 300 నగదు కట్టాడు", 300, "cash"),
+        ("రవి పాత బాకీలో 500 UPI ద్వారా చెల్లించాడు", 500, "upi"),
+    ],
+)
+def test_repayments_with_a_method(text: str, rupees: int, method: str) -> None:
+    p = parse(text)
+    assert p.intent == "repayment"
+    grounded = ground_repayment(p)
+    res = resolve_repayment(grounded)
     assert res.complete
     assert res.fields["repayment"].paise == rupees * 100
+    assert grounded.method == method
 
 
 def test_repayment_with_two_amounts_is_asked() -> None:
@@ -178,27 +222,47 @@ def test_repayment_with_two_amounts_is_asked() -> None:
         "रमेश ने 300 गूगल पे से दिए",
         "Ramesh ne 300 paytm se diye",
         "రమేష్ 200 ఫోన్ పే లో కట్టాడు",
-        "రమేష్‌కి 500 సరుకులు ఇచ్చాను, 200 ఫోన్‌పే లో ఇచ్చాడు",
         "Ramesh paid 200 by gpay",
     ],
 )
-def test_upi_is_detected_and_never_cash(text: str) -> None:
+def test_upi_repayments_are_upi_never_cash(text: str) -> None:
     p = parse(text)
     assert p.upi
-    grounded = ground_repayment(p) if p.intent == "repayment" else ground_sale(p, walk_in=False)
-    assert "cash" not in grounded.fields and "repayment" not in grounded.fields
+    grounded = ground_repayment(p)
+    assert grounded.method == "upi"
+    assert grounded.fields["repayment"].paise in (20_000, 30_000)
+
+
+def test_upi_part_of_a_sale_is_upi_never_cash() -> None:
+    p = parse("రమేష్‌కి 500 సరుకులు ఇచ్చాను, 200 ఫోన్‌పే లో ఇచ్చాడు")
+    res = resolve(ground_sale(p, walk_in=False))
+    assert res.complete
+    got = {k: v.paise // 100 for k, v in res.fields.items()}
+    assert (got["total"], got["upi"], got["cash"], got["credit"]) == (500, 200, 0, 300)
 
 
 @pytest.mark.parametrize(
-    ("reply", "paise"),
-    [("సున్నా", 0), ("ఏమీ ఇవ్వలేదు", 0), ("మొత్తం అప్పు", 0), ("कुछ नहीं", 0), ("पूरा उधार", 0),
-     ("पूरा", 50_000), ("మొత్తం", 50_000), ("200", 20_000)],
+    ("reply", "expected"),
+    [
+        ("సున్నా", {"cash": 0, "upi": 0}),
+        ("ఏమీ ఇవ్వలేదు", {"cash": 0, "upi": 0}),
+        ("మొత్తం అప్పు", {"cash": 0, "upi": 0}),
+        ("कुछ नहीं", {"cash": 0, "upi": 0}),
+        ("पूरा उधार", {"cash": 0, "upi": 0}),
+        ("पूरा", {"paid": 500}),  # paid in full, method still to ask
+        ("మొత్తం", {"paid": 500}),
+        ("200", {"paid": 200}),
+        ("200 नकद", {"cash": 200}),
+        ("200 UPI से", {"upi": 200}),
+        ("200 నగదు, 100 UPI", {"cash": 200, "upi": 100}),
+    ],
 )
-def test_cash_answers_in_hindi_and_telugu(reply: str, paise: int) -> None:
+def test_paid_answers_in_hindi_and_telugu(reply: str, expected: dict[str, int]) -> None:
     p = parse("Ramesh bought goods for 500")
     grounded = ground_sale(p, walk_in=False)
-    evidence = answer_for("cash", parse(reply), grounded)
-    assert evidence is not None and evidence.paise == paise
+    updates = answer_paid(parse(reply), grounded)
+    assert updates is not None
+    assert {k: v.paise // 100 for k, v in updates.items()} == expected
 
 
 # --- Language -------------------------------------------------------------------------------

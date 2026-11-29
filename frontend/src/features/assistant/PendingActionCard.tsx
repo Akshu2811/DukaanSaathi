@@ -28,6 +28,7 @@ export function PendingActionCard({ action, busy, onConfirm, onCancel }: Props) 
 
   const { preview } = action
   const customer = preview.customer
+  const hasUpi = action.kind === 'sale' ? (action.preview.upi_paise ?? 0) > 0 : action.preview.method === 'upi'
   return (
     <Card className="border-orange-300 dark:border-orange-800">
       <h3 className="mb-2 font-semibold">{action.kind === 'sale' ? t.checkSale : t.checkPayment}</h3>
@@ -37,10 +38,11 @@ export function PendingActionCard({ action, busy, onConfirm, onCancel }: Props) 
           <>
             {line(t.total, action.evidence.total)}
             {line(t.cashPaid, action.evidence.cash)}
+            {action.evidence.upi && line(t.upiPaid, action.evidence.upi)}
             {line(t.credit, action.evidence.credit, true)}
           </>
         ) : (
-          line(t.receivedInCash, action.evidence.repayment, true)
+          line(action.preview.method === 'upi' ? t.receivedByUpi : t.receivedInCash, action.evidence.repayment, true)
         )}
         {preview.balance_before_paise !== null && preview.balance_after_paise !== null && (
           <>
@@ -53,6 +55,7 @@ export function PendingActionCard({ action, busy, onConfirm, onCancel }: Props) 
           </>
         )}
       </dl>
+      {hasUpi && <p className="mt-2 text-sm text-stone-500">{t.upiNotVerified}</p>}
       <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
       <div className="mt-3 flex gap-3">
         <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={busy}>
