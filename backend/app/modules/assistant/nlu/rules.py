@@ -96,6 +96,11 @@ class Parsed:
     upi: bool = False
     # A read-only question, an alias statement or a registration request (nlu/requests.py).
     request: Any = None
+    # Milestone 2D: roles the LLM proposed for amounts that have no cue word, keyed by the
+    # mention's token index (only total or paid; never udhaar or a payment method). Validated
+    # and grounded by nlu/llm.py; empty when the LLM was not used.
+    model_roles: dict[int, str] = field(default_factory=dict)
+    extractor: str = "rules"  # "rules" or "rules+llm"
 
     @property
     def money(self) -> list[Mention]:

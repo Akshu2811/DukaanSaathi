@@ -56,6 +56,10 @@ def from_words(text: str) -> str:
     return f'"{text}" నుండి'
 
 
+def understood(text: str) -> str:
+    return f'"{text}" నుండి అర్థం చేసుకున్నాను'
+
+
 def your_answer(text: str) -> str:
     return f'మీ సమాధానం: "{text}"'
 
@@ -281,6 +285,10 @@ def using_new_customer(full: str) -> str:
 UPI_NOTE = "UPI మీరు చెప్పినట్లు నమోదు అవుతుంది. దీన్ని ఏ బ్యాంకు లేదా UPI యాప్‌తో సరిచూడలేదు."
 CORRECTED = "మార్చాను. ముందటి ప్రివ్యూ సేవ్ కాలేదు."
 CORRECTION_HINT = 'మొత్తంతో పాటు విధానం చెప్పండి, ఉదా: "UPI 400" లేదా "నగదు 300", లేదా రద్దు చేయడానికి "వద్దు" అనండి.'
+
+
+def ask_remainder(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} ఇంకా రాలేదు. ఇది అప్పా, లేక నగదు లేదా UPI ద్వారా ఇచ్చారా? "అప్పు", "నగదు" లేదా "UPI" అని చెప్పండి.'
 
 
 def ask_method(rupees: Rupees, amount: int) -> str:

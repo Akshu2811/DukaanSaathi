@@ -71,7 +71,7 @@ def test_no_database_lock_is_held_during_extraction(
     real = service.extract
     seen: dict[str, Any] = {}
 
-    def extract_while_writing(message: str) -> Any:
+    def extract_while_writing(message: str, *args: Any) -> Any:  # args: the LLM provider (2D)
         started = time.monotonic()
         with app.state.session_factory() as other:  # another writer during extraction
             other.execute(
@@ -80,7 +80,7 @@ def test_no_database_lock_is_held_during_extraction(
             )
             other.commit()
         seen["seconds"] = time.monotonic() - started
-        return real(message)
+        return real(message, *args)
 
     monkeypatch.setattr(service, "extract", extract_while_writing)
     chat.send("hello")

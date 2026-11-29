@@ -26,7 +26,9 @@ from app.modules.assistant.nlu.confirm import classify
 from app.modules.assistant.nlu.roles import RoleResult, assign_roles
 from app.modules.assistant.nlu.rules import Parsed
 
-Source = Literal["explicit", "structural", "answer", "derived"]
+# model: the role came from the LLM (2D) for an amount with no cue word; its value is still
+# grounded in the message by numbers.py.
+Source = Literal["explicit", "structural", "answer", "derived", "model"]
 Method = Literal["cash", "upi"]
 FIELDS = ("total", "cash", "upi", "credit")
 # "paid" holds an amount whose method (cash or UPI) is not known yet. It never reaches the ledger.
@@ -96,7 +98,8 @@ class SaleAmounts:
 @dataclass
 class Resolution:
     fields: dict[str, Evidence]  # including derived fields
-    ask: Literal["total", "paid", "method", "repayment"] | None = None
+    # remainder: a sale the LLM helped read has an unpaid rest; udhaar or cash / UPI? (2D)
+    ask: Literal["total", "paid", "method", "repayment", "remainder"] | None = None
     problem: str | None = None  # an error code for replies.py
     detail: dict[str, Any] = field(default_factory=dict)
 
@@ -139,7 +142,8 @@ def _single_amount(parsed: Parsed, r: RoleResult, walk_in: bool, amounts: SaleAm
                 return
             method = candidate
 
-    total = Evidence(n, "explicit" if r.role == "total" or r.with_total else "structural", r.evidence)
+    cue: Source = "model" if r.from_model else "explicit"
+    total = Evidence(n, cue if r.role == "total" or r.with_total else "structural", r.evidence)
     if paid_modes and on_credit:
         amounts.unclear = True
     elif on_credit and r.role in (None, "total", "credit"):
@@ -151,12 +155,12 @@ def _single_amount(parsed: Parsed, r: RoleResult, walk_in: bool, amounts: SaleAm
         text = _mode_text(parsed, paid_modes[0]) if paid_modes else ("walk-in sale" if walk_in else r.evidence)
         amounts.fields["total"] = total
         if method is not None:
-            source: Source = "explicit" if r.role == method else "structural"
+            source: Source = cue if r.role == method else "structural"
             amounts.fields[method] = Evidence(n, source, r.evidence if source == "explicit" else text)
         else:
             amounts.fields[HOLD] = Evidence(n, "structural", text)
     elif r.role in (*FIELDS, HOLD):
-        amounts.fields[r.role] = Evidence(n, "explicit", r.evidence)
+        amounts.fields[r.role] = Evidence(n, cue, r.evidence)
     else:
         amounts.unclear = True
 
@@ -180,7 +184,7 @@ def ground_sale(parsed: Parsed, *, walk_in: bool) -> SaleAmounts:
         if r.role is None or r.role in amounts.fields:
             amounts.unclear = True  # no role, or two amounts claim the same field
         else:
-            amounts.fields[r.role] = Evidence(r.mention.paise, "explicit", r.evidence)
+            amounts.fields[r.role] = Evidence(r.mention.paise, "model" if r.from_model else "explicit", r.evidence)
     if amounts.unclear:
         amounts.fields = {}  # roles are not trustworthy; ask field by field
     return amounts
@@ -238,7 +242,16 @@ def resolve(amounts: SaleAmounts) -> Resolution:
     else:
         if cash is None and upi is None:
             return Resolution(f, ask="paid")
-        f["credit"] = Evidence(t - c - u, "derived", "total − cash − UPI")
+        remainder = t - c - u
+        if remainder > 0 and any(v.source == "model" for v in f.values()):
+            # The LLM helped read this sale, so the unpaid rest is never assumed to be udhaar
+            # (only the shopkeeper's words make it udhaar): ask. Amounts that can never fit are
+            # explained first.
+            unexplained = _unexplained(amounts.mentioned, [t, c, u, remainder])
+            if unexplained is not None:
+                return Resolution(f, problem="UNEXPLAINED_AMOUNT", detail={"amount_paise": unexplained})
+            return Resolution(f, ask="remainder", detail={"amount_paise": remainder, "held": False})
+        f["credit"] = Evidence(remainder, "derived", "total − cash − UPI")
     if cash is None:
         f["cash"] = Evidence(0, "derived", NOT_MENTIONED)
     if upi is None:
@@ -293,6 +306,19 @@ def answer_paid(parsed: Parsed, amounts: SaleAmounts) -> dict[str, Evidence] | N
     return None
 
 
+def answer_remainder(parsed: Parsed) -> str | None:
+    """Read a reply to "Is the rest udhaar, or was it paid in cash or UPI?": "credit", "cash",
+    "upi", or None if unclear. A bare "yes" is unclear for an either-or question."""
+    words = set(parsed.words)
+    credit = bool(words & _CREDIT_WORDS) or "all_credit" in parsed.modes
+    method = said_method(parsed)
+    if credit and method is None:
+        return "credit"
+    if method is not None and not credit:
+        return method
+    return None
+
+
 def apply_method(amounts: SaleAmounts, method: Method, detail: dict[str, Any], answer_text: str) -> None:
     """The shopkeeper said how an amount was paid: move it into the cash or UPI field."""
     held = amounts.fields.pop(HOLD, None)
@@ -325,7 +351,7 @@ def ground_repayment(parsed: Parsed) -> SaleAmounts:
         # A debt word next to it ("udhaar ke 300 chukaye", "అప్పు 200 తీర్చాడు") says what is
         # being paid off, so it also marks the payment. A "total" word is unclear: ask.
         if r.role in (None, "paid", "credit", "cash", "upi"):
-            source: Source = "structural" if r.role is None else "explicit"
+            source: Source = "structural" if r.role is None else ("model" if r.from_model else "explicit")
             amounts.fields["repayment"] = Evidence(r.mention.paise, source, r.evidence)
             if r.role in ("cash", "upi"):
                 amounts.method, amounts.method_text = r.role, r.evidence

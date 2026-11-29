@@ -57,7 +57,7 @@ class TurnOut(BaseModel):
 
 class EvidenceOut(BaseModel):
     paise: int
-    source: Literal["explicit", "structural", "answer", "derived"]
+    source: Literal["explicit", "structural", "answer", "derived", "model"]
     text: str
 
 

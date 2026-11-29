@@ -176,6 +176,7 @@ const en = {
   fromWords: (words: string) => `from "${words}"`,
   yourAnswer: (words: string) => `your answer "${words}"`,
   calculated: 'calculated',
+  understoodFrom: (words: string) => `understood from "${words}"`,
   checkPayment: 'Check this payment',
   receivedInCash: 'Received in cash',
 
@@ -435,6 +436,7 @@ const hi: UiStrings = {
   fromWords: (words: string) => `"${words}" से`,
   yourAnswer: (words: string) => `आपका जवाब "${words}"`,
   calculated: 'गणना की गई',
+  understoodFrom: (words: string) => `"${words}" से समझा`,
   checkPayment: 'यह भुगतान जाँचें',
   receivedInCash: 'नकद मिला',
 
@@ -691,6 +693,7 @@ const te: UiStrings = {
   fromWords: (words: string) => `"${words}" నుండి`,
   yourAnswer: (words: string) => `మీ సమాధానం "${words}"`,
   calculated: 'లెక్కించబడింది',
+  understoodFrom: (words: string) => `"${words}" నుండి అర్థం చేసుకున్నాను`,
   checkPayment: 'ఈ చెల్లింపును సరిచూడండి',
   receivedInCash: 'నగదుగా వచ్చింది',
 

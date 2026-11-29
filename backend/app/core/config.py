@@ -10,6 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.languages import LanguageCode
 
+# The value .env.example ships with. It is never a real key.
+SARVAM_KEY_PLACEHOLDER = "paste_your_sarvam_api_key_here"
+
 
 class Settings(BaseSettings):
     # Running natively from backend/ picks up the repo-root .env; Docker Compose passes
@@ -31,6 +34,11 @@ class Settings(BaseSettings):
     llm_provider: str = "mock"
 
     sarvam_api_key: str | None = None
+    # The Sarvam chat model used when LLM_PROVIDER=sarvam (see docs/providers.md).
+    sarvam_llm_model: str = "sarvam-105b"
+    # How long the chat waits for Sarvam; after it the chat uses the rule-based parser. The
+    # background call can run longer (see app/providers/sarvam.py for what is guaranteed).
+    sarvam_timeout_seconds: float = 10.0
 
     # How long an assistant preview can be confirmed before it expires.
     assistant_pending_ttl_seconds: int = 600
@@ -38,7 +46,8 @@ class Settings(BaseSettings):
     @field_validator("sarvam_api_key", mode="before")
     @classmethod
     def _blank_key_is_none(cls, value: object) -> object:
-        if isinstance(value, str) and not value.strip():
+        # A blank value, or the .env.example placeholder not yet replaced, means "no key".
+        if isinstance(value, str) and (not value.strip() or value.strip() == SARVAM_KEY_PLACEHOLDER):
             return None
         return value
 

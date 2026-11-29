@@ -522,6 +522,59 @@ New fields: `upi_sales_paise`, `cash_repayments_paise`, `upi_repayments_paise`, 
 - Transaction rows, the dashboard and the assistant cards show the UPI part, the
   repayment method and the cash / UPI / total collected split.
 
+## Phase 2, milestone 2D: LLM extraction (Sarvam), checked by the rules
+
+The rules (`nlu/rules.py`, `roles.py`, `grounding.py`) stay the authority. `nlu/llm.py` asks
+the LLM only about a sale or payment message they cannot fully read, and uses its answer only
+after checks. Extraction (rules, then the LLM) runs before the turn's database transaction,
+so a slow call never holds a lock.
+
+- **When it is asked** (`needs_model`): the message has an amount, at least 3 tokens, is not
+  a 2C request or a yes/no, and either an amount has no cue word, or there is no customer name
+  in a message with a sale or payment word. Answers to questions ("500", "cash", "Kumar")
+  never go to it. The live evaluation consulted it for 12 of 60 messages.
+- **Schema:** intent (`sale` / `repayment` / `other`), customer name, and each amount with a
+  role (`total`, `cash`, `upi`, `credit`, `paid`, `unknown`). Amounts become integer paise via
+  Decimal; a 0 amount is dropped; anything malformed rejects the answer.
+- **Grounding:** every amount must equal a money amount `numbers.py` found in the message
+  (`paanch sau` = 500). One invented amount rejects the whole answer.
+- **Agreement:** where a cue word gives a role, the LLM must agree (`paid` is compatible with
+  `cash` / `upi`). One disagreement rejects the whole answer.
+- **Limits:** the LLM may set a role only for an amount with no cue word, and only `total`
+  or `paid`. It **never decides cash or UPI**: a method it suggests becomes `paid`, so the
+  assistant still asks. It **never decides udhaar**: a `credit` role from it is dropped, and
+  in a sale where any field came from it, the unpaid rest is not derived as udhaar but asked
+  ("₹300 is not paid yet. Is it udhaar, or was it paid in cash or by UPI?"; resolve asks
+  `remainder`). The shopkeeper's own udhaar words ("baaki", "అప్పు") remain explicit cues.
+  Sales the rules read on their own keep the approved 2A behaviour: udhaar = total − cash −
+  UPI, shown in the preview and confirmed. A value repeated without cues gets no role. A customer name
+  is used only if the rules found none and every word of it is in the message. An intent
+  replaces the rules' only when theirs was a weak default: "sale" with no sale or payment
+  word, or "repayment" inferred from a word like "gave" in a message with two or more amounts.
+- **Evidence:** a role from the LLM has source `model`, shown as `understood from "500"` in the
+  preview, distinct from cue words, answers and calculations. Every preview still needs the
+  shopkeeper's explicit yes; the LLM never writes anything.
+- **Failure:** no key, deadline, network or HTTP protocol error, HTTP status, credits, rate
+  limit, malformed or truncated JSON, or any unexpected error in the provider or in
+  `llm.improve` (a second boundary): the rule-based result is used unchanged, the message is
+  kept, and nothing is saved. Only `Exception` is caught, never cancellation or shutdown.
+- **Deadline:** `SARVAM_TIMEOUT_SECONDS` bounds how long the chat waits; after it the rules'
+  result is used. Calls run on a dedicated pool of 4 threads (`asyncio.run` does not wait for
+  it). A worker can outlive the chat's wait: socket operations time out and the body read
+  checks the deadline, but DNS resolution and a slowly sent status line or headers are not
+  bounded by it, so no strict worker lifetime is claimed. A bounded semaphore (released when
+  each call's future is done, cancellation included) allows at most 4 busy workers; a fifth
+  call is refused at once and uses the rules. Backend shutdown waits for busy workers to
+  finish. Typed input always works with no key.
+- **Evaluation:** see `docs/providers.md`. The application (rules plus checked LLM answers)
+  fully and exactly understood 55/60 with 0 wrong fields, against 50/60 with 2 wrong fields
+  for the rules alone. The model's raw answers, measured separately before any check, scored
+  intent 93% and amount roles 83%; that is the model's accuracy, not the application's. The
+  evaluation also led to one lexicon fix: "dues" is a payment word.
+- **Remainder answers:** a reply to the remainder question may name an amount only if it is
+  exactly the unpaid rest ("cash 300" for ₹300); any other amount ("cash 100", "100 udhaar")
+  is not applied, and the question is asked again with the sale's amounts unchanged.
+
 ## Implementation phases (Round 2)
 
 | Phase | Scope |

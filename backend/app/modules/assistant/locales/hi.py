@@ -56,6 +56,10 @@ def from_words(text: str) -> str:
     return f'"{text}" से'
 
 
+def understood(text: str) -> str:
+    return f'"{text}" से समझा'
+
+
 def your_answer(text: str) -> str:
     return f'आपका जवाब: "{text}"'
 
@@ -281,6 +285,10 @@ def using_new_customer(full: str) -> str:
 UPI_NOTE = "UPI आपके बताए अनुसार दर्ज होगा। इसे किसी बैंक या UPI ऐप से जाँचा नहीं गया है।"
 CORRECTED = "बदल दिया। पिछला प्रीव्यू सेव नहीं हुआ।"
 CORRECTION_HINT = 'रकम के साथ तरीका बताइए, जैसे "UPI 400" या "नकद 300", या रद्द करने के लिए "नहीं" कहिए।'
+
+
+def ask_remainder(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} अभी नहीं मिले। क्या यह उधार है, या नकद या UPI से मिले? "उधार", "नकद" या "UPI" कहिए।'
 
 
 def ask_method(rupees: Rupees, amount: int) -> str:

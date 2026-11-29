@@ -289,7 +289,8 @@ export interface AssistantTurn {
 /** Where an amount in a preview came from. */
 export interface AmountEvidence {
   paise: number
-  source: 'explicit' | 'structural' | 'answer' | 'derived'
+  /** model: the amount is in the message; its role was understood by the LLM (2D). */
+  source: 'explicit' | 'structural' | 'answer' | 'derived' | 'model'
   text: string
 }
 

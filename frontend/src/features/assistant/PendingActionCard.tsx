@@ -17,7 +17,13 @@ export function PendingActionCard({ action, busy, onConfirm, onCancel }: Props) 
   const { t } = useI18n()
 
   const source = (e: AmountEvidence) =>
-    e.source === 'derived' ? t.calculated : e.source === 'answer' ? t.yourAnswer(e.text) : t.fromWords(e.text)
+    e.source === 'derived'
+      ? t.calculated
+      : e.source === 'answer'
+        ? t.yourAnswer(e.text)
+        : e.source === 'model'
+          ? t.understoodFrom(e.text)
+          : t.fromWords(e.text)
 
   const line = (label: string, e: AmountEvidence, strong = false) => (
     <Row label={label} strong={strong}>
