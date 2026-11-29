@@ -12,8 +12,9 @@ after the name ("रमेश को", "Ramesh ne"), Telugu suffixes attached to
 "సురేష్ గారు"), or the words at the start of the message.
 """
 
+import re
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from app.modules.assistant.nlu import lexicon as lx
 from app.modules.assistant.nlu.numbers import NUMBER_WORDS, Mention, find_numbers, money
@@ -45,6 +46,23 @@ _KNOWN = (
     | lx.ZERO_WORDS
     | lx.ALL_WORDS
     | NUMBER_WORDS
+    # milestone 2C: question, record and alias words
+    | lx.QUESTION_WORDS
+    | lx.BALANCE_WORDS
+    | lx.HISTORY_WORDS
+    | lx.SUMMARY_WORDS
+    | lx.TODAY_WORDS
+    | lx.SALES_TOPIC_WORDS
+    | lx.TOOK_WORDS
+    | lx.REGISTER_WORDS
+    | lx.NEW_WORDS
+    | lx.CUSTOMER_WORDS
+    | lx.SURNAME_WORDS
+    | lx.REMEMBER_WORDS
+    | lx.SPELLING_WORDS
+    | lx.HONORIFICS
+    | lx.QUERY_FILLER
+    | frozenset(w for p in (*lx.ALIAS_BEFORE, *lx.ALIAS_AFTER) for w in p)
     | frozenset(w for group in (*lx.ROLE_CUES.values(), *lx.MODE_CUES.values(), lx.WALK_IN) for p in group for w in p)
 )
 
@@ -70,10 +88,25 @@ class Parsed:
     walk_in: bool = False
     modes: set[str] = field(default_factory=set)
     upi: bool = False
+    # A read-only question, an alias statement or a registration request (nlu/requests.py).
+    request: Any = None
 
     @property
     def money(self) -> list[Mention]:
         return money(self.mentions)
+
+    @property
+    def phone(self) -> str | None:
+        """The digits of the first phone-like number (10 or more digits), if any."""
+        for m in self.mentions:
+            if m.kind == "phone":
+                return re.sub(r"\D", "", m.text)
+        if not self.words:
+            # Only digits, spaces and signs: "+91 98765 43210" spoken in groups.
+            digits = re.sub(r"\D", "", self.raw)
+            if 10 <= len(digits) <= 13:
+                return digits
+        return None
 
     @property
     def words(self) -> list[str]:

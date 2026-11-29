@@ -122,3 +122,20 @@ def credit_sale(client: TestClient, customer_id: int, rupees: int) -> None:
 def ledger_count(client: TestClient, shop: int | None = None) -> int:
     headers = {"X-Shop-Id": str(shop)} if shop is not None else {}
     return len(client.get("/api/ledger/transactions?limit=200", headers=headers).json())
+
+
+BUSINESS_TABLES = ("shops", "customers", "customer_aliases", "transactions", "pending_actions")
+
+
+def business_snapshot(db: Any) -> dict[str, list[tuple[Any, ...]]]:
+    """Every row of every business table (not the conversation tables), for proving that a
+    read-only question changed nothing. Ends the session's transaction (BEGIN IMMEDIATE)."""
+    from sqlalchemy import text
+
+    try:
+        return {
+            table: [tuple(row) for row in db.execute(text(f"SELECT * FROM {table} ORDER BY id"))]
+            for table in BUSINESS_TABLES
+        }
+    finally:
+        db.rollback()

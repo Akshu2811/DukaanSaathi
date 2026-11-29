@@ -227,11 +227,12 @@ def test_namesake_picked_from_list_still_needs_verification(client: TestClient) 
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("what is Ramesh's balance", "coming soon"),
+        # Milestone 2C answers balance questions (read-only) instead of "coming soon".
+        ("what is Ramesh's balance", "Ramesh Kumar (C-0001) has no outstanding balance"),
         ("hello", "I can record sales"),
     ],
 )
-def test_out_of_scope_messages_save_nothing(client: TestClient, ramesh: dict, text: str, message: str) -> None:
+def test_questions_and_greetings_save_nothing(client: TestClient, ramesh: dict, text: str, message: str) -> None:
     chat = Chat(client)
     chat.send(text)
     assert message in chat.reply

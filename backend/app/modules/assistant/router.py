@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.clock import Now
@@ -7,14 +8,17 @@ from app.modules.assistant import service
 from app.modules.assistant.dialogue import Selection
 from app.modules.assistant.models import Conversation
 from app.modules.assistant.schemas import (
+    AliasProposalOut,
     AssistantReply,
     ConversationOut,
     EvidenceOut,
     MessageIn,
     OfferOut,
     PendingActionOut,
+    ProposalOut,
     TurnOut,
 )
+from app.modules.customers.models import Customer
 from app.modules.customers.schemas import CustomerBrief
 from app.modules.ledger.router import transaction_out
 from app.modules.shops.deps import ShopId
@@ -24,6 +28,10 @@ router = APIRouter(tags=["assistant"])
 
 def _ttl(request: Request) -> int:
     return int(request.app.state.settings.assistant_pending_ttl_seconds)
+
+
+def _tz(request: Request) -> str:
+    return str(request.app.state.settings.business_timezone)
 
 
 def _conversation_out(db: Session, shop_id: int, conversation: Conversation) -> ConversationOut:
@@ -63,9 +71,39 @@ def _conversation_out(db: Session, shop_id: int, conversation: Conversation) -> 
             if offer
             else None
         ),
+        proposal=_proposal_out(db, shop_id, state.get("proposal")),
     )
     db.rollback()  # reads only; release the lock
     return out
+
+
+def _briefs(db: Session, shop_id: int, ids: list[int]) -> list[CustomerBrief]:
+    found = {c.id: c for c in db.scalars(select(Customer).where(Customer.shop_id == shop_id, Customer.id.in_(ids)))}
+    return [CustomerBrief.model_validate(found[i]) for i in ids if i in found]
+
+
+def _proposal_out(db: Session, shop_id: int, proposal: dict | None) -> ProposalOut | None:
+    """What the alias / registration card shows. Nothing in it is saved until confirmed."""
+    if not proposal:
+        return None
+    if proposal["kind"] == "alias":
+        customers = _briefs(db, shop_id, [proposal["customer_id"]])
+        return ProposalOut(
+            kind="alias",
+            customer=customers[0] if customers else None,
+            aliases=[AliasProposalOut(**a) for a in proposal["aliases"]],
+            shared_with=_briefs(db, shop_id, proposal.get("shared_with_ids", [])),
+        )
+    return ProposalOut(
+        kind="registration",
+        awaiting=proposal.get("awaiting"),
+        first_name=proposal.get("canonical_first") or proposal.get("first"),
+        last_name=proposal.get("canonical_last") or proposal.get("last"),
+        mobile=proposal.get("mobile"),
+        native_first_name=proposal.get("native_first"),
+        native_last_name=proposal.get("native_last"),
+        same_name=_briefs(db, shop_id, proposal.get("existing_ids", [])),
+    )
 
 
 def _reply(db: Session, shop_id: int, result: service.TurnResult) -> AssistantReply:
@@ -75,6 +113,7 @@ def _reply(db: Session, shop_id: int, result: service.TurnResult) -> AssistantRe
         transaction=transaction,
         customer_balance_paise=result.balance_paise,
         replayed=result.replayed,
+        result=result.result,
     )
 
 
@@ -100,12 +139,14 @@ def send_message(
             customer_id=body.selection.customer_id,
         )
         result = service.handle_selection(
-            db, shop_id, conversation_id, selection, now, _ttl(request), body.language_override
+            db, shop_id, conversation_id, selection, now, _ttl(request), body.language_override,
+            timezone=_tz(request),
         )
     else:
         assert body.text is not None
         result = service.handle_text(
-            db, shop_id, conversation_id, body.text, now, _ttl(request), body.language_override
+            db, shop_id, conversation_id, body.text, now, _ttl(request), body.language_override,
+            timezone=_tz(request),
         )
     return _reply(db, shop_id, result)
 

@@ -23,7 +23,7 @@ export function Button({ variant = 'primary', className = '', type = 'button', .
   const styles = {
     primary: 'bg-orange-700 text-white hover:bg-orange-800',
     secondary:
-      'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100',
+      'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800',
     danger: 'bg-red-700 text-white hover:bg-red-800',
   }[variant]
   return (

@@ -24,7 +24,8 @@ from app.modules.assistant import pending
 from app.modules.assistant.dialogue import Selection, Turn, initial_state
 from app.modules.assistant.models import Conversation, ConversationTurn, PendingAction
 from app.modules.assistant.nlu import language as lang
-from app.modules.assistant.nlu.rules import Parsed, parse
+from app.modules.assistant.nlu.requests import understand
+from app.modules.assistant.nlu.rules import Parsed
 from app.modules.customers.models import Customer
 from app.modules.ledger.models import LedgerTransaction
 
@@ -34,7 +35,7 @@ TURN_HISTORY = 100
 
 def extract(text: str) -> Parsed:
     """Language understanding. Must not touch the database."""
-    return parse(text)
+    return understand(text)
 
 
 @dataclass
@@ -43,6 +44,10 @@ class TurnResult:
     transaction: LedgerTransaction | None
     balance_paise: int | None
     replayed: bool
+    result: dict | None = None  # a read-only answer (balance, history, today's summary)
+
+
+DEFAULT_TIMEZONE = "Asia/Kolkata"
 
 
 def create_conversation(db: Session, shop_id: int, now: datetime) -> Conversation:
@@ -108,6 +113,7 @@ def _run_turn(
     apply: Callable[[Turn], None],
     detected: str | None = None,
     override: str | None = None,
+    timezone: str = DEFAULT_TIMEZONE,
 ) -> TurnResult:
     failures: dict[int, DomainError] = {}
     for _ in range(MAX_ATTEMPTS):
@@ -125,6 +131,7 @@ def _run_turn(
                 state=conversation.state,
                 next_version=version + 1,
                 language=language,
+                timezone=timezone,
                 failures=failures,
             )
             apply(turn)
@@ -163,6 +170,7 @@ def _run_turn(
             transaction=turn.transaction,
             balance_paise=turn.balance_paise,
             replayed=turn.replayed,
+            result=turn.result,
         )
     raise ConflictError(
         "CONVERSATION_CHANGED", "The conversation is busy. Please try again in a moment."
@@ -177,6 +185,7 @@ def handle_text(
     now: datetime,
     ttl_seconds: int,
     language_override: str | None = None,
+    timezone: str = DEFAULT_TIMEZONE,
 ) -> TurnResult:
     db.rollback()  # end the shop-check transaction: no lock is held during extraction
     parsed = extract(text)
@@ -184,7 +193,7 @@ def handle_text(
     return _run_turn(
         db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
         user_text=text.strip(), source="text", apply=lambda t: t.on_text(parsed),
-        detected=detected, override=language_override,
+        detected=detected, override=language_override, timezone=timezone,
     )
 
 
@@ -196,13 +205,22 @@ def handle_selection(
     now: datetime,
     ttl_seconds: int,
     language_override: str | None = None,
+    timezone: str = DEFAULT_TIMEZONE,
 ) -> TurnResult:
     db.rollback()
-    label = "Verified" if selection.type == "verify_namesake" else "Selected"
+    if selection.type == "remember_alias":
+        user_text = "[Remember this spelling]"
+    elif selection.type == "confirm_registration":
+        user_text = "[Register customer]"
+    elif selection.type == "decline":
+        user_text = "[No]"
+    else:
+        label = "Verified" if selection.type == "verify_namesake" else "Selected"
+        user_text = f"{label} customer #{selection.customer_id}"
     return _run_turn(
         db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
-        user_text=f"{label} customer #{selection.customer_id}", source="selection",
-        apply=lambda t: t.on_selection(selection), override=language_override,
+        user_text=user_text, source="selection",
+        apply=lambda t: t.on_selection(selection), override=language_override, timezone=timezone,
     )
 
 

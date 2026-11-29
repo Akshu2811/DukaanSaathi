@@ -361,6 +361,76 @@ No database migration was needed: `pending_actions.kind` already allows `repayme
 - In Auto mode, the UI follows the conversation's detected language.
 - New: repayment preview cards, suggestion cards, and language-specific examples.
 
+## Phase 2, milestone 2C: customer identity and read-only questions
+
+No schema change and no migration. Proposals live in the versioned conversation state, and
+`pending_actions` stays limited to sales and repayments.
+
+### Understanding (`assistant/nlu/requests.py`, pure)
+- `understand(text)` = `parse(text)` plus one request: `QueryRequest` (balance, history or
+  summary), `AliasRequest`, or `RegisterRequest`. The words live in `nlu/lexicon.py`.
+- A message with a money amount is never a question or a record request. It stays a sale or
+  a payment ("How much? Ramesh took goods worth 500 on credit").
+- Romanized question words used by only one language ("chupinchu", "kitni") count double in
+  language detection, because questions are short.
+
+### Identification
+- The existing order is unchanged: first name, then surname, then mobile, then explicit pick.
+  Suggestions remain suggestions.
+- New: a 10-digit mobile number alone identifies a customer, by exact match within the shop
+  ("What is the balance of 9876543210?", or a mobile as the answer to "Which customer?").
+  Spoken groups such as "+91 98765 43210" are joined when the message holds only digits.
+- Taps on customer cards are still validated against the stored offer: the current offer id,
+  the offered card type, an offered customer, an active customer in this shop.
+
+### Read-only questions
+- Balance (`ledger.customer_balance`), history (`ledger.customer_ledger`, newest first with
+  running balances; at most 10 rows in `result`, 5 in the message) and today's summary
+  (`reports.daily_summary` for the business day in `BUSINESS_TIMEZONE`, net of reversals,
+  "cash collected").
+- The reply carries a structured `result`. All amounts are integer paise from these
+  functions. Nothing is calculated by the dialogue, the LLM or the UI.
+- A question asked while a sale or payment is open is answered only on an exact match. The
+  open entry is untouched and its question is asked again.
+- Namesake verification is not needed for a read, because a read changes nothing. The customer
+  is still identified exactly (cards for ambiguous names).
+- Questions never create or change business rows. Tests compare full snapshots of `shops`,
+  `customers`, `customer_aliases`, `transactions` and `pending_actions`.
+
+### Aliases ("we call him Ravi anna", "remember this spelling")
+- The customer is the one named in the sentence, or else the current task's customer, or else
+  the last customer identified in this conversation. Without one, the assistant asks.
+- Honorifics (anna, akka, garu, bhai, ji, sahab…) are removed. A spelling equal to the
+  canonical name or an existing alias is reported as already saved, never duplicated.
+- If another active customer answers to the same first name, the proposal warns about it.
+  Identification still asks which customer is meant. An alias never resolves an ambiguous name.
+- After a suggestion tap, the typed spelling is kept in the conversation only, with a hint.
+  "remember this spelling" then proposes it.
+- Saving needs an explicit yes (typed, or a `remember_alias` tap). Saving uses
+  `customers.add_alias(..., commit=False)` inside the turn's transaction. A sale or payment
+  that was waiting keeps its pending action, and the yes for the alias never confirms the sale.
+
+### Registration ("Add a new customer named Suresh Reddy")
+- The assistant asks for a missing name, surname or invalid mobile.
+- Telugu/Hindi names get the Latin transliteration proposal. The original becomes a verified
+  alias when the shopkeeper confirms.
+- Existing customers are searched first, by the English name and by the spelling as said
+  (aliases). A same-name customer means a different mobile number is required. A mobile
+  already registered in the shop is refused.
+- Corrections before confirmation: a mobile number, "surname X", or the full name again.
+- An explicit yes (typed, or a `confirm_registration` tap) calls
+  `customers.register_customer(..., commit=False)`. The checks run again under the turn's lock,
+  and concurrent or repeated confirmations register once.
+- A sale or payment that was waiting to identify its customer continues with the new customer.
+  The namesake check and the sale's own confirmation still apply.
+
+### Frontend
+- Result cards for balance, history (with an empty state) and summary. They show only the
+  backend's numbers.
+- Proposal cards for aliases (with the shared-name warning) and new customers (with existing
+  same-name customers). Yes sends the offer's selection, and No sends `decline`.
+- A "Working…" state while a reply is pending.
+
 ## Implementation phases (Round 2)
 
 | Phase | Scope |

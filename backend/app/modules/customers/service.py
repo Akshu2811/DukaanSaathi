@@ -153,8 +153,10 @@ def transliteration_proposals(first_name: str, last_name: str) -> TransliterateR
 
 
 def register_customer(
-    db: Session, shop_id: int, data: CustomerCreate, now: datetime
+    db: Session, shop_id: int, data: CustomerCreate, now: datetime, *, commit: bool = True
 ) -> tuple[Customer, list[str]]:
+    """Register a customer. commit=False flushes inside the caller's transaction (the chat's
+    confirmation turn), which commits once with its other changes."""
     first_name = validate_canonical_name(data.first_name, "first_name")
     last_name = validate_canonical_name(data.last_name, "last_name")
     first_key, last_key = normalize_name_key(first_name), normalize_name_key(last_name)
@@ -203,7 +205,10 @@ def register_customer(
         if alias is not None:
             customer.aliases.append(alias)
     db.add(customer)
-    _commit(db)
+    if commit:
+        _commit(db)
+    else:
+        db.flush()
 
     warnings = (
         ["SAME_NAME_CUSTOMER_WITHOUT_MOBILE"] if any(c.mobile is None for c in same_name) else []
@@ -263,7 +268,14 @@ def update_customer(
 
 
 def add_alias(
-    db: Session, shop_id: int, customer_id: int, name_part: str, text: str, now: datetime
+    db: Session,
+    shop_id: int,
+    customer_id: int,
+    name_part: str,
+    text: str,
+    now: datetime,
+    *,
+    commit: bool = True,
 ) -> CustomerAlias:
     customer = get_customer(db, shop_id, customer_id)
     alias = validate_name(text, "alias")
@@ -278,7 +290,10 @@ def add_alias(
     created = _new_alias(customer, shop_id, name_part, alias, now)
     assert created is not None
     customer.aliases.append(created)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return created
 
 
@@ -394,6 +409,22 @@ def _active_customers(db: Session, shop_id: int) -> list[Customer]:
             .order_by(Customer.first_name_key, Customer.last_name_key, Customer.id)
         )
     )
+
+
+def customer_with_mobile(db: Session, shop_id: int, mobile: str) -> Customer | None:
+    """The customer (active or not) registered with this normalized mobile number in the shop."""
+    return _mobile_owner(db, shop_id, mobile)
+
+
+def customers_named(
+    db: Session, shop_id: int, part: str, key: str, *, exclude_id: int | None = None
+) -> list[Customer]:
+    """Active customers whose canonical name part or a verified alias equals this exact key."""
+    return [
+        c
+        for c in _active_customers(db, shop_id)
+        if c.id != exclude_id and _part_matches(c, part, key) is not None
+    ]
 
 
 def identify_customer(db: Session, shop_id: int, request: IdentifyRequest) -> IdentifyResult:

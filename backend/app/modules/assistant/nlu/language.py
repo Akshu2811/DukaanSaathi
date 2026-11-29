@@ -45,9 +45,8 @@ def detect(text: str) -> Detection:
     if len(words) < MIN_WORDS:
         return Detection(None, "too short")
     scores = {
-        "en": sum(w in lx.EN.hints for w in words),
-        "hi": sum(w in lx.HI.hints for w in words),
-        "te": sum(w in lx.TE.hints for w in words),
+        code: sum((w in lex.hints) + 2 * (w in lex.strong_hints) for w in words)
+        for code, lex in (("en", lx.EN), ("hi", lx.HI), ("te", lx.TE))
     }
     best = max(scores, key=lambda k: scores[k])
     runner_up = max(v for k, v in scores.items() if k != best)
