@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DukaanSaathi: Project Report</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm 17mm;
+    @bottom-left { content: "DukaanSaathi · Project Report · Round 2"; font: 8pt "Nirmala UI"; color: #78716c; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt "Nirmala UI"; color: #78716c; } }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --accent: #c2410c; --ink: #1c1917; --muted: #57534e; --line: #e7e5e4; --soft: #fff7ed; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Nirmala UI", Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { font-family: "Nirmala UI", Arial, sans-serif; color: var(--ink); line-height: 1.25; }
+  h2 { font-size: 15pt; color: var(--accent); border-bottom: 1.5pt solid var(--accent); padding-bottom: 3pt;
+       margin: 0 0 8pt; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  section { break-before: page; }
+  section.flow { break-before: auto; margin-top: 14pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 9pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  th { background: var(--soft); color: var(--ink); text-align: left; font-weight: 700; }
+  th, td { border: 0.6pt solid #d6d3d1; padding: 3.5pt 5pt; vertical-align: top; }
+  code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f5f5f4; padding: 0 2pt; border-radius: 2pt; }
+  .note { background: var(--soft); border-left: 3pt solid var(--accent); padding: 6pt 8pt; margin: 6pt 0 8pt; break-inside: avoid; }
+  .warn { background: #fef2f2; border-left: 3pt solid #b91c1c; padding: 6pt 8pt; margin: 6pt 0 8pt; break-inside: avoid; }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: 0.5pt 5pt; border-radius: 8pt; white-space: nowrap; }
+  .t-impl { background: #e0f2fe; color: #075985; } .t-auto { background: #dcfce7; color: #166534; }
+  .t-demo { background: #fef3c7; color: #92400e; } .t-nv { background: #fee2e2; color: #991b1b; }
+  .t-plan { background: #ede9fe; color: #5b21b6; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+  .card { border: 0.6pt solid var(--line); border-radius: 4pt; padding: 6pt 8pt; break-inside: avoid; }
+  .card h3 { margin-top: 0; }
+  figure { margin: 6pt 0 10pt; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 3pt; }
+  svg text { font-family: "Nirmala UI", Arial, sans-serif; }
+  .small { font-size: 8.5pt; color: var(--muted); }
+  .indic { font-size: inherit; }
+  /* Cover */
+  .cover { page: cover; height: 297mm; padding: 32mm 22mm 22mm; position: relative;
+           background: linear-gradient(160deg, #fff7ed 0%, #ffedd5 55%, #fed7aa 100%); }
+  .cover .brand { font-size: 38pt; font-weight: 700; color: var(--accent); letter-spacing: 0.5pt; margin: 0; }
+  .cover .tagline { font-size: 15pt; margin: 6pt 0 18pt; color: var(--ink); }
+  .cover .sub { font-size: 12pt; color: var(--muted); max-width: 150mm; }
+  .cover .langs { margin: 22mm 0 0; font-size: 20pt; color: var(--ink); }
+  .cover .langs span { margin-right: 14pt; }
+  .cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 22mm; font-size: 9.5pt; color: var(--muted);
+                 border-top: 0.8pt solid #fdba74; padding-top: 8pt; }
+  .cover .meta b { color: var(--ink); }
+  .toc li { margin-bottom: 1pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<div class="cover">
+  <p class="brand">DukaanSaathi</p>
+  <p class="tagline">“Your Shop. Your Voice. Your Business, Simplified.”</p>
+  <p class="sub">A multilingual, voice-first AI business assistant for Indian kirana and small-shop owners.
+     Project report for the Scaler × Wispr Flow AI First Voice Hackathon, Round 2.</p>
+  <p class="langs"><span>English</span><span>हिन्दी</span><span>తెలుగు</span><span>₹</span></p>
+  <div class="meta">
+    <b>Status:</b> working prototype, demonstrated with synthetic data; not a production system.<br>
+    <b>Repository:</b> https://github.com/Akshu2811/DukaanSaathi · branch <code>main</code> · commit <code>55eb24a</code><br>
+    <b>Report date:</b> 30 November 2026. Facts in this report were checked against the repository at that commit.
+  </div>
+</div>
+
+<!-- ============================== CONTENTS + SUMMARY ============================== -->
+<section style="break-before: page">
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li>Executive summary</li><li>Problem statement and target users</li><li>Solution overview and product workflow</li>
+    <li>Features</li><li>System architecture</li><li>Technology stack</li><li>Database design</li>
+    <li>AI provider integration (Sarvam)</li><li>Financial safety and confirmation workflow</li>
+    <li>Multilingual demonstration evidence</li><li>Testing results</li><li>Privacy, security and limitations</li>
+    <li>Deployment and setup</li><li>Roadmap</li><li>Conclusion</li><li>References</li>
+  </ol>
+  <p class="small">Evidence labels used throughout:
+    <span class="tag t-impl">Implemented</span> in the code ·
+    <span class="tag t-auto">Automated-tested</span> by the test suites ·
+    <span class="tag t-demo">Manually demonstrated</span> by the team in a browser ·
+    <span class="tag t-nv">Not yet validated</span> ·
+    <span class="tag t-plan">Planned</span>.</p>
+
+  <section class="flow">
+  <h2>1. Executive summary</h2>
+  <p>DukaanSaathi lets a shopkeeper record sales, udhaar (credit) and repayments, and ask about customers and the
+     day's business, by speaking or typing in English, Hindi or Telugu. Speech is transcribed by Sarvam Saaras v4,
+     language is understood by deterministic rules with Sarvam 105B filling gaps, and replies can be spoken back
+     with Sarvam Bulbul v4 Flash. Every financial write is previewed and saved only after the shopkeeper explicitly
+     confirms.</p>
+  <table>
+    <tr><th style="width:34%">Area</th><th>Status at commit <code>55eb24a</code></th></tr>
+    <tr><td>Ledger, customers, reports, multilingual chat, UPI method recording</td><td><span class="tag t-impl">Implemented</span> <span class="tag t-auto">Automated-tested</span></td></tr>
+    <tr><td>Sarvam 105B, Saaras v4, Bulbul v4 Flash</td><td><span class="tag t-impl">Implemented</span> <span class="tag t-auto">Automated-tested</span> (mocked) · live spot checks passed</td></tr>
+    <tr><td>Voice in English: sale, repayment, balance, spoken replies</td><td><span class="tag t-demo">Manually demonstrated</span> end to end</td></tr>
+    <tr><td>Voice in Hindi and Telugu: balance lookups, spoken replies</td><td><span class="tag t-demo">Manually demonstrated</span></td></tr>
+    <tr><td>Automated tests</td><td>Backend 1,170 passed · frontend 181 passed · lint, typecheck, build passed</td></tr>
+    <tr><td>Noise, accents, representative accuracy, production use</td><td><span class="tag t-nv">Not yet validated</span></td></tr>
+    <tr><td>Authentication, per-shop authorization, deployment hardening</td><td><span class="tag t-plan">Planned</span></td></tr>
+  </table>
+  <div class="note">All demonstrations used <b>synthetic data</b>: invented customers (for example “Demo Customer”, “Ramesh Kumar”) and invented amounts.</div>
+  </section>
+</section>
+
+<!-- ============================== PROBLEM ============================== -->
+<section>
+  <h2>2. Problem statement and target users</h2>
+  <h3>The problem</h3>
+  <ul>
+    <li><b>Notebook udhaar.</b> Credit to regular customers is tracked in a notebook or from memory; partial payments
+        and old dues get mixed up.</li>
+    <li><b>No time for software.</b> A shopkeeper serving customers cannot fill long forms or navigate complex
+        accounting applications.</li>
+    <li><b>Slow retrieval.</b> “How much does Ramesh owe?” or “How much did I sell today?” means flipping pages and
+        adding up by hand.</li>
+    <li><b>Language and digital-literacy barriers.</b> Most business applications are English-first and text-heavy.</li>
+  </ul>
+  <h3>Target users</h3>
+  <p>Owners and staff of Indian kirana and small neighbourhood shops who sell on informal credit, take cash and UPI,
+     and are most comfortable speaking Telugu, Hindi or English, including romanized and code-mixed speech
+     (“Ramesh 500 ka saaman, 200 cash diye”).</p>
+  <p class="small">This report makes no market-size, user-count or pilot claims: the prototype has not been used in a real shop.</p>
+
+  <section class="flow">
+  <h2>3. Solution overview and product workflow</h2>
+  <p><b>Speak → Transcribe → Interpret → Validate → Preview → Confirm → Save → Retrieve.</b> Typing works at every step.</p>
+  <figure>
+    <svg width="660" height="130" viewBox="0 0 660 130" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57534e"/></marker></defs>
+      <g font-size="10.5" text-anchor="middle">
+        <rect x="2" y="20" width="72" height="44" rx="6" fill="#ffedd5" stroke="#c2410c"/><text x="38" y="39">Speak</text><text x="38" y="53" font-size="8.5">mic or text</text>
+        <rect x="86" y="20" width="72" height="44" rx="6" fill="#e0f2fe" stroke="#0369a1"/><text x="122" y="39">Transcribe</text><text x="122" y="53" font-size="8.5">Saaras v4</text>
+        <rect x="170" y="20" width="72" height="44" rx="6" fill="#e0f2fe" stroke="#0369a1"/><text x="206" y="39">Interpret</text><text x="206" y="53" font-size="8.5">rules + 105B</text>
+        <rect x="254" y="20" width="72" height="44" rx="6" fill="#dcfce7" stroke="#15803d"/><text x="290" y="39">Validate</text><text x="290" y="53" font-size="8.5">backend</text>
+        <rect x="338" y="20" width="72" height="44" rx="6" fill="#dcfce7" stroke="#15803d"/><text x="374" y="39">Preview</text><text x="374" y="53" font-size="8.5">nothing saved</text>
+        <rect x="422" y="20" width="72" height="44" rx="6" fill="#fef3c7" stroke="#b45309"/><text x="458" y="39">Confirm</text><text x="458" y="53" font-size="8.5">explicit yes</text>
+        <rect x="506" y="20" width="72" height="44" rx="6" fill="#dcfce7" stroke="#15803d"/><text x="542" y="39">Save</text><text x="542" y="53" font-size="8.5">ledger</text>
+        <rect x="590" y="20" width="68" height="44" rx="6" fill="#ffedd5" stroke="#c2410c"/><text x="624" y="39">Retrieve</text><text x="624" y="53" font-size="8.5">ask + listen</text>
+      </g>
+      <g stroke="#57534e" stroke-width="1.3" marker-end="url(#a)">
+        <line x1="74" y1="42" x2="85" y2="42"/><line x1="158" y1="42" x2="169" y2="42"/><line x1="242" y1="42" x2="253" y2="42"/>
+        <line x1="326" y1="42" x2="337" y2="42"/><line x1="410" y1="42" x2="421" y2="42"/><line x1="494" y1="42" x2="505" y2="42"/>
+        <line x1="578" y1="42" x2="589" y2="42"/>
+      </g>
+      <text x="122" y="88" font-size="9" text-anchor="middle" fill="#57534e">transcript shown for review;</text>
+      <text x="122" y="100" font-size="9" text-anchor="middle" fill="#57534e">never sent automatically</text>
+      <text x="458" y="88" font-size="9" text-anchor="middle" fill="#57534e">Confirm button or</text>
+      <text x="458" y="100" font-size="9" text-anchor="middle" fill="#57534e">“yes” / “हाँ” / “అవును”</text>
+    </svg>
+    <figcaption>Figure 1. Product workflow. Blue: Sarvam services; green: deterministic backend; amber: the shopkeeper's decision.</figcaption>
+  </figure>
+  <ol>
+    <li><b>Speak</b>: tap the microphone (up to 28 seconds) or type.</li>
+    <li><b>Transcribe</b>: Saaras turns the recording into text, which appears in the message box under “Check before
+        sending”; the shopkeeper can correct names, amounts and cash / UPI, or discard it.</li>
+    <li><b>Interpret</b>: rules read the message in three languages; Sarvam 105B is asked only for what the rules cannot read.</li>
+    <li><b>Validate</b>: the backend checks the customer, the amounts and the payment method, and asks when something is
+        missing (for example “Was ₹150 paid in cash or by UPI?”).</li>
+    <li><b>Preview</b>: a text preview shows the sale or payment, the cash / UPI / udhaar split and the new balance.</li>
+    <li><b>Confirm and save</b>: only an explicit confirmation writes to the ledger, once.</li>
+    <li><b>Retrieve</b>: balances, history and the daily summary come from the ledger; replies can be spoken.</li>
+  </ol>
+  </section>
+</section>
+
+<!-- ============================== FEATURES ============================== -->
+<section>
+  <h2>4. Features</h2>
+  <table>
+    <tr><th style="width:44%">Feature</th><th style="width:28%">Where</th><th>Evidence</th></tr>
+    <tr><td>Voice-based sales recording with transcript review</td><td>Chat</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en)</span></td></tr>
+    <tr><td>Partial payment: cash, UPI and udhaar in one sale; the method is asked if not said</td><td>Chat, Record sale</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en)</span></td></tr>
+    <tr><td>Repayments in cash or UPI, never above the outstanding balance</td><td>Chat, Record payment</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en)</span></td></tr>
+    <tr><td>Customer registration; Telugu / Hindi names proposed in English letters, originals kept as aliases</td><td>Chat, Register</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en)</span></td></tr>
+    <tr><td>Customer balance lookup</td><td>Chat, Customers</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en, hi, te)</span></td></tr>
+    <tr><td>Customer disambiguation: namesakes are never guessed (surname, mobile or explicit pick)</td><td>Chat</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (hi)</span></td></tr>
+    <tr><td>Transaction history, including reversals</td><td>Chat, ledger, History</td><td><span class="tag t-auto">Automated</span></td></tr>
+    <tr><td>Daily sales and collections summary (“cash collected”; UPI and credit shown separately)</td><td>Dashboard, Chat</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en)</span></td></tr>
+    <tr><td>English, Hindi and Telugu, including romanized and code-mixed text</td><td>Everywhere</td><td><span class="tag t-auto">Automated</span></td></tr>
+    <tr><td>Spoken replies (off by default) with Play / Replay / Stop</td><td>Chat</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en, hi, te)</span></td></tr>
+    <tr><td>Explicit confirmation before every financial write</td><td>Chat and forms</td><td><span class="tag t-auto">Automated</span> <span class="tag t-demo">Demonstrated (en)</span></td></tr>
+    <tr><td>UPI recorded as the declared payment method (no processing or verification)</td><td>Chat, forms, reports</td><td><span class="tag t-auto">Automated</span></td></tr>
+  </table>
+
+  <section class="flow">
+  <h2>5. System architecture</h2>
+  <figure>
+    <svg width="660" height="300" viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57534e"/></marker></defs>
+      <rect x="4" y="6" width="150" height="288" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+      <text x="79" y="24" font-size="10.5" font-weight="700" text-anchor="middle">Browser</text>
+      <g font-size="9.5" text-anchor="middle">
+        <rect x="16" y="38" width="126" height="40" rx="5" fill="#fff" stroke="#c2410c"/><text x="79" y="55">Microphone</text><text x="79" y="68" font-size="8.5">MediaRecorder, 28 s</text>
+        <rect x="16" y="92" width="126" height="56" rx="5" fill="#fff" stroke="#c2410c"/><text x="79" y="110">React + Vite UI</text><text x="79" y="123" font-size="8.5">chat, transcript review,</text><text x="79" y="135" font-size="8.5">preview, Confirm</text>
+        <rect x="16" y="162" width="126" height="40" rx="5" fill="#fff" stroke="#c2410c"/><text x="79" y="179">Audio playback</text><text x="79" y="192" font-size="8.5">Play / Replay / Stop</text>
+      </g>
+      <rect x="196" y="6" width="270" height="288" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+      <text x="331" y="24" font-size="10.5" font-weight="700" text-anchor="middle">FastAPI backend</text>
+      <g font-size="9.5" text-anchor="middle">
+        <rect x="208" y="38" width="120" height="40" rx="5" fill="#fff" stroke="#15803d"/><text x="268" y="55">Voice endpoints</text><text x="268" y="68" font-size="8.5">audio checks, speech text</text>
+        <rect x="340" y="38" width="114" height="40" rx="5" fill="#fff" stroke="#15803d"/><text x="397" y="55">Assistant</text><text x="397" y="68" font-size="8.5">rules first, dialogue</text>
+        <rect x="208" y="92" width="246" height="40" rx="5" fill="#fff" stroke="#15803d"/><text x="331" y="109">Validation + customer resolution</text><text x="331" y="122" font-size="8.5">paise amounts, cash / UPI / udhaar, exact-match names</text>
+        <rect x="208" y="146" width="246" height="40" rx="5" fill="#fff" stroke="#b45309"/><text x="331" y="163">Pending action → explicit confirm</text><text x="331" y="176" font-size="8.5">the only route from the chat to the ledger</text>
+        <rect x="208" y="200" width="246" height="34" rx="5" fill="#fff" stroke="#15803d"/><text x="331" y="221">Ledger (append-only, idempotent)</text>
+        <rect x="208" y="246" width="246" height="38" rx="5" fill="#fff" stroke="#57534e"/><text x="331" y="263">SQLite + Alembic</text><text x="331" y="276" font-size="8.5">Docker volume backend-data</text>
+      </g>
+      <rect x="508" y="6" width="148" height="288" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+      <text x="582" y="24" font-size="10.5" font-weight="700" text-anchor="middle">Sarvam AI (optional)</text>
+      <g font-size="9.5" text-anchor="middle">
+        <rect x="520" y="38" width="124" height="40" rx="5" fill="#fff" stroke="#0369a1"/><text x="582" y="55">Saaras v4</text><text x="582" y="68" font-size="8.5">speech-to-text</text>
+        <rect x="520" y="92" width="124" height="40" rx="5" fill="#fff" stroke="#0369a1"/><text x="582" y="109">Sarvam 105B</text><text x="582" y="122" font-size="8.5">proposes structured data</text>
+        <rect x="520" y="162" width="124" height="40" rx="5" fill="#fff" stroke="#0369a1"/><text x="582" y="179">Bulbul v4 Flash</text><text x="582" y="192" font-size="8.5">text-to-speech, MP3</text>
+        <text x="582" y="232" font-size="8.5" fill="#57534e">each on its own bounded</text><text x="582" y="244" font-size="8.5" fill="#57534e">thread pool with a deadline;</text><text x="582" y="256" font-size="8.5" fill="#57534e">failures fall back to text</text>
+      </g>
+      <g stroke="#57534e" stroke-width="1.2" fill="none" marker-end="url(#b)">
+        <path d="M142 58 H207"/><path d="M142 116 H190 V86 H370 V79"/>
+        <path d="M454 62 C490 62 490 112 519 112" stroke-dasharray="4 3"/><path d="M420 78 V91"/><path d="M331 132 V145"/>
+        <path d="M331 186 V199"/><path d="M331 234 V245"/>
+        <path d="M582 31 V37" stroke-dasharray="4 3"/><path d="M268 38 V31 H651 V182 H645" stroke-dasharray="4 3"/>
+        <path d="M519 192 H143"/>
+      </g>
+    </svg>
+    <figcaption>Figure 2. Architecture. Dashed arrows are optional calls to Sarvam (blue); the LLM only proposes, and the MP3 reply returns to the browser for playback; validation, customer resolution, confirmation and the ledger (green) are deterministic backend code.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Frontend</b>: React 19 + TypeScript + Vite + Tailwind; screens for the dashboard, customers, sales, payments,
+        history and the assistant chat, with recording, transcript review and playback.</li>
+    <li><b>Backend modules</b>: <code>shops</code>, <code>customers</code>, <code>ledger</code> (the only writer of money rows),
+        <code>reports</code>, <code>assistant</code> and <code>voice</code>; Pydantic schemas validate every request.</li>
+    <li><b>Providers</b>: one interface per kind (LLM, speech-to-text, text-to-speech), each selected independently with
+        <code>LLM_PROVIDER</code>, <code>STT_PROVIDER</code>, <code>TTS_PROVIDER</code> = <code>sarvam</code> or <code>mock</code>.
+        Without a key the app falls back to <code>mock</code> and typed input still works.</li>
+  </ul>
+  </section>
+</section>
+
+<!-- ============================== STACK + DB ============================== -->
+<section>
+  <h2>6. Technology stack</h2>
+  <table>
+    <tr><th style="width:28%">Layer</th><th>Technology</th></tr>
+    <tr><td>Frontend</td><td>React 19, TypeScript 7, Vite 8, Tailwind CSS 4</td></tr>
+    <tr><td>Backend</td><td>Python 3.13, FastAPI, Uvicorn, Pydantic 2, pydantic-settings</td></tr>
+    <tr><td>LLM</td><td>Sarvam <code>sarvam-105b</code> (chat completions with a strict JSON schema)</td></tr>
+    <tr><td>Speech-to-text</td><td>Sarvam Saaras <code>saaras:v4</code></td></tr>
+    <tr><td>Text-to-speech</td><td>Sarvam Bulbul <code>bulbul:v4-flash</code>, MP3; voices <code>aparna_en_companion</code>, <code>aparna_hi_customer</code>, <code>kavitha_te_conversation</code></td></tr>
+    <tr><td>Database and migrations</td><td>SQLite via SQLAlchemy 2; Alembic (5 migrations)</td></tr>
+    <tr><td>Containers</td><td>Docker Compose: <code>python:3.13-slim</code> backend, <code>node:24-alpine</code> frontend</td></tr>
+    <tr><td>Quality</td><td>pytest; Vitest + Testing Library; oxlint; TypeScript <code>tsc</code></td></tr>
+  </table>
+  <p class="small">Sarvam is called with the Python standard library (no SDK). Dependencies are pinned in
+     <code>backend/requirements.txt</code>, <code>backend/requirements-dev.txt</code> and <code>frontend/package.json</code>.</p>
+
+  <section class="flow">
+  <h2>7. Database design</h2>
+  <table>
+    <tr><th style="width:22%">Table</th><th>Purpose and key columns</th></tr>
+    <tr><td><code>shops</code></td><td>One row per shop (<code>id</code>, <code>name</code>). Every other row belongs to a shop.</td></tr>
+    <tr><td><code>customers</code></td><td><code>first_name</code>, <code>last_name</code> (English letters), normalized match keys, optional <code>mobile</code>, <code>is_active</code>.</td></tr>
+    <tr><td><code>customer_aliases</code></td><td>Verified alternative spellings (for example the Telugu or Hindi original), with script and language.</td></tr>
+    <tr><td><code>transactions</code></td><td>Append-only ledger: <code>kind</code> (sale, repayment, reversal), <code>total_paise</code>, <code>cash_paise</code>, <code>upi_paise</code>, <code>credit_paise</code>, <code>repayment_paise</code>, <code>repayment_method</code>, <code>balance_delta_paise</code>, <code>reverses_id</code>, <code>idempotency_key</code> (unique per shop).</td></tr>
+    <tr><td><code>conversations</code>, <code>conversation_turns</code></td><td>Chat state and the text of each turn (including transcripts the shopkeeper chose to send).</td></tr>
+    <tr><td><code>pending_actions</code></td><td>The exact previewed request; status pending → confirmed / cancelled / expired / superseded; at most one live action per conversation.</td></tr>
+  </table>
+  <ul>
+    <li><b>Integer paise</b>: every amount is an integer number of paise; floats are never accepted.</li>
+    <li><b>Append-only</b>: corrections are reversal rows; database triggers (migration 0002) block updates and deletes.</li>
+    <li><b>Migrations</b> 0001–0005 run on backend start (<code>alembic upgrade head</code>) and only move the schema forward.</li>
+  </ul>
+  </section>
+</section>
+
+<!-- ============================== AI PROVIDERS ============================== -->
+<section>
+  <h2>8. AI provider integration (Sarvam)</h2>
+  <table>
+    <tr><th style="width:18%">Service</th><th style="width:47%">How DukaanSaathi uses it</th><th>Failure behaviour</th></tr>
+    <tr><td>Sarvam 105B</td><td>Asked only when the rules cannot fully read a message (for example an amount with no cue word).
+        Its answer must use amounts present in the message and agree with the rules; it never decides cash, UPI or udhaar.</td>
+        <td>Deadline 10 s; any error → the rules' result is used.</td></tr>
+    <tr><td>Saaras v4</td><td>Raw audio (WebM / Ogg / MP4, at most 2 MiB, about 28 s) → text for review. Language hint te / hi / en or auto-detect.</td>
+        <td>Deadline 15 s; error shown, typing still works; nothing stored.</td></tr>
+    <tr><td>Bulbul v4 Flash</td><td>Speaks a stored assistant reply (requested by its id) in the reply's language; amounts are read as “350 rupees” / “350 रुपये” / “350 రూపాయలు”.</td>
+        <td>Deadline 10 s; the text reply stays; nothing stored.</td></tr>
+  </table>
+  <h3>Published pricing (Sarvam pricing page, checked 30 November 2026; pay-as-you-go, excluding GST)</h3>
+  <table>
+    <tr><th style="width:30%">Service</th><th>Price</th></tr>
+    <tr><td>Bulbul v4 Flash</td><td>₹2.00 per 1,000 characters (₹1.85 Pro, ₹1.70 Growth)</td></tr>
+    <tr><td>Speech-to-text</td><td>₹0.49 per minute, billed per second</td></tr>
+    <tr><td>Sarvam 105B</td><td>₹10 per million input tokens, ₹25 per million output tokens (introductory pricing, stated to run until the end of 2026)</td></tr>
+  </table>
+  <p class="small">Prices change; refer to the current Sarvam pricing page before budgeting.</p>
+  <div class="note"><b>Live checks (30 November 2026, synthetic data).</b> A Sarvam 105B request returned a structured answer
+    (sale, Demo Customer, ₹350 total, ₹150 cash) in about 0.5 s. Bulbul v4 Flash produced valid MP3 in English, Hindi and
+    Telugu. Saaras v4 transcribed Bulbul-generated (synthetic) speech in all three languages and detected each language.
+    These are spot checks, not an accuracy study.</div>
+
+  <section class="flow">
+  <h2>9. Financial safety and confirmation workflow</h2>
+  <figure>
+    <svg width="640" height="120" viewBox="0 0 640 120" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57534e"/></marker></defs>
+      <g font-size="10" text-anchor="middle">
+        <rect x="4" y="30" width="120" height="48" rx="6" fill="#e0f2fe" stroke="#0369a1"/><text x="64" y="50">LLM proposes</text><text x="64" y="64" font-size="8.5">(optional, gaps only)</text>
+        <rect x="150" y="30" width="120" height="48" rx="6" fill="#dcfce7" stroke="#15803d"/><text x="210" y="50">Backend validates</text><text x="210" y="64" font-size="8.5">amounts, identity, rules</text>
+        <rect x="296" y="30" width="120" height="48" rx="6" fill="#dcfce7" stroke="#15803d"/><text x="356" y="50">Pending action</text><text x="356" y="64" font-size="8.5">text preview, 0 rows</text>
+        <rect x="442" y="30" width="90" height="48" rx="6" fill="#fef3c7" stroke="#b45309"/><text x="487" y="50">Explicit</text><text x="487" y="64">confirm</text>
+        <rect x="556" y="30" width="80" height="48" rx="6" fill="#dcfce7" stroke="#15803d"/><text x="596" y="50">Ledger</text><text x="596" y="64" font-size="8.5">write, once</text>
+      </g>
+      <g stroke="#57534e" stroke-width="1.3" marker-end="url(#c)"><line x1="124" y1="54" x2="149" y2="54"/><line x1="270" y1="54" x2="295" y2="54"/><line x1="416" y1="54" x2="441" y2="54"/><line x1="532" y1="54" x2="555" y2="54"/></g>
+      <text x="487" y="102" font-size="9" text-anchor="middle" fill="#57534e">cancel / expire / new request → nothing saved</text>
+    </svg>
+    <figcaption>Figure 3. The confirmation path. Only the confirm step writes money rows.</figcaption>
+  </figure>
+  <ul>
+    <li><b>The LLM only proposes</b> structured data; it never writes, never gets tools, and its amounts must appear in the message.</li>
+    <li><b>The backend validates</b> amounts (integer paise), the cash / UPI / udhaar split, balances (a repayment above the
+        outstanding balance is refused) and customer identity (exact match; namesakes need surname, mobile or an explicit pick).</li>
+    <li><b>Explicit confirmation</b>: only the confirm endpoint writes, once, idempotently. Cancelling, an expired preview or a
+        new request saves nothing. A voice transcript is reviewed and sent by hand; audio playback never confirms anything.</li>
+    <li><b>UPI is a recorded payment method only</b>: no payment processing, gateway, bank or UPI-app verification.</li>
+    <li>Sale and payment previews are not read aloud; the replies that follow (for example “Saved…”) can be.</li>
+  </ul>
+  </section>
+</section>
+
+<!-- ============================== EVIDENCE ============================== -->
+<section class="flow">
+  <h2>10. Multilingual demonstration evidence</h2>
+  <p>Manual tests by the team in Chrome on Windows with a real microphone and speaker, after the providers were switched to
+     Sarvam (30 November 2026). <b>All names and amounts are synthetic.</b></p>
+  <table>
+    <tr><th style="width:12%">Language</th><th>What was shown</th><th style="width:18%">Result</th></tr>
+    <tr><td>English</td><td>Voice sale → the assistant asked whether ₹150 was cash or UPI → “cash” → preview: total ₹350, cash ₹150,
+        UPI ₹0, udhaar ₹200 → nothing saved before Confirm → saved → spoken reply. Then a ₹100 cash repayment, confirmed;
+        balance question returned ₹100. Replay worked.</td><td><span class="tag t-demo">Demonstrated</span> end to end</td></tr>
+    <tr><td>Hindi</td><td class="indic">“रमेश का कितना बकाया है?” by microphone → two customers named Ramesh Kumar → explicit pick of
+        C-0001 → balance ₹600 → Hindi reply, spoken response and Replay.</td><td><span class="tag t-demo">Demonstrated</span></td></tr>
+    <tr><td>Telugu</td><td class="indic">“డెమో కస్టమర్ బాకీ ఎంత?” by microphone → reply in Telugu naming Demo Customer (C-0004) →
+        spoken through the browser speaker, Replay shown.</td><td><span class="tag t-demo">Demonstrated</span></td></tr>
+  </table>
+  <h3>Daily summary (English, after the backend rebuild)</h3>
+  <p>“Show me today's daily summary.”, “Give me today's summary.” and “Give me today's daily summary.” all returned the same
+     read-only report. <b>Synthetic demonstration data, 30 November 2026:</b></p>
+  <table>
+    <tr><th>Net sales</th><th>Cash sales</th><th>UPI sales</th><th>Credit given</th><th>Customer payments</th></tr>
+    <tr><td>₹350</td><td>₹150</td><td>₹0</td><td>₹200</td><td>₹100</td></tr>
+    <tr><th>Cash collected</th><th>UPI collected</th><th>Total collected</th><th>Current outstanding</th><th>Customers with dues</th></tr>
+    <tr><td>₹250</td><td>₹0</td><td>₹250</td><td>₹1,450</td><td>4</td></tr>
+  </table>
+  <div class="warn">The full sale and repayment workflow was demonstrated in English; Hindi and Telugu were demonstrated for voice
+    interaction and customer / balance lookup. Real-world shop-noise performance, broad accent robustness, representative
+    multilingual accuracy and production deployment have <b>not</b> been validated.</div>
+
+  <section class="flow">
+  <h2>11. Testing results</h2>
+  <table>
+    <tr><th style="width:45%">Check (release audit, commit 55eb24a)</th><th>Result</th></tr>
+    <tr><td>Backend (pytest; temporary databases; providers mocked, no network)</td><td><b>1,170 passed</b>, 0 failed</td></tr>
+    <tr><td>Frontend (Vitest + Testing Library)</td><td><b>181 passed</b> (15 test files)</td></tr>
+    <tr><td>Lint (oxlint), typecheck (tsc), production build</td><td>Passed</td></tr>
+    <tr><td>Python compilation, whitespace check</td><td>Passed</td></tr>
+  </table>
+  <p>The suites test the safety rules directly: nothing is saved before confirmation; cancellation saves nothing; amounts must
+     ground in the message; namesakes are never guessed; transcripts are never sent automatically; spoken replies are off by
+     default; previews are never spoken; the API key never appears in responses or logs.</p>
+  </section>
+</section>
+
+<!-- ============================== PRIVACY ============================== -->
+<section>
+  <h2>12. Privacy, security and limitations</h2>
+  <div class="grid2">
+    <div class="card"><h3>Data sent to Sarvam (only for providers set to <code>sarvam</code>)</h3>
+      <ul><li>LLM: chat text the rules could not fully read.</li>
+          <li>Speech-to-text: recordings the shopkeeper chooses to transcribe.</li>
+          <li>Text-to-speech: the text of replies the shopkeeper asks to hear.</li></ul>
+      <p class="small">These can include customer names and amounts. The backend does not store audio and does not log message text,
+         audio, transcripts or the API key.</p></div>
+    <div class="card"><h3>Provider data retention</h3>
+      <p>Sarvam zero-data-retention (ZDR) configuration has been <b>requested</b>; <b>confirmation from Sarvam is pending</b>.
+         No retention setting is claimed. Until it is confirmed, only synthetic data is used.</p></div>
+    <div class="card"><h3>Authentication and isolation</h3>
+      <p><b>Authentication is not implemented.</b> The <code>X-Shop-Id</code> header only selects a shop for the demo; it is
+         <b>not</b> authentication or authorization, and any client that can reach the API can act on any shop.
+         Production-grade tenant isolation is not yet established.</p></div>
+    <div class="card"><h3>Payments</h3>
+      <p>UPI is recorded as the method the shopkeeper declares. There is no payment processing, gateway, bank or UPI-app
+         verification, and no reconciliation.</p></div>
+  </div>
+  <h3>Not yet validated</h3>
+  <ul>
+    <li>Real-world noisy-shop performance and broad accent robustness.</li>
+    <li>Representative multilingual accuracy (the 33-utterance synthetic evaluation set has not been run in full).</li>
+    <li>Hindi and Telugu pronunciation and wording reviewed by native speakers.</li>
+    <li>iPhone / Safari; the microphone needs HTTPS outside <code>localhost</code>.</li>
+    <li>Production deployment: <b>no production-readiness claim is made.</b></li>
+  </ul>
+
+  <section class="flow">
+  <h2>13. Deployment and setup</h2>
+  <ol>
+    <li><code>git clone https://github.com/Akshu2811/DukaanSaathi.git</code> and <code>cd DukaanSaathi</code>.</li>
+    <li><code>copy .env.example .env</code>; set <code>SARVAM_API_KEY</code> and choose each provider (<code>sarvam</code> or
+        <code>mock</code>). Never commit <code>.env</code>.</li>
+    <li><code>docker compose up -d --build</code>, then open <b>http://localhost:5173</b> (API docs at
+        <b>http://localhost:8000/docs</b>, health at <b>/api/health</b>, providers at <b>/api/capabilities</b>).</li>
+    <li>After changing <code>.env</code>: <code>docker compose up -d --force-recreate backend</code>. After changing code:
+        <code>docker compose up -d --build backend</code> (or <code>frontend</code>).</li>
+    <li>Tests: <code>cd backend; .\.venv\Scripts\python.exe -m pytest</code> and <code>cd frontend; npm test; npm run lint; npm run build</code>.</li>
+  </ol>
+  <p>The database lives on the named volume <code>backend-data</code> and survives rebuilds. <code>docker compose down -v</code>
+     deletes it and should not be used for normal stops. The project uses <code>requirements*.txt</code> and
+     <code>package.json</code> (there is no <code>pyproject.toml</code>).</p>
+  </section>
+</section>
+
+<!-- ============================== ROADMAP + CONCLUSION ============================== -->
+<section>
+  <h2>14. Roadmap</h2>
+  <table>
+    <tr><th style="width:26%">Stage</th><th>Items</th></tr>
+    <tr><td><span class="tag t-nv">Validation</span></td><td>Sarvam ZDR confirmation; native-speaker pronunciation review; the full synthetic evaluation; noisy shops; accent coverage; iPhone Safari.</td></tr>
+    <tr><td><span class="tag t-plan">Hardening</span></td><td>Authentication and per-shop authorization; HTTPS and restricted ports; monitoring; deployment.</td></tr>
+    <tr><td><span class="tag t-plan">Round 3 ideas</span></td><td>Expenses and profit; weekly and monthly reports; inventory and low-stock alerts; guided multilingual onboarding; exports and integrations.</td></tr>
+  </table>
+
+  <section class="flow">
+  <h2>15. Conclusion</h2>
+  <p>DukaanSaathi shows that a shopkeeper can run the core of a kirana ledger by voice in English, Hindi and Telugu without
+     giving an AI model control over money: Sarvam services transcribe, interpret and speak, while deterministic backend code
+     validates every amount and identity and nothing is saved without an explicit confirmation. The prototype is implemented,
+     covered by 1,351 automated tests and demonstrated end to end in English, with Hindi and Telugu demonstrated for voice
+     lookups. Provider data-retention confirmation, real-world validation and security hardening are the next steps before any
+     use with real customer data.</p>
+  </section>
+
+  <section class="flow">
+  <h2>16. References</h2>
+  <ol class="small">
+    <li>DukaanSaathi repository: https://github.com/Akshu2811/DukaanSaathi (README, docs/architecture.md, docs/providers.md, docs/voice-evaluation.md).</li>
+    <li>Sarvam AI pricing: https://docs.sarvam.ai/api/getting-started/pricing (checked 30 November 2026).</li>
+    <li>Sarvam AI Bulbul models: https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul</li>
+    <li>Sarvam AI speech-to-text API: https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe</li>
+    <li>Sarvam AI text-to-speech API: https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert</li>
+    <li>Sarvam AI data retention: https://docs.sarvam.ai/api/platform/data-retention</li>
+  </ol>
+  </section>
+</section>
+
+</body>
+</html>
