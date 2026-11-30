@@ -3,7 +3,7 @@
 import pytest
 
 from app.modules.assistant.nlu.language import detect
-from app.modules.assistant.nlu.requests import AliasRequest, QueryRequest, RegisterRequest, understand
+from app.modules.assistant.nlu.requests import AliasRequest, QueryRequest, RegisterRequest, surname_answer, understand
 
 
 @pytest.mark.parametrize(
@@ -126,3 +126,59 @@ def test_spoken_mobile_groups_are_one_number() -> None:
     assert understand("+91 98765 43210").phone == "919876543210"
     assert understand("98765 43210").phone == "9876543210"
     assert understand("500").phone is None
+
+
+# --- surname_answer: a short reply to the surname question (manual-test fix, 2026-11-30) ---
+
+
+@pytest.mark.parametrize(
+    ("text", "surname"),
+    [
+        ("Customer", ["Customer"]),
+        ("The surname is Customer", ["Customer"]),
+        ("It's Customer", ["Customer"]),
+        ("कस्टमर", ["कस्टमर"]),
+        ("కస్టమర్", ["కస్టమర్"]),
+    ],
+)
+def test_surname_answer_accepts_app_words_as_a_plain_answer(text: str, surname: list[str]) -> None:
+    assert surname_answer(understand(text)) == surname
+
+
+def test_surname_answer_after_the_surname_word() -> None:
+    parsed = understand("His surname is Customer.")
+    at = next(i for i, t in enumerate(parsed.tokens) if t.text == "surname")
+    assert surname_answer(parsed, at + 1) == ["Customer"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["500", "Cash", "UPI", "paid 200", "what?", "yes", "no", "cancel", "9876543210", "How much does Ravi owe?",
+     "add a new customer", "one two three", "Ramesh took goods worth 500", "sir", "today"],
+)
+def test_surname_answer_refuses_anything_else(text: str) -> None:
+    assert surname_answer(understand(text)) == []
+
+
+# --- "daily" and "give" are request words, not names (manual test, 2026-11-30) -------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Show me today's daily summary.", "Give me today's summary", "daily summary",
+     "How much did I sell today? Give me a summary of today's sales, cash, UPI, credit and collections."],
+)
+def test_daily_and_give_phrasings_are_summary_questions(text: str) -> None:
+    request = understand(text).request
+    assert isinstance(request, QueryRequest) and request.kind == "summary" and request.names == []
+
+
+def test_give_with_an_amount_is_still_not_a_question() -> None:
+    parsed = understand("Ramesh give 500 cash")
+    assert parsed.request is None and parsed.first_name == "Ramesh"
+    assert [m.paise for m in parsed.money] == [50_000]
+
+
+def test_give_does_not_hide_a_customer_in_a_balance_question() -> None:
+    request = understand("Give me Ravi Teja's balance").request
+    assert isinstance(request, QueryRequest) and request.kind == "balance" and request.names == ["Ravi", "Teja"]

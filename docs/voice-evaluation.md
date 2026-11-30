@@ -1,7 +1,38 @@
 # Voice evaluation (milestone 2E-5)
 
-Status: **live evaluation not run yet.** It is blocked by the privacy gate below. Everything
-marked "Not tested" has not been tested; nothing here claims live quality.
+Status (30 November 2026): **live spot checks and a manual browser demonstration done, with
+synthetic data only** (see "Live results" below). The full 33-utterance fixture has not been
+run, and Sarvam's zero-data-retention confirmation is still pending. Everything marked "Not
+tested" has not been tested; nothing here claims statistically validated accuracy.
+
+## Live results (30 November 2026, synthetic data)
+
+The team switched all three providers to `sarvam` for a controlled prototype test with
+synthetic data only (ZDR confirmation still pending).
+
+**Live API calls** (the app's own provider classes and the running backend):
+
+| Check | Result |
+|---|---|
+| Sarvam 105B: "Demo Customer 350 ka saaman, 150 cash" | Pass: structured answer (sale, Demo Customer, ₹350 total, ₹150 cash) in 0.46 s |
+| Sarvam 105B inside the app: "Demo Customer 350 150" | Pass: the model set the total and the paid amount; the app then asked "Was ₹150 paid in cash or by UPI?" (rules alone ask which amount is which) |
+| Bulbul v4 Flash: en `aparna_en_companion`, hi `aparna_hi_customer`, te `kavitha_te_conversation` (+ `pooja_te_conversation` for comparison) | Pass: valid MP3 in all four cases (about 6–11 s of audio) |
+| Saaras v4 on Bulbul-generated (synthetic) speech, no language hint | Pass: Hindi and Telugu word for word; English with amounts spelled as words but read as the same amounts; language detected with p ≥ 0.999 |
+| End to end through the app on a temporary database: speech → transcript → preview (₹350 / ₹150 cash / ₹200 udhaar) → 0 rows before confirm → confirm → balance ₹200 → spoken "Saved" reply → ₹100 repayment → balance ₹100 | Pass |
+| Running backend: `POST /api/voice/transcriptions` and `POST /api/voice/speech` | Pass: HTTP 200 (`audio/mpeg`, `Cache-Control: no-store` for speech) |
+
+**Manual browser demonstration by the team** (Chrome, real microphone and speaker):
+
+| Language | What was shown | Result |
+|---|---|---|
+| English | Sale by voice → "cash or UPI?" answered → preview ₹350 / ₹150 cash / ₹0 UPI / ₹200 udhaar → nothing saved before Confirm → saved → spoken reply; ₹100 repayment confirmed → balance ₹100, retrieved by a balance question; Replay worked | Pass |
+| Hindi | "रमेश का कितना बकाया है?" → two Ramesh Kumar customers → explicit pick → ₹600 → Hindi reply, spoken response and Replay available | Pass |
+| Telugu | "డెమో కస్టమర్ బాకీ ఎంత?" → Telugu reply naming Demo Customer (C-0004) → spoken through the speaker, Replay shown | Pass |
+
+The full sale and repayment workflow was demonstrated in English; Hindi and Telugu were
+demonstrated for voice interaction and customer / balance lookup. Real-world shop noise,
+accent coverage, representative multilingual accuracy and production deployment have not been
+validated. Pronunciation has not been rated systematically by native speakers.
 
 Result labels: **Pass**, **Partial**, **Fail**, **Not tested**. Each result says where it
 comes from: automated tests (mocked providers), live provider, manual browser, or a device
@@ -34,8 +65,8 @@ without that flag. Use the synthetic fixture only: never real customers, mobiles
 | Spoken replies OFF by default; mic never enables them | Pass | automated tests |
 | Previews and history never spoken; Stop / Replay; autoplay fallback | Pass | automated tests (fake audio) |
 | Voice cannot bypass sale / repayment confirmation, UPI or identity rules | Pass | automated tests + code review |
-| Real Saaras / Bulbul behaviour, quality, latency | Not tested | needs the privacy gate |
-| Real browsers and devices | Not tested | needs a person at the device |
+| Real Saaras / Bulbul behaviour | Pass (spot checks) | live calls, 30 Nov (see "Live results") |
+| Real browser (Chrome, microphone and speaker) | Pass (demonstration) | manual test by the team, 30 Nov |
 
 Offline parser check of the synthetic utterances (no provider): every expected text reads with
 the intended amounts and request kind, including lakhs ("1,25,000") and number words ("ek
@@ -96,16 +127,16 @@ Recommend a speaker change only with recorded evidence; never change it silently
 
 | Category | Result | Source |
 |---|---|---|
-| STT correctness | Not tested | |
-| Language detection | Not tested | |
+| STT correctness | Partial: spot checks and the browser demonstration passed; full fixture not run | live calls + manual test |
+| Language detection | Partial: en / hi / te detected in spot checks | live calls |
 | Code-mixing | Not tested | |
-| Financial accuracy (amounts, cash / UPI / udhaar) | Not tested (live); Pass (parser, offline) | |
-| TTS quality | Not tested | |
-| Latency | Not tested | |
-| Browser reliability | Not tested | |
-| Safety (confirmation, preview exclusion) | Pass | automated tests |
+| Financial accuracy (amounts, cash / UPI / udhaar) | Pass in the English demonstration; Pass (parser, offline) | manual test + parser |
+| TTS quality | Partial: audio generated and played; pronunciation not rated by native speakers | live calls + manual test |
+| Latency | Partial: LLM ~0.5 s, STT ~0.4–0.6 s, TTS ~1.5–3 s in spot checks | live calls |
+| Browser reliability | Partial: Chrome on Windows demonstrated; iPhone Safari not tested | manual test |
+| Safety (confirmation, preview exclusion) | Pass | automated tests + manual test |
 | Error handling | Pass | automated tests |
-| User experience | Not tested | |
+| User experience | Partial: one team demonstration, no user study | manual test |
 
 ## 5. Browser and device checklist (user-performed)
 

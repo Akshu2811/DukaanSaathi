@@ -50,7 +50,13 @@ from app.modules.assistant.nlu.grounding import (
     said_method,
 )
 from app.modules.assistant.nlu.roles import assign_roles
-from app.modules.assistant.nlu.requests import AliasRequest, QueryRequest, RegisterRequest, name_run
+from app.modules.assistant.nlu.requests import (
+    AliasRequest,
+    QueryRequest,
+    RegisterRequest,
+    name_run,
+    surname_answer,
+)
 from app.modules.assistant.nlu.rules import Parsed, capitalize, extract_name
 from app.modules.customers.models import Customer
 from app.modules.customers.normalize import (
@@ -1255,14 +1261,19 @@ class Turn:
             p["mobile"] = parsed.phone
             changed = True
         surname_at = next((i for i, t in enumerate(parsed.tokens) if t.text in lx.SURNAME_WORDS), None)
+        awaiting = p.get("awaiting")
         if surname_at is not None:
-            names = name_run(parsed.raw, parsed.tokens, surname_at + 1)
+            # "The surname is Customer": the name reader skips app words like "customer", so a
+            # short, plain answer is also read as the surname (never one with an amount,
+            # payment, question or yes / no: see surname_answer).
+            names = name_run(parsed.raw, parsed.tokens, surname_at + 1) or surname_answer(parsed, surname_at + 1)
             if names:
                 p["last"] = " ".join(names)
                 changed = True
         elif not changed:
             names = name_run(parsed.raw, parsed.tokens)
-            awaiting = p.get("awaiting")
+            if not names and awaiting == "surname":
+                names = surname_answer(parsed)  # "Customer", as the answer to the surname question
             if names and awaiting == "surname":
                 p["last"] = " ".join(names)
                 changed = True
