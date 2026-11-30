@@ -65,6 +65,16 @@ function HomeScreen({ status, onRetry, chat }: { status: SystemStatus; onRetry: 
         onSaved={() => setSaved((n) => n + 1)}
         languageOverride={chat.languageOverride}
         onLanguage={chat.onLanguage}
+        // The microphone appears only when the backend has a working speech-to-text provider.
+        voiceInput={
+          status.state === 'ready' &&
+          status.capabilities.providers.some((provider) => provider.kind === 'stt' && provider.available)
+        }
+        // Spoken replies are offered only when the backend has a working text-to-speech provider.
+        voiceOutput={
+          status.state === 'ready' &&
+          status.capabilities.providers.some((provider) => provider.kind === 'tts' && provider.available)
+        }
       />
       <DashboardScreen key={saved} />
       <SystemStatusPanel status={status} onRetry={onRetry} />

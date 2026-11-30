@@ -7,7 +7,7 @@ Check these details again before Phase 3/4 starts, because Sarvam changes model 
 | Capability | Model(s) | Telugu | Hindi | English | Notes |
 |---|---|---|---|---|---|
 | Speech-to-text | `saaras:v4` (default/recommended); v3 legacy; v2.5 deprecated | te-IN ✔ | hi-IN ✔ | en-IN ✔ | `POST https://api.sarvam.ai/speech-to-text`, multipart. Auto-detect: omit `language_code` or send `"unknown"`. The response includes `language_code` (may be null) and `language_probability`. Sync REST limit: **30 s** of audio. Accepts WAV, MP3, AAC, FLAC, OGG/Opus, M4A, **WebM** (format auto-detected). |
-| Text-to-speech | `bulbul:v3` (default), `bulbul:v4-flash` (latest) | te-IN ✔ | hi-IN ✔ | en-IN ✔ | `POST https://api.sarvam.ai/text-to-speech`. Max 2,500 characters per REST call. Returns base64 audio (WAV by default). Speaker names differ between v3 and v4: v3 names are not valid on v4. |
+| Text-to-speech | `bulbul:v4-flash` (latest, used by the app), `bulbul:v3` (API default) | te-IN ✔ | hi-IN ✔ | en-IN ✔ | `POST https://api.sarvam.ai/text-to-speech`. Max 2,500 characters per REST call. Returns base64 audio (WAV by default). Speaker names differ between v3 and v4: v3 names are not valid on v4. |
 | Chat / LLM | `sarvam-105b`, `sarvam-105b-conversations` (`sarvam-m` is **no longer available**; `sarvam-30b` deprecated) | ✔ | ✔ | ✔ | `POST https://api.sarvam.ai/v1/chat/completions`. **Re-checked 2026-11-29, docs and a live call:** `response_format` `{"type": "json_schema", "json_schema": {name, schema, strict: true}}` is honoured by `sarvam-105b`; `reasoning_effort: null` turns reasoning off (0 reasoning tokens); the answer is `choices[0].message.content` (reasoning, when on, is in `reasoning_content`); errors are `{"error": {message, code, request_id}}` with codes such as `insufficient_quota_error`, `rate_limit_exceeded_error`, `invalid_api_key_error`. 128K context; `max_tokens` defaults to 2048. |
 
 - Auth header for all endpoints: `api-subscription-key: <key>`.
@@ -111,18 +111,95 @@ page, the speech-to-text overview, the pricing page and the data-retention page.
   default** until an owner sets a retention period (Settings → Workspace → Data policy;
   0 days is available). Set it to 0 days before live voice testing.
 
-Still to verify by a live call (2E-5, with recorded clips):
+### Text-to-speech (milestone 2E-2), checked against the docs on 2026-11-30, no live call yet
+
+Sources: docs.sarvam.ai `api-reference-docs/text-to-speech/convert`, the Bulbul model page,
+the text-to-speech voices page, the REST guide, the pricing page and the best-practices page.
+
+- **Verified in the docs:** `POST /text-to-speech`, JSON, header `api-subscription-key`.
+  Required: `text` (one string, at most **2,500** characters on REST) and `language_code`
+  (`en-IN`, `hi-IN`, `te-IN`, ...). The field is **`language_code`**; `target_language_code`
+  does not appear in the docs. Optional: `model` (**`bulbul:v4-flash`**, "latest, recommended
+  for new integrations", used by the app; `bulbul:v3` is the API default when omitted; "both
+  models share the same request format, limits and parameters"), `speaker` (lowercase,
+  case-sensitive; for v4-flash a persona `<name>_<language>_<style>`; a speaker of the other
+  model is a 400), `output_audio_codec` (`mp3`, `wav` default, ...), `speech_sample_rate`
+  (22050 default for both models), `enable_preprocessing` (normalizes numbers and dates;
+  default false), `pace`, `pitch`, `loudness`, `temperature` (not sent: defaults). Answer:
+  `{request_id, audios: [base64]}`. Errors `{"error": {request_id, message, code}}`: 400, 403,
+  422, 429 (documented as "Quota Exceeded"; a rate limit is also 429, told apart by
+  `insufficient_quota_error` against `rate_limit_exceeded_error`), 500.
+- **Published price** (pricing page, re-checked 2026-11-30), per 1,000 characters, excluding
+  GST: **Bulbul v4 Flash ₹2.00** pay-as-you-go (₹1.85 Pro, ₹1.70 Growth); Bulbul v3 ₹3.00.
+  Limits are the same for both: 60 REST requests per minute on pay-as-you-go.
+- **Personas per language** (v4-flash; IDs copied from Sarvam's voices page):
+
+  | Language | App default | Why | Other documented options |
+  |---|---|---|---|
+  | en-IN | `aparna_en_companion` | Sarvam's first "customer care & empathetic support" pick for English | `sanchita_en_companion`, `ishita_en_customer`, `simran_en_customer`, `shalini_en_customer`, ... (62 English personas) |
+  | hi-IN | `aparna_hi_customer` | Sarvam's first "customer care" pick for Hindi; same voice name as English | `aarti_hi_customer`, `shubh_hi_customer`, `ritu_hi_customer`, ... (116 Hindi, 13 Hindi-English) |
+  | te-IN | `kavitha_te_conversation` | Sarvam recommends no Telugu persona; one of the two conversation-style ones | `pooja_te_conversation`, `kavitha_te_narration`, `tarun_te_narration` (4 Telugu personas in total) |
+
+  Configurable: `SARVAM_TTS_SPEAKER_EN`, `_HI`, `_TE`. A v4 persona must carry its
+  language's tag (`en` or `enhi` for English, `hi` or `enhi` for Hindi, `te` for Telugu): a
+  mismatch is refused without a call, so one language is never read with another language's
+  persona. (`bulbul:v3` with v3 speaker names, for example `ishita`, still works if
+  `SARVAM_TTS_MODEL=bulbul:v3`.)
+- **Not documented (so not relied on):** the HTTP status of an invalid key (401 or 403; both
+  mean `auth`), persona gender, a recommended te-IN persona, and how Bulbul reads ₹ or digits
+  inside Hindi and Telugu text. The app never sends ₹ (see "Spoken text" below);
+  `SARVAM_TTS_PREPROCESSING` (default true) turns on Sarvam's documented number
+  normalization. **Live voice quality of these personas has not been verified** (2E-5).
+- `TTS_PROVIDER=sarvam` with `SARVAM_API_KEY` uses `SarvamTextToSpeech`
+  (`app/providers/sarvam_tts.py`, standard-library HTTP). Request: `model`
+  (`SARVAM_TTS_MODEL`, `bulbul:v4-flash`), the language's persona, `output_audio_codec: mp3`,
+  `speech_sample_rate: 22050`, `enable_preprocessing`. The answer must hold exactly one valid
+  base64 audio that starts like an MP3 file; otherwise it is `malformed`. Speech answers may
+  be up to 4 MB (the LLM and STT keep 1 MB). `SARVAM_TTS_TIMEOUT_SECONDS` (10 s),
+  `VOICE_TTS_REQUESTS_PER_MINUTE` (30).
+- **Capacity:** its own pool of 4 threads (`TTS_POOL`), independent of the LLM's and STT's,
+  with the same guarantees and limits as the others (see 2E-1 above).
+- **Endpoint** `POST /api/voice/speech` with `{"turn_id": <int>}` and nothing else (extra
+  fields such as `text` are refused with 422). It reads that turn **only if it belongs to the
+  requesting shop's conversation** (`X-Shop-Id`, demo-level, not authentication), refuses a
+  user message, builds the spoken text on the backend, ends the database transaction, then
+  calls Sarvam. Answer: the MP3 bytes, `Content-Type: audio/mpeg`, `Cache-Control: no-store`.
+  The audio is generated on demand and never stored (no database row, no file). It is never
+  called by the chat: the app asks for it explicitly, and only when the shopkeeper turns
+  spoken replies on (2E-4, off by default).
+- **Errors:** 404 `TURN_NOT_FOUND` (unknown or another shop's turn: the same answer, so
+  nothing leaks), 422 `TURN_NOT_SPEAKABLE` (a user message), 422 `NOTHING_TO_SPEAK`, 422 for
+  a malformed body, 429 `VOICE_RATE_LIMITED`, 503 `VOICE_UNAVAILABLE` with `details.reason`:
+  `not_configured`, `timeout`, `busy`, `auth`, `quota`, `rate_limited`, `rejected`,
+  `provider_error`, `malformed`, `unreachable`, `unavailable`. A failure never changes the
+  stored reply, the preview or the ledger: the text reply stands as it is.
+- **Spoken text** (`app/modules/voice/speech_text.py`): the full visible reply, without
+  evidence brackets, customer codes and `#` references; `₹1,25,050.50` is read as
+  "125050 rupees and 50 paise" (रुपये / पैसे, రూపాయలు / పైసలు) with the backend's own digits
+  (number words are left to Bulbul, so no amount is re-spelled by hand), dates with localized
+  month names, `%`, `→` and a minus sign as words; at most about 600 characters, cut only
+  between sentences (or between comma-separated parts of one long sentence). Hindi and
+  Telugu wording needs a native speaker's review.
+- **Privacy:** with `TTS_PROVIDER=sarvam`, the spoken text of the replies the shopkeeper
+  asks to hear (which can include customer names and amounts) is sent to Sarvam. The key
+  stays on the backend; neither the key, the text nor the audio is logged. Sarvam's own
+  retention follows the workspace's data policy (see 2E-1): set it to 0 days before live
+  voice testing.
+
+Live evaluation plan, script (`backend/scripts/evaluate_voice.py`, gated on the retention
+check) and results: `docs/voice-evaluation.md`. Still to verify by a live call (2E-5):
 - transcription quality for te / hi / en and code-mixed speech (names, amounts as digits or
   words), `transcribe` against `codemix` mode, and browser WebM / MP4 recordings;
 - the quality of auto-detection on short Telugu utterances;
-- how TTS speaks amounts in Telugu and Hindi;
+- how Bulbul v4 Flash speaks amounts (digits with रुपये / రూపాయలు), dates and "UPI" in Telugu and
+  Hindi, with and without `enable_preprocessing`, and whether the chosen speakers sound right;
 - end-to-end latency.
 
 ## Provider selection
 
 The `STT_PROVIDER`, `TTS_PROVIDER` and `LLM_PROVIDER` environment variables choose the
 provider. `mock` is the default; `LLM_PROVIDER=sarvam` is implemented since milestone 2D
-and `STT_PROVIDER=sarvam` since 2E-1 (`TTS_PROVIDER=sarvam` comes in 2E-2). If a provider is unknown, not yet
+`STT_PROVIDER=sarvam` since 2E-1 and `TTS_PROVIDER=sarvam` since 2E-2. If a provider is unknown, not yet
 implemented, or missing its key, the backend falls back to `mock` and reports the reason
 at `GET /api/capabilities`. The app never fails to start because of provider
 configuration.

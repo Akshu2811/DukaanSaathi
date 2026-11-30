@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from app.providers import registry
 from app.providers.base import ProviderUnavailableError
 from app.providers.registry import build_providers
 from tests.conftest import make_settings
@@ -16,11 +17,13 @@ def test_defaults_are_mock_and_unavailable(tmp_path: Path) -> None:
         assert status.reason is None
 
 
-def test_planned_provider_falls_back_to_mock(tmp_path: Path) -> None:
+def test_planned_provider_falls_back_to_mock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Since 2E-2 every kind has a Sarvam provider; a planned-but-missing one still falls back.
+    monkeypatch.delitem(registry._TTS_FACTORIES, "sarvam")
     providers = build_providers(
         make_settings(tmp_path, tts_provider="Sarvam", sarvam_api_key="test-key")
     )
-    tts = providers.statuses[1]  # Sarvam TTS comes in milestone 2E-2
+    tts = providers.statuses[1]
     assert tts.requested == "sarvam"
     assert tts.active == "mock"
     assert tts.reason is not None and "not implemented" in tts.reason

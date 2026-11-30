@@ -52,6 +52,23 @@ class Settings(BaseSettings):
     # keyed by X-Shop-Id (not authentication).
     voice_stt_requests_per_minute: int = Field(default=20, ge=1)
 
+    # Text-to-speech with TTS_PROVIDER=sarvam (milestone 2E-2; see docs/providers.md).
+    sarvam_tts_model: str = "bulbul:v4-flash"
+    # One bulbul:v4-flash persona per language (<name>_<language>_<style>; see docs/providers.md).
+    # en / hi: Sarvam's first "customer care" recommendations; te: one of the two documented
+    # Telugu conversation personas (Sarvam recommends none for te-IN). A persona's language tag
+    # must match its language: the provider refuses a mismatch instead of using another
+    # language's voice. (bulbul:v3 speaker names such as "ishita" still work with bulbul:v3.)
+    sarvam_tts_speaker_en: str = "aparna_en_companion"
+    sarvam_tts_speaker_hi: str = "aparna_hi_customer"
+    sarvam_tts_speaker_te: str = "kavitha_te_conversation"
+    # Sarvam's documented number / date normalization before synthesis (default off at Sarvam).
+    sarvam_tts_preprocessing: bool = True
+    # How long a speech request waits for Sarvam; the background call can run longer.
+    sarvam_tts_timeout_seconds: float = Field(default=10.0, gt=0)
+    # Spoken replies per shop per minute, per backend process (a demo-level credit guard).
+    voice_tts_requests_per_minute: int = Field(default=30, ge=1)
+
     # How long an assistant preview can be confirmed before it expires.
     assistant_pending_ttl_seconds: int = 600
 

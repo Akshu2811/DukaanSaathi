@@ -38,7 +38,7 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
   - `app/core/`: settings (`config.py`), engine and session (`db.py`), languages.
   - `app/providers/`: STT/TTS/LLM interfaces (`base.py`), mocks, `sarvam.py` (the Sarvam LLM,
     2D; standard-library HTTP, key only in the header, never logged), `sarvam_speech.py`
-    (Saaras STT, 2E-1), `pool.py` (a bounded thread pool per provider kind: caller deadline,
+    (Saaras STT, 2E-1), `sarvam_tts.py` (Bulbul v4 Flash TTS, 2E-2; persona must match its language), `pool.py` (a bounded thread pool per provider kind: caller deadline,
     busy = refuse at once, slots returned on done or cancel), and `registry.py`
     (unknown, unimplemented or keyless providers fall back to mock).
   - `app/api/system.py`: `GET /api/health` (503 if the DB is down or migrations are pending)
@@ -65,6 +65,9 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
     - `voice/`: 2E. `POST /api/voice/transcriptions` (raw audio body → text for review; checks
       in `audio.py`, per-shop in-memory limit in `limits.py`). Never stores audio or
       transcripts, never calls the assistant, never writes; rolls back the shop check first.
+      `POST /api/voice/speech {turn_id}` (2E-2): MP3 for one stored assistant turn of the
+      requesting shop only, spoken text built by `speech_text.py` (never browser text); reads
+      the turn, rolls back, then calls Bulbul. Never stores audio; never triggered by the chat.
   - `app/core/`: `errors.py` (`DomainError` → `{"error": {code, message, details}}`), `money.py`
     (`Paise` = StrictInt), `clock.py` (`app.state.clock`, replaced in tests).
   - `alembic/`: migrations. SQLite uses `render_as_batch=True`. `0002` adds the append-only
@@ -82,6 +85,15 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
   which Vite proxies to `VITE_API_PROXY_TARGET` (default `http://localhost:8000`).
   - Hash routes live in `src/router.ts`. Screens are in `src/features/*`. API calls go
     through `src/api/client.ts`, which throws `ApiError` with the backend's error `code`.
+  - Voice input (2E-3): `src/features/voice/` (`useVoiceRecorder` = MediaRecorder with track
+    cleanup and the 28 s limit, `useVoiceInput` = one upload to `/api/voice/transcriptions`,
+    `VoiceControls`). A transcript only fills the composer: never auto-send it. Tests use
+    `src/test/fakeMedia.ts`; `mockApi` records raw bodies, headers and the query string, and
+    can answer with a `blob`.
+  - Spoken replies (2E-4): `useSpokenReplies` (OFF by default, only the switch changes it),
+    `useVoicePlayback` (one `<audio>`, object URLs revoked, stop on new answer / mic / unmount),
+    `SpeechControls`. A reply is speakable only if it leaves no pending action
+    (`speakableTurns` in `ChatScreen.tsx`); history is never read.
   - Money: `src/lib/money.ts` parses rupee strings into integer paise without float math.
     The UI never decides balances or credit; it shows the server's preview and response.
     A form may compute an integer-paise display hint (the sale form's "₹X will be udhaar"
@@ -102,7 +114,10 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
 - Pinned Python dependencies live in `backend/requirements*.txt` (Python 3.13). Node 24.
 - Automated tests never call Sarvam: providers are tested with canned HTTP responses and the
   chat with a fake LLM. `backend/scripts/evaluate_llm.py` is the manual live evaluation (uses
-  the real key from `.env`, about 60 small calls).
+  the real key from `.env`, about 60 small calls). `backend/scripts/evaluate_voice.py` is the
+  manual live voice evaluation (synthetic fixture `tests/fixtures/voice_eval.json`); it refuses
+  to run without `--confirm-retention`: never run it before the user confirms Sarvam's
+  workspace retention setting. Results go to `docs/voice-evaluation.md`.
 - Every new backend feature gets pytest coverage. Tests use temporary SQLite files through
   `tests/conftest.py`'s `make_settings` (ignores the real `.env`). `tests/api.py` has the request
   helpers, and the `clock` fixture controls timestamps.

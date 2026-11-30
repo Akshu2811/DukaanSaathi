@@ -442,3 +442,14 @@ export type AssistantMessage = (
   /** The app's manual language choice; omitted in Auto mode. */
   language_override?: LanguageCode
 }
+
+// --- Voice (milestone 2E) --------------------------------------------------------------------
+
+/** POST /voice/transcriptions: what the shopkeeper said, for review. Nothing is saved or sent. */
+export interface TranscriptionResponse {
+  text: string
+  /** te / hi / en; null if another language was detected or none was reported. */
+  language: LanguageCode | null
+  /** Sarvam's confidence in the detected LANGUAGE (0 to 1), not in the words. */
+  language_probability: number | null
+}

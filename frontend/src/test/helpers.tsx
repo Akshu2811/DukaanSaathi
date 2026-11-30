@@ -11,13 +11,18 @@ export function renderWithI18n(ui: ReactElement, language: LanguageCode = 'en') 
   return render(<I18nContext.Provider value={makeI18n(language)}>{ui}</I18nContext.Provider>)
 }
 
-type Reply = { status?: number; body: unknown }
+/** A JSON reply, or a binary one (`blob`, sent with the blob's type as Content-Type). */
+type Reply = { status?: number; body: unknown; blob?: Blob }
 type Route = Reply | ((body: unknown) => Reply)
 
 export interface RecordedCall {
   method: string
   path: string
+  /** Parsed JSON for JSON requests; the raw body (for example an audio Blob) otherwise. */
   body: unknown
+  /** The query string, e.g. "?language=te", or "". */
+  query: string
+  headers: Record<string, string>
 }
 
 /**
@@ -32,14 +37,21 @@ export function mockApi(routes: Record<string, Route>) {
       const url = new URL(String(input), 'http://localhost')
       const method = (init?.method ?? 'GET').toUpperCase()
       const path = url.pathname.replace(/^\/api/, '')
-      const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined
-      calls.push({ method, path, body })
+      const raw = init?.body
+      const body: unknown = typeof raw === 'string' ? (raw ? JSON.parse(raw) : undefined) : (raw ?? undefined)
+      const headers = Object.fromEntries(new Headers(init?.headers).entries())
+      calls.push({ method, path, body, query: url.search, headers })
       const route = routes[`${method} ${path}`]
       const reply: Reply = !route
         ? { status: 500, body: { error: { code: 'UNKNOWN', message: `No mock for ${method} ${path}` } } }
         : typeof route === 'function'
           ? route(body)
           : route
+      if (reply.blob) {
+        // The bytes, not the Blob: jsdom's Blob is not the runtime's, and would be sent as text.
+        const bytes = new Uint8Array(await reply.blob.arrayBuffer())
+        return new Response(bytes, { status: reply.status ?? 200, headers: { 'Content-Type': reply.blob.type } })
+      }
       return new Response(JSON.stringify(reply.body), {
         status: reply.status ?? 200,
         headers: { 'Content-Type': 'application/json' },

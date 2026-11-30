@@ -18,6 +18,11 @@ import type {
 } from '../../api/types.ts'
 import { Button, Card, ErrorBanner, Loading } from '../../components/ui.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
+import { ReplyAudio, SpokenRepliesSwitch } from '../voice/SpeechControls.tsx'
+import { MicButton, ReviewBanner, VoicePanel } from '../voice/VoiceControls.tsx'
+import { useSpokenReplies } from '../voice/useSpokenReplies.ts'
+import { useVoiceInput } from '../voice/useVoiceInput.ts'
+import { useVoicePlayback } from '../voice/useVoicePlayback.ts'
 import { AssistantResultCard } from './AssistantResultCard.tsx'
 import { ChoiceCards } from './ChoiceCards.tsx'
 import { PendingActionCard } from './PendingActionCard.tsx'
@@ -66,14 +71,33 @@ interface Props {
   languageOverride?: LanguageCode | null
   /** Reports the conversation's language, so the app can follow it in Auto mode. */
   onLanguage?: (language: LanguageCode) => void
+  /** Show the microphone: the backend reports speech-to-text as available (2E-3). */
+  voiceInput?: boolean
+  /** Offer spoken replies: the backend reports text-to-speech as available (2E-4). */
+  voiceOutput?: boolean
 }
+
+/**
+ * The assistant turns of a reply that may be spoken: the new ones, and only when the reply
+ * leaves nothing waiting for confirmation. Turns are not marked as previews, so a reply that
+ * shows or keeps a pending sale or payment is never spoken (neither its preview nor its
+ * "say yes to save" prompt). History loaded with the page is never classified.
+ */
+function speakableTurns(before: AssistantConversation, after: AssistantConversation): number[] {
+  if (after.pending_action !== null) return []
+  const known = new Set(before.turns.map((turn) => turn.id))
+  return after.turns.filter((turn) => turn.role === 'assistant' && !known.has(turn.id)).map((turn) => turn.id)
+}
+
+/** The chat endpoint's limit on one message (MessageIn.text). */
+const MAX_MESSAGE_CHARS = 500
 
 /**
  * The text assistant (milestone 2A). The backend decides everything: what was understood,
  * which customer, which amount is which. This screen only shows the conversation and sends
  * text, card taps, and explicit Confirm / Cancel.
  */
-export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Props) {
+export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voiceInput = false, voiceOutput = false }: Props) {
   const { t } = useI18n()
   const [conversation, setConversation] = useState<AssistantConversation | null>(null)
   const [text, setText] = useState('')
@@ -81,7 +105,30 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
   const [error, setError] = useState<unknown>(null)
   // The latest read-only answer (balance, history, summary). Replaced by the next reply.
   const [result, setResult] = useState<AssistantResult | null>(null)
+  // A transcript in the composer that the shopkeeper has not sent yet (2E-3). It is never
+  // sent automatically: only the Send button sends it, as an ordinary typed message.
+  const [review, setReview] = useState<{ language: LanguageCode | null } | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const voice = useVoiceInput({
+    language: languageOverride,
+    onTranscript: (heard) => {
+      setText(heard.text)
+      setReview({ language: heard.language })
+      inputRef.current?.focus() // ready to correct names, amounts and cash / UPI
+    },
+  })
+  const recording = voice.recorderState !== 'idle'
+  // Spoken replies (2E-4): OFF unless the shopkeeper turns the switch on.
+  const [spokenReplies, setSpokenReplies] = useSpokenReplies()
+  const playback = useVoicePlayback()
+  // Assistant turns received in this page view that may be spoken (see speakableTurns).
+  const [speakable, setSpeakable] = useState<number[]>([])
+  const autoSpoken = useRef(new Set<number>()) // each turn is read automatically at most once
+  const speakNow = useRef(false)
+  useEffect(() => {
+    speakNow.current = voiceOutput && spokenReplies
+  }, [voiceOutput, spokenReplies])
 
   useEffect(() => {
     let active = true
@@ -103,8 +150,9 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
     endRef.current?.scrollIntoView?.({ block: 'nearest' })
   }, [turnCount])
 
-  async function run(call: () => Promise<AssistantReply>) {
-    if (!conversation) return
+  /** Run one assistant call. True if it succeeded. */
+  async function run(call: () => Promise<AssistantReply>): Promise<boolean> {
+    if (!conversation) return false
     setBusy(true)
     setError(null)
     try {
@@ -112,12 +160,24 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
       setConversation(reply.conversation)
       setResult(reply.result ?? null)
       if (reply.transaction && !reply.replayed) onSaved?.()
+      if (voiceOutput) {
+        playback.stop() // a new answer: the previous reply stops talking
+        const eligible = speakableTurns(conversation, reply.conversation)
+        if (eligible.length) setSpeakable((ids) => [...ids, ...eligible])
+        const fresh = eligible.filter((id) => !autoSpoken.current.has(id))
+        if (speakNow.current && fresh.length) {
+          fresh.forEach((id) => autoSpoken.current.add(id))
+          playback.playSequence(fresh)
+        }
+      }
+      return true
     } catch (err) {
       setError(err)
       // The backend rejected the step (for example an expired preview): show its current state.
       if (err instanceof ApiError && err.status === 409) {
         setConversation(await getConversation(conversation.id).catch(() => conversation))
       }
+      return false
     } finally {
       setBusy(false)
     }
@@ -136,12 +196,26 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
       ),
     )
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     const message = text.trim()
-    if (!message || busy) return
+    if (!message || busy || recording || voice.transcribing || message.length > MAX_MESSAGE_CHARS) return
+    if (!review) {
+      setText('') // typed messages: unchanged behaviour
+      void send({ text: message })
+      return
+    }
+    // A reviewed transcript goes out exactly like a typed message (the chat API has no voice
+    // field). It stays in the composer until the send succeeds, so a failure loses nothing.
+    if (await send({ text: message })) {
+      setText('')
+      setReview(null)
+    }
+  }
+
+  function discardTranscript() {
     setText('')
-    void send({ text: message })
+    setReview(null)
   }
 
   function select(customer: CustomerBrief) {
@@ -166,6 +240,7 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
   }
 
   async function startNew() {
+    playback.stop()
     setBusy(true)
     setError(null)
     try {
@@ -185,11 +260,22 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
   const action = conversation.pending_action
   return (
     <section className="flex flex-col gap-3" aria-label={t.assistant}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{t.assistant}</h2>
-        <Button variant="secondary" onClick={() => void startNew()} disabled={busy}>
-          {t.chatNew}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {voiceOutput && (
+            <SpokenRepliesSwitch
+              enabled={spokenReplies}
+              onChange={(on) => {
+                setSpokenReplies(on) // applies to the next replies; nothing already shown is read
+                if (!on) playback.stop()
+              }}
+            />
+          )}
+          <Button variant="secondary" onClick={() => void startNew()} disabled={busy}>
+            {t.chatNew}
+          </Button>
+        </div>
       </div>
 
       <Card className="max-h-[28rem] overflow-y-auto">
@@ -209,6 +295,15 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
                 }`}
               >
                 {turn.text}
+                {voiceOutput && turn.role === 'assistant' && speakable.includes(turn.id) && (
+                  <ReplyAudio
+                    turnId={turn.id}
+                    playback={playback.current}
+                    hasAudio={playback.cached.includes(turn.id)}
+                    onPlay={playback.play}
+                    onStop={playback.stop}
+                  />
+                )}
               </li>
             ))}
           </ol>
@@ -244,16 +339,54 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage }: Pro
       )}
       <ErrorBanner error={error} />
 
-      <form className="flex gap-2" onSubmit={submit}>
+      {voiceInput && (
+        <VoicePanel
+          recording={voice.recorderState === 'recording'}
+          starting={voice.recorderState === 'starting'}
+          transcribing={voice.transcribing}
+          elapsedMs={voice.elapsedMs}
+          error={voice.error}
+          onStop={voice.stop}
+          onCancel={voice.cancel}
+          onDismissError={voice.clearError}
+        />
+      )}
+      {review && <ReviewBanner language={review.language} onDiscard={discardTranscript} />}
+      {text.length > MAX_MESSAGE_CHARS && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {t.voice.tooLong(MAX_MESSAGE_CHARS)}
+        </p>
+      )}
+
+      <form className="flex gap-2" onSubmit={(event) => void submit(event)}>
         <input
+          ref={inputRef}
           aria-label={t.chatPlaceholder}
           placeholder={t.chatPlaceholder}
           value={text}
-          maxLength={500}
-          onChange={(e) => setText(e.target.value)}
+          maxLength={MAX_MESSAGE_CHARS}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (!e.target.value.trim()) setReview(null) // nothing left to review
+          }}
+          disabled={recording}
           className="min-h-12 min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 text-base dark:border-stone-700 dark:bg-stone-950"
         />
-        <Button type="submit" disabled={busy || !text.trim()}>
+        {voiceInput && !recording && (
+          <MicButton
+            // One message at a time: send or clear the composer to record a new one.
+            disabled={busy || voice.transcribing || text.trim() !== ''}
+            hint={text.trim() ? t.voice.clearFirst : undefined}
+            onClick={() => {
+              playback.stop() // never record the app's own voice
+              voice.start()
+            }}
+          />
+        )}
+        <Button
+          type="submit"
+          disabled={busy || recording || voice.transcribing || !text.trim() || text.length > MAX_MESSAGE_CHARS}
+        >
           {t.chatSend}
         </Button>
       </form>

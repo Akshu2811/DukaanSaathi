@@ -23,7 +23,9 @@ import type {
   TransactionKind,
   TransliterateResponse,
   CustomerAlias,
+  LanguageCode,
   NamePart,
+  TranscriptionResponse,
   UpdateCustomerRequest,
 } from './types.ts'
 
@@ -175,3 +177,60 @@ export const confirmAssistantAction = (actionId: number) =>
 
 export const cancelAssistantAction = (actionId: number) =>
   post<AssistantReply>(`/assistant/actions/${actionId}/cancel`, {})
+
+// --- Voice (milestone 2E) ------------------------------------------------------------------
+
+/**
+ * Upload a recording for transcription. The body is the raw audio with its real MIME type as
+ * the Content-Type (the backend checks both). This only returns text for the shopkeeper to
+ * review: it never sends anything to the assistant and never saves anything.
+ */
+export async function transcribeAudio(
+  audio: Blob,
+  language: LanguageCode | null,
+  signal?: AbortSignal,
+): Promise<TranscriptionResponse> {
+  const query = language ? `?language=${language}` : ''
+  let response: Response
+  try {
+    response = await fetch(`/api/voice/transcriptions${query}`, {
+      method: 'POST',
+      signal,
+      headers: { Accept: 'application/json', 'Content-Type': audio.type },
+      body: audio,
+    })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new ApiError(0, 'NETWORK_ERROR', error instanceof Error ? error.message : String(error))
+  }
+  const data: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw toApiError(response.status, data)
+  return data as TranscriptionResponse
+}
+
+/**
+ * MP3 audio of one stored assistant reply (POST /voice/speech). Only the turn's id is sent:
+ * the backend builds the spoken text itself and picks the voice from the turn's language.
+ * Read only: it never changes the conversation, a preview or the ledger.
+ */
+export async function synthesizeSpeech(turnId: number, signal?: AbortSignal): Promise<Blob> {
+  let response: Response
+  try {
+    response = await fetch('/api/voice/speech', {
+      method: 'POST',
+      signal,
+      headers: { Accept: 'audio/mpeg, application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ turn_id: turnId }),
+    })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new ApiError(0, 'NETWORK_ERROR', error instanceof Error ? error.message : String(error))
+  }
+  if (!response.ok) throw toApiError(response.status, await response.json().catch(() => null))
+  const type = (response.headers.get('Content-Type') ?? '').split(';', 1)[0].trim().toLowerCase()
+  const audio = await response.blob()
+  if (type !== 'audio/mpeg' || audio.size === 0) {
+    throw new ApiError(response.status, 'INVALID_AUDIO', 'The server did not return playable audio')
+  }
+  return audio
+}

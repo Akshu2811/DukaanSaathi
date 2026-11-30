@@ -590,9 +590,77 @@ A transcript is never sent automatically and can never confirm anything by itsel
   duration and codec are not checked without a decoder). Saaras runs on its own bounded pool,
   independent of the LLM's (`app/providers/pool.py`). An in-memory limit per `X-Shop-Id`
   guards credits; it is not authentication. Details: `docs/providers.md`.
-- Next: 2E-2 text-to-speech (Bulbul v3, spoken text built from the stored reply without
-  evidence or metadata), 2E-3 microphone and transcript review, 2E-4 playback with spoken
-  replies **off by default** and an explicit mute / unmute preference, 2E-5 live evaluation.
+- **2E-2, text-to-speech (backend, done):** `POST /api/voice/speech {"turn_id"}` returns MP3
+  for one stored **assistant** turn of the requesting shop's conversation (another shop's or
+  an unknown turn: 404; a user message: 422). Text from the browser is never accepted. The
+  spoken text is built on the backend from the visible reply (`voice/speech_text.py`: no
+  evidence brackets, customer codes or `#` references; amounts with the backend's own digits
+  and localized currency words; at most ~600 characters, cut between sentences). The turn is
+  read, the transaction is rolled back, then Bulbul v4 Flash is called on its own pool (one persona
+  per language, configurable). Audio is generated on demand with `Cache-Control: no-store`
+  and never stored. Speech is never triggered by the chat, and it never confirms anything: a
+  TTS failure (503 `VOICE_UNAVAILABLE` with a reason) leaves the stored reply, the preview
+  and the ledger exactly as they were. Details: `docs/providers.md`.
+- **2E-3, microphone and transcript review (frontend, done):** a microphone button in the chat
+  composer, shown only when `/api/capabilities` reports speech-to-text as available.
+  - Recording: `getUserMedia({audio: true})` and the browser's `MediaRecorder`, in the first
+    format `MediaRecorder.isTypeSupported()` accepts from `audio/webm;codecs=opus`,
+    `audio/webm`, `audio/ogg;codecs=opus`, `audio/ogg`, `audio/mp4;codecs=mp4a.40.2`,
+    `audio/mp4`, `audio/aac` (all on the backend's allowlist). The recording is uploaded under
+    the type the recorder reports; a type the backend does not accept is refused, never
+    renamed. Elapsed time is shown; Stop and Cancel are explicit; recording stops by itself at
+    **28 seconds**; under 0.7 s or empty is "nothing heard". The microphone tracks are stopped
+    whenever recording ends (stop, cancel, the limit, an error, unmount, `pagehide`).
+  - Requirements: a secure context (HTTPS or `localhost`; otherwise the browser hides the
+    microphone and the app says so), microphone permission, and a browser with MediaRecorder.
+    Denied permission, no microphone, a busy microphone, no supported format and an insecure
+    page each get their own message; typing always keeps working.
+  - Transcription: the raw Blob goes to `POST /api/voice/transcriptions` with its real
+    `Content-Type`; the manual language is sent as `?language=`, Auto mode sends none. One
+    upload at a time; an upload still running when the screen goes away is aborted. Backend
+    codes (413, 415, 422, 429, 503, network) map to plain messages, never raw details. The
+    audio is not kept after the upload.
+  - **Review before send (safety boundary):** the transcript is put in the composer, with a
+    "Check before sending" banner, the detected language (shown only; it never changes the
+    language setting) and Discard. It is never sent automatically: only the Send button sends
+    it, through the normal chat request, so every rule, the preview and the explicit
+    confirmation apply unchanged. The edited text stays in the composer until the send
+    succeeds. A transcript over 500 characters is not cut; Send stays off until it is shortened.
+  - **Known gap:** the chat request has no voice field (`MessageIn` forbids extra fields), so a
+    reviewed transcript is sent and stored as an ordinary typed message (`source: "text"`).
+    Smallest compatible change, not made: an optional `input_mode: "text" | "voice"` on
+    `MessageIn` (default `"text"`) stored as the user turn's `source`, with no effect on
+    understanding or confirmation.
+- **2E-4, spoken replies (frontend, done):** offered only when `/api/capabilities` reports
+  text-to-speech as available.
+  - **Preference:** a "Spoken replies" switch in the chat header (`role="switch"`), **OFF by
+    default**. Only the switch changes it: never the microphone, never a successful reply.
+    Stored as `"on"` / `"off"` in `localStorage` (`dukaansaathi.spokenReplies`), per browser
+    profile on this device, like the language choice: not per shop, not synced. Absent,
+    invalid or blocked storage means OFF.
+  - **Which replies can be spoken:** assistant turns are not marked as previews, so the app
+    decides when a reply arrives: its new assistant turns are speakable only if the reply
+    leaves **no pending action**. A sale or payment preview and its "say yes to save" prompt
+    are never spoken and get no audio controls; the outcome after the shopkeeper's own
+    Confirm ("Saved…") is. History loaded with the page is never classified: it is not read
+    and has no controls.
+  - **Manual:** Play / Replay / Stop on each speakable reply, with loading, playing and error
+    states. Play sends only `{"turn_id"}` to `POST /api/voice/speech` (the backend builds the
+    spoken text and chooses the voice from the turn's stored language) and plays the MP3
+    through one shared `<audio>` element; Replay reuses the audio already fetched.
+  - **Automatic (switch ON):** the new speakable turns of each new answer are read once, in
+    order (at most 3); a new answer, Stop, the microphone, a new conversation, turning the
+    switch off, leaving the page or unmounting stops playback and cancels a request still
+    loading. Nothing already on screen is read when the switch is turned on, and nothing is
+    read after a reload. If the browser blocks autoplay, the reply shows "Tap Play"; it is not
+    retried.
+  - **Resources:** audio exists only as object URLs in memory, at most 5 (the oldest is
+    revoked), all revoked on unmount; nothing is stored. A speech failure shows a short
+    message next to the reply and never changes the text, the preview or the ledger. Speech
+    never calls a confirm or cancel endpoint. The browser's Web Speech API is not used.
+- **2E-5, evaluation (in progress):** static review and automated checks done; the live
+  Saaras / Bulbul evaluation waits for the Sarvam retention check. Plan, script, results and
+  device checklist: `docs/voice-evaluation.md`; demo steps: `docs/voice-demo-checklist.md`.
 
 ## Implementation phases (Round 2)
 
