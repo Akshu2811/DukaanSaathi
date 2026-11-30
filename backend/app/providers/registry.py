@@ -14,6 +14,7 @@ from app.providers.base import LLMProvider, SpeechToTextProvider, TextToSpeechPr
 from app.providers.mock import MockLLM, MockSpeechToText, MockTextToSpeech
 from app.providers.sarvam import SarvamLLM
 from app.providers.sarvam_speech import SarvamSpeechToText
+from app.providers.sarvam_tts import SarvamTextToSpeech
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ _STT_FACTORIES: dict[str, Callable[[Settings], SpeechToTextProvider]] = {
 }
 _TTS_FACTORIES: dict[str, Callable[[Settings], TextToSpeechProvider]] = {
     "mock": lambda _settings: MockTextToSpeech(),
+    "sarvam": SarvamTextToSpeech,  # milestone 2E-2: Bulbul v3
 }
 _LLM_FACTORIES: dict[str, Callable[[Settings], LLMProvider]] = {
     "mock": lambda _settings: MockLLM(),

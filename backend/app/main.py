@@ -59,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.providers = build_providers(settings)
     # Demo-level, per-process guard on speech-to-text credits (see modules/voice/limits.py).
     app.state.stt_limiter = RateLimiter(settings.voice_stt_requests_per_minute)
+    app.state.tts_limiter = RateLimiter(settings.voice_tts_requests_per_minute)
     # Tests replace this to control timestamps and business-day boundaries.
     app.state.clock = utc_now
 

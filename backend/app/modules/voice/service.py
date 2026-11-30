@@ -1,7 +1,8 @@
-"""Speech-to-text for the chat (2E-1): audio in, text out, nothing else.
+"""Voice for the chat: speech-to-text (2E-1) and spoken replies (2E-2).
 
-This module never opens a database session, never calls the assistant and never writes to
-the ledger. The audio stays in memory for the request and is then dropped; neither the
+Speech-to-text: audio in, text out, nothing else. Spoken replies: one read of a stored
+assistant turn of this shop, then the provider call with no transaction open. This module
+never writes to the database, never calls the assistant and never writes to the ledger. The audio stays in memory for the request and is then dropped; neither the
 audio nor the transcript is logged or stored. The shopkeeper reviews the returned text and
 sends it through the normal chat endpoint, where every rule and the explicit confirmation
 still apply.
@@ -9,14 +10,24 @@ still apply.
 
 from collections.abc import AsyncIterator
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from starlette.requests import ClientDisconnect
 
-from app.core.errors import DomainError
+from app.core.errors import DomainError, NotFoundError
 from app.core.languages import LanguageCode
+from app.modules.assistant.models import Conversation, ConversationTurn
 from app.modules.voice import audio
 from app.modules.voice.limits import RateLimiter
 from app.modules.voice.schemas import TranscriptionOut
-from app.providers.base import ProviderUnavailableError, SpeechToTextProvider
+from app.modules.voice.speech_text import WORDS as SPEECH_LANGUAGES
+from app.modules.voice.speech_text import prepare
+from app.providers.base import (
+    ProviderUnavailableError,
+    SpeechToTextProvider,
+    SynthesizedSpeech,
+    TextToSpeechProvider,
+)
 
 # Provider failure reason -> (HTTP status, error code). Everything else is VOICE_UNAVAILABLE.
 _PROVIDER_ERRORS = {
@@ -122,4 +133,57 @@ async def transcribe(
         text=result.text,
         language=result.language,
         language_probability=result.language_probability,
+    )
+
+
+# --- Text-to-speech (2E-2) -----------------------------------------------------------------
+
+
+def load_reply(db: Session, shop_id: int, turn_id: int) -> tuple[str, LanguageCode]:
+    """The text and language of one of this shop's stored assistant replies. Read only."""
+    row = db.execute(
+        select(ConversationTurn, Conversation.language)
+        .join(Conversation, Conversation.id == ConversationTurn.conversation_id)
+        .where(ConversationTurn.id == turn_id, Conversation.shop_id == shop_id)
+    ).first()
+    if row is None:  # unknown, or another shop's: the same answer, so nothing leaks
+        raise NotFoundError("TURN_NOT_FOUND", "There is no such reply.")
+    turn, conversation_language = row
+    if turn.role != "assistant":
+        raise DomainError("TURN_NOT_SPEAKABLE", "Only the assistant's replies can be spoken.")
+    for candidate in (turn.language, conversation_language):
+        if candidate in SPEECH_LANGUAGES:
+            return turn.text, candidate
+    return turn.text, "en"
+
+
+async def speak(
+    provider: TextToSpeechProvider, limiter: RateLimiter, shop_id: int, text: str, language: LanguageCode
+) -> SynthesizedSpeech:
+    """Speech for a stored reply. Call with no database transaction open."""
+    spoken = prepare(text, language)
+    if spoken is None:
+        raise DomainError("NOTHING_TO_SPEAK", "This reply has nothing to read aloud.")
+    if not provider.available:
+        raise _speech_unavailable("not_configured")
+    retry_after = limiter.acquire(shop_id)  # counted only for text that would reach Sarvam
+    if retry_after is not None:
+        raise DomainError(
+            "VOICE_RATE_LIMITED",
+            "Too many spoken replies in a short time. Wait a moment; the text is shown above.",
+            details={"retry_after_seconds": retry_after},
+            status_code=429,
+        )
+    try:
+        return await provider.synthesize(spoken.text, spoken.language)
+    except ProviderUnavailableError as exc:
+        raise _speech_unavailable(exc.reason) from None
+
+
+def _speech_unavailable(reason: str) -> DomainError:
+    return DomainError(
+        "VOICE_UNAVAILABLE",
+        "Speech output is not available right now. The reply is shown as text.",
+        details={"reason": reason},
+        status_code=503,
     )

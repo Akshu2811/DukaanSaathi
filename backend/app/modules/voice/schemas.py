@@ -1,6 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from app.core.languages import LanguageCode
+
+
+class SpeechIn(BaseModel):
+    """Which stored assistant reply to speak. Text from the browser is never accepted: the
+    spoken text is always built on the backend from the stored reply."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    turn_id: StrictInt = Field(gt=0)
 
 
 class TranscriptionOut(BaseModel):

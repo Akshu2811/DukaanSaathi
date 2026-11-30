@@ -59,8 +59,12 @@ LLM_POOL = ProviderPool("sarvam-llm", MAX_IN_FLIGHT)
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
 
 
-def _read_until(response: Any, deadline: float) -> bytes:
-    """Read the body in chunks, giving up at the deadline or past MAX_RESPONSE_BYTES."""
+class ResponseTooLargeError(ValueError):
+    """The provider's response passed the size limit; reading stopped there."""
+
+
+def _read_until(response: Any, deadline: float, max_bytes: int = MAX_RESPONSE_BYTES) -> bytes:
+    """Read the body in chunks, giving up at the deadline or past max_bytes."""
     chunks: list[bytes] = []
     size = 0
     while True:
@@ -70,20 +74,22 @@ def _read_until(response: Any, deadline: float) -> bytes:
         if not chunk:
             return b"".join(chunks)
         size += len(chunk)
-        if size > MAX_RESPONSE_BYTES:
-            raise ValueError("Sarvam response is too large")
+        if size > max_bytes:
+            raise ResponseTooLargeError("Sarvam response is too large")
         chunks.append(chunk)
 
 
-def urllib_transport(url: str, headers: dict[str, str], body: bytes, timeout: float) -> tuple[int, bytes]:
+def urllib_transport(
+    url: str, headers: dict[str, str], body: bytes, timeout: float, max_bytes: int = MAX_RESPONSE_BYTES
+) -> tuple[int, bytes]:
     deadline = time.monotonic() + timeout
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (fixed https URL)
-            return response.status, _read_until(response, deadline)
+            return response.status, _read_until(response, deadline, max_bytes)
     except urllib.error.HTTPError as exc:
         with exc:
-            return exc.code, _read_until(exc, deadline)
+            return exc.code, _read_until(exc, deadline, max_bytes)
 
 
 _FENCE = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$")
