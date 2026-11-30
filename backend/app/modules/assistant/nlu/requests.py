@@ -92,6 +92,34 @@ def name_run(raw: str, tokens: list[Token], start: int = 0, stop: int | None = N
     return names
 
 
+# Connecting words around a surname answer: "The surname is Customer", "उपनाम कस्टमर है".
+_SURNAME_FILLER = lx.QUERY_FILLER | lx.SURNAME_WORDS | {
+    "it", "its", "it's", "was", "his", "her", "their", "name", "naam", "नाम", "పేరు", "peru"}
+# Words that mean the reply is something else (a question, an amount, a payment, yes / no).
+_NOT_A_SURNAME = (
+    lx.SALE_WORDS | lx.REPAYMENT_WORDS | lx.PAY_WORDS | lx.QUERY_WORDS | lx.QUESTION_WORDS
+    | lx.BALANCE_WORDS | lx.HISTORY_WORDS | lx.SUMMARY_WORDS | lx.TODAY_WORDS | lx.YES | lx.NO
+    | lx.CANCEL | lx.HONORIFICS | lx.GREETING_WORDS | lx.REGISTER_WORDS | lx.NEW_WORDS
+    | lx.ZERO_WORDS | lx.ALL_WORDS
+)
+
+
+def surname_answer(parsed: Parsed, start: int = 0) -> list[str]:
+    """The surname in a short reply to "What is X's surname?" (tokens from `start`, for
+    example after the word "surname"), when name_run found none because the word is also app
+    vocabulary ("Customer", "कस्टमर"). Only for that question: a reply with an amount, a phone
+    number, a payment word, a question or yes / no is not a surname, and neither is one with
+    more than two words left. Returns [] if unsure."""
+    if parsed.request is not None or parsed.money or parsed.phone or parsed.modes or parsed.upi or parsed.cash_said:
+        return []
+    words = [t for t in parsed.tokens[start:] if t.is_word and t.text not in _SURNAME_FILLER]
+    if not 1 <= len(words) <= 2:
+        return []
+    if any(t.text in _NOT_A_SURNAME or len(t.text) < 2 or not t.text[0].isalpha() for t in words):
+        return []
+    return [_display(parsed.raw, t) for t in words]
+
+
 def _alias_words(raw: str, tokens: list[Token], start: int, stop: int) -> list[str]:
     """Name words in tokens[start:stop], skipping honorifics ("Ravi anna" → ["Ravi"])."""
     words: list[str] = []

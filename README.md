@@ -1,385 +1,413 @@
 # DukaanSaathi
 
-**Your AI-powered voice assistant for everyday kirana store operations.**
+**"Your Shop. Your Voice. Your Business, Simplified."**
 
-*Speak in Telugu, Hindi or English. DukaanSaathi understands, shows you exactly what it
-understood, and saves only after you confirm.*
+DukaanSaathi is a multilingual, voice-first AI business assistant for Indian kirana and
+small-shop owners. The shopkeeper speaks (or types) in **English, Hindi or Telugu**; the
+assistant records sales, udhaar (credit) and repayments, answers questions about customers
+and the day's business, and saves nothing until the shopkeeper confirms.
 
-Built for the Scaler × Wispr Flow India Ransom Voice Hackathon. Status: **Round 2 complete
-in code** (ledger, multilingual assistant, UPI, Sarvam LLM and voice); live voice-quality
-testing with Sarvam is still pending (see [Current limitations](#current-limitations)).
+Built for the **Scaler × Wispr Flow AI First Voice Hackathon, Round 2**. This is a working
+prototype demonstrated with synthetic data, not a production system.
 
 ## Contents
 
-1. [The problem](#the-problem)
-2. [The solution](#the-solution)
+1. [Problem](#problem)
+2. [Solution](#solution)
 3. [Key features](#key-features)
-4. [Architecture](#architecture)
-5. [Technology stack](#technology-stack)
-6. [Project structure](#project-structure)
-7. [Getting started](#getting-started)
-8. [Environment variables](#environment-variables)
-9. [API overview](#api-overview)
-10. [Testing](#testing)
-11. [Voice evaluation](#voice-evaluation)
-12. [Safety and data handling](#safety-and-data-handling)
-13. [Current limitations](#current-limitations)
-14. [Roadmap](#roadmap)
-15. [Project status](#project-status)
+4. [Verified prototype capabilities](#verified-prototype-capabilities)
+5. [Architecture](#architecture)
+6. [Technology stack](#technology-stack)
+7. [Repository structure](#repository-structure)
+8. [Prerequisites](#prerequisites)
+9. [Environment setup](#environment-setup)
+10. [Run with Docker Compose](#run-with-docker-compose)
+11. [Database and migrations](#database-and-migrations)
+12. [Running tests](#running-tests)
+13. [API documentation](#api-documentation)
+14. [Voice interaction](#voice-interaction)
+15. [Privacy and security](#privacy-and-security)
+16. [Status, limitations and roadmap](#status-limitations-and-roadmap)
+17. [Hackathon demonstration](#hackathon-demonstration)
+18. [License and contributing](#license-and-contributing)
 
-## The problem
+## Problem
 
-India's kirana and small-shop owners run their business on memory, notebooks and trust:
-
-- **Manual sales records.** Sales are written in a notebook, if at all, and are hard to add up.
-- **Informal credit (udhaar).** Regular customers buy now and pay later; who owes what lives
-  in a ledger book or in the owner's head.
-- **Repayments are hard to track.** Partial payments, cash versus UPI, and old dues get mixed up.
-- **Language and technology barriers.** Most accounting apps are English-first, form-heavy
-  and slow to use with one hand behind a counter.
+- **Notebook udhaar.** Credit to regular customers is tracked in a notebook or from memory;
+  partial payments and old dues get mixed up.
+- **No time for software.** A shopkeeper serving customers cannot fill long forms or navigate
+  complex accounting apps.
 - **Slow retrieval.** "How much does Ramesh owe?" or "How much did I sell today?" means
-  flipping pages.
+  flipping pages and adding up by hand.
+- **Language and digital-literacy barriers.** Most business apps are English-first and
+  text-heavy.
 
-## The solution
+## Solution
 
-DukaanSaathi lets the shopkeeper talk (or type) naturally, in their own language, and turns
-that into reliable records:
+Speak naturally, check, and confirm:
 
-**Speak → Understand → Confirm → Save → Ask → Retrieve**
+**Speak → Transcribe → Interpret → Validate → Preview → Confirm → Save → Retrieve**
 
-1. **Speak** (or type): "Ramesh 500 ka saaman liya, 200 cash diye".
-2. **Understand**: the backend reads the customer, the amounts and their roles, and shows
-   where each number came from.
-3. **Confirm**: a preview shows the sale, the cash / UPI / udhaar split and the new balance.
-   Nothing is saved yet.
-4. **Save**: only an explicit Confirm (or "yes" / "हाँ" / "అవును") writes to the ledger.
-5. **Ask**: "How much does Ramesh owe me?", "Show Ramesh's history", "How much did I sell today?".
-6. **Retrieve**: answers come from the ledger, optionally read aloud.
+1. **Speak** into the browser microphone (or type: text entry always works).
+2. **Transcribe**: Sarvam Saaras turns the recording into text, which appears in the message
+   box for the shopkeeper to review and correct. It is never sent automatically.
+3. **Interpret**: deterministic rules read the message in three languages; Sarvam 105B is
+   asked only for the parts the rules cannot read.
+4. **Validate**: the backend checks the customer, every amount and the payment method, and
+   asks a question when something is missing ("Was ₹150 paid in cash or by UPI?").
+5. **Preview**: a text preview shows the sale or payment, the cash / UPI / udhaar split and
+   the new balance. Nothing is saved yet.
+6. **Confirm**: only an explicit Confirm (or "yes" / "हाँ" / "అవును") writes to the ledger.
+7. **Save and retrieve**: balances, history and the daily summary come from the ledger, and
+   replies can be spoken back with Sarvam Bulbul.
 
 ## Key features
 
-Everything below is implemented and covered by automated tests. "Live" voice quality is the
-one thing not yet verified (see [Voice evaluation](#voice-evaluation)).
+| Feature | Where |
+|---|---|
+| Voice-based sales recording (record, review the transcript, send) | Chat |
+| Partial payment: cash, UPI and udhaar in one sale; the method is asked if not said | Chat, Record sale screen |
+| Repayment recording in cash or UPI; never above the outstanding balance | Chat, Record payment screen |
+| Customer registration, with Telugu / Hindi names proposed in English letters and kept as aliases | Chat, Register screen |
+| Customer balance lookup | Chat, Customers screen |
+| Customer disambiguation: same names are never guessed (surname, mobile or an explicit pick) | Chat |
+| Transaction history, including reversals | Chat, customer ledger, History screen |
+| Daily sales and collections dashboard ("cash collected", UPI and credit shown separately) | Home dashboard, Chat |
+| English, Hindi and Telugu, including romanized and code-mixed messages | Everywhere |
+| Spoken assistant replies (off by default) with Play / Replay / Stop | Chat |
+| Transcript review and editing before sending | Chat |
+| Explicit confirmation before every financial write | Chat and forms |
+| UPI recorded as the payment method the shopkeeper declares | Chat, forms, reports |
 
-| Area | What works | Milestone |
-|---|---|---|
-| Ledger | Customers, sales (cash, UPI, udhaar or a mix), repayments, balances, append-only history with reversals | P1, 2U |
-| Reports | Daily summary in the business timezone ("cash collected", UPI and credit separately), outstanding list | P1, 2U |
-| Screens | Dashboard, customers, register customer, customer ledger, record sale, record payment, history | P1 |
-| Conversational assistant | Text chat that records sales and repayments, asks one question when something is unclear, saves only on confirmation | 2A |
-| Three languages | English, Hindi and Telugu, including romanized and code-mixed messages ("Ramesh 500 ka saaman, 200 cash") | 2B |
-| Customer identity | Exact-match identification (first name → surname → mobile → explicit pick), namesake verification, aliases in Telugu / Hindi script, registration in the chat | P1, 2C |
-| Read-only questions | Balance, history and today's summary, in the chat | 2C |
-| UPI | UPI as a declared payment method in forms, chat and reports | 2U |
-| Sarvam LLM (optional) | `sarvam-105b` fills only the gaps the rules leave, after grounding and agreement checks; never decides cash, UPI or udhaar | 2D |
-| Speech-to-text (optional) | Sarvam Saaras (`saaras:v4`) via `POST /api/voice/transcriptions` | 2E-1 |
-| Text-to-speech (optional) | Sarvam Bulbul v4 Flash (`bulbul:v4-flash`) via `POST /api/voice/speech`, one persona per language | 2E-2 |
-| Microphone | Record up to 28 s in the chat, then review and edit the transcript before sending | 2E-3 |
-| Spoken replies | Off by default; Play / Replay / Stop; previews waiting for confirmation are never read | 2E-4 |
-| Voice evaluation | Synthetic test set and a gated live-evaluation script | 2E-5 |
+UPI is **recorded, not processed or verified**: there is no payment gateway, bank or UPI-app
+integration and no reconciliation.
 
-Without any API keys, everything except speech works: the rule-based parser handles all
-three languages, and the microphone and spoken replies simply stay hidden.
+## Verified prototype capabilities
+
+All demonstrations used **synthetic data** (invented customers and amounts). Each line says
+how it was verified.
+
+| Capability | How it was verified |
+|---|---|
+| English: browser microphone → transcript → sale with a missing payment method asked (₹350 sale, ₹150 cash, ₹200 udhaar) → preview → explicit confirm → saved → reply spoken | Manual browser test by the team (Chrome, real microphone and speaker) |
+| English: ₹100 cash repayment, confirmed; balance ₹100, then retrieved by a balance question; Replay worked | Manual browser test |
+| Hindi: "रमेश का कितना बकाया है?" by microphone → two customers named Ramesh Kumar → explicit pick → ₹600 balance → Hindi reply with spoken response and Replay | Manual browser test |
+| Telugu: "డెమో కస్టమర్ బాకీ ఎంత?" by microphone → Telugu reply naming the customer → spoken through the speaker, Replay shown | Manual browser test |
+| Sarvam 105B structured extraction; Saaras v4 transcription (en / hi / te); Bulbul v4 Flash MP3 (en / hi / te) | Live API calls with synthetic text and speech, 30 November 2026 |
+| Backend automated tests: 1,170 passed, 0 failed | pytest, temporary databases, no network |
+| Frontend automated tests: 181 passed, 0 failed | Vitest |
+
+The full sale and repayment workflow was demonstrated in **English**; Hindi and Telugu were
+demonstrated for **voice interaction and customer / balance lookup**.
+
+> Real-world shop-noise performance, broad accent robustness, representative multilingual
+> accuracy, and production deployment have not yet been validated.
 
 ## Architecture
 
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS. Screens for the dashboard,
+  customers, sales, payments and history, and the assistant chat with the microphone
+  (`MediaRecorder`), transcript review, and spoken-reply playback.
+- **Backend:** FastAPI with Pydantic schemas. Business modules: `shops`, `customers`
+  (registration, aliases, exact-match identification), `ledger` (the only writer of money
+  rows), `reports`, `assistant` (rules-first NLU, optional LLM step, dialogue, pending
+  actions) and `voice` (transcription and speech endpoints).
+- **Providers:** one interface per kind (LLM, speech-to-text, text-to-speech), each chosen
+  independently (`LLM_PROVIDER`, `STT_PROVIDER`, `TTS_PROVIDER` = `sarvam` or `mock`). Every
+  Sarvam call runs on its own bounded thread pool with a deadline; failures fall back to text.
+- **Safety core:** the LLM only proposes structured data and never writes. The backend
+  validates, resolves the customer (never guessing between namesakes) and stores a **pending
+  action**; only the explicit confirm endpoint writes, once, idempotently.
+- **Data:** SQLite with Alembic migrations; all money is stored as **integer paise**;
+  transactions are append-only (corrections are reversal rows).
+- **Runtime:** Docker Compose with a backend and a frontend service and a named volume for the
+  database.
+
 ```mermaid
-flowchart LR
-    subgraph Browser["Browser: React 19 + Vite"]
-        UI["Screens and chat<br/>(features/*)"]
-        Mic["Microphone<br/>useVoiceRecorder"]
-        Player["Spoken replies<br/>useVoicePlayback"]
+flowchart TD
+    Mic["Browser microphone"] --> FE["Frontend: React + Vite"]
+    Text["Typed text"] --> FE
+    FE -- "voice only: raw audio" --> STT["Sarvam Saaras v4<br/>speech-to-text"]
+    STT -- "transcript to review and edit" --> FE
+    FE -- "Send" --> NLU["Assistant: rules first"]
+    NLU -. "only for what the rules cannot read" .-> LLM["Sarvam 105B<br/>proposes structured data"]
+    LLM -. "checked proposal" .-> NLU
+
+    subgraph Deterministic["Deterministic backend (no LLM)"]
+        VAL["Validation: amounts in paise,<br/>cash / UPI / udhaar, balances"]
+        CR["Customer resolution:<br/>exact match, never guess"]
+        PA["Pending action + text preview"]
+        CONF["Explicit confirmation"]
+        LEDGER["Ledger write (idempotent)"]
     end
 
-    subgraph Backend["FastAPI backend"]
-        Routers["Routers /api/*<br/>shops, customers, ledger,<br/>reports, assistant, voice, system"]
-        Assistant["Assistant<br/>dialogue + NLU rules"]
-        LLMStep["LLM gap-filler<br/>nlu/llm.py"]
-        Pending["Pending action<br/>explicit confirm"]
-        Ledger["Ledger service<br/>only writer of money rows"]
-        Voice["Voice module<br/>audio checks, speech_text"]
-        Pools["Provider pools<br/>LLM / STT / TTS, 4 each"]
-    end
-
-    DB[("SQLite<br/>SQLAlchemy + Alembic")]
-
-    subgraph Sarvam["Sarvam AI (optional)"]
-        LLM["sarvam-105b"]
-        STT["Saaras v4"]
-        TTS["Bulbul v4 Flash"]
-    end
-
-    UI -- "/api via Vite proxy" --> Routers
-    Mic -- "raw audio" --> Routers
-    Player -- "turn_id → MP3" --> Routers
-    Routers --> Assistant
-    Assistant --> LLMStep
-    LLMStep --> Pools
-    Assistant --> Pending
-    Pending -- "after Confirm" --> Ledger
-    Routers --> Ledger
-    Ledger --> DB
-    Assistant --> DB
-    Routers --> Voice
-    Voice --> Pools
-    Pools --> LLM
-    Pools --> STT
-    Pools --> TTS
+    NLU --> VAL --> CR --> PA --> CONF --> LEDGER --> DB[("SQLite<br/>Alembic migrations")]
+    PA -- "reply" --> FE
+    LEDGER -- "reply" --> FE
+    FE -- "spoken replies on, or Play: turn id" --> TTS["Sarvam Bulbul v4 Flash<br/>text-to-speech"]
+    TTS -- "MP3" --> Audio["Browser audio playback"]
 ```
-
-How a voice message flows:
-
-1. The browser records with `MediaRecorder` and uploads the raw audio to
-   `/api/voice/transcriptions`. The backend checks type, size and signature, calls Saaras on
-   its own thread pool, and returns **text only**. Nothing is stored.
-2. The transcript appears in the message box. The shopkeeper corrects it and taps **Send**.
-   It then goes through the normal chat endpoint, exactly like typed text.
-3. The assistant (rules first, the LLM only for gaps) builds a **preview**. Only the
-   confirm endpoint writes to the ledger, idempotently, in one transaction.
-4. If spoken replies are on, the browser asks `/api/voice/speech` for a stored reply by id;
-   the backend builds the spoken text from that reply and calls Bulbul. No audio is stored.
-
-Provider calls never run inside a database transaction, every provider has a deadline and
-its own capacity, and every failure falls back to text. More detail:
-[docs/architecture.md](docs/architecture.md) and [docs/providers.md](docs/providers.md).
 
 ## Technology stack
 
-| Layer | Technology (version) |
+| Layer | Technology |
 |---|---|
-| Frontend | React 19.3, TypeScript 7.0, Vite 8.4, Tailwind CSS 4.3 |
-| Backend | Python 3.13, FastAPI 0.165, Uvicorn 0.55, Pydantic 2.14, pydantic-settings 2.16 |
-| Database | SQLite, SQLAlchemy 2.1, Alembic 1.20 (5 migrations) |
-| LLM (optional) | Sarvam `sarvam-105b`, chat completions with a strict JSON schema |
-| Speech-to-text (optional) | Sarvam Saaras `saaras:v4` (REST, up to 30 s per request) |
-| Text-to-speech (optional) | Sarvam Bulbul `bulbul:v4-flash`, MP3 output |
-| HTTP to Sarvam | Python standard library (no SDK) |
-| Containers | Docker Compose: `python:3.13-slim` backend, `node:24-alpine` frontend |
-| Testing | pytest 9.2 (backend); Vitest 5.1, Testing Library, jsdom (frontend); oxlint |
+| Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4 |
+| Backend | Python 3.13, FastAPI, Uvicorn, Pydantic 2, pydantic-settings |
+| LLM | Sarvam `sarvam-105b` (chat completions, strict JSON schema) |
+| Speech-to-text | Sarvam Saaras `saaras:v4` |
+| Text-to-speech | Sarvam Bulbul `bulbul:v4-flash` (MP3) |
+| Database | SQLite via SQLAlchemy 2 |
+| Migrations | Alembic (5 migrations) |
+| Containers | Docker Compose (`python:3.13-slim` backend, `node:24-alpine` frontend) |
+| Testing and quality | pytest; Vitest + Testing Library; oxlint; TypeScript `tsc` |
 
-## Project structure
+Sarvam is called with the Python standard library (no SDK). Dependencies are pinned in
+`backend/requirements.txt` / `requirements-dev.txt` and `frontend/package.json`.
+
+## Repository structure
 
 ```
 DukaanSaathi/
 ├── backend/
 │   ├── app/
-│   │   ├── api/            health and capabilities
-│   │   ├── core/           settings, database, errors, money, clock, languages
+│   │   ├── api/                 health and capabilities endpoints
+│   │   ├── core/                settings, database, errors, money, clock, languages
 │   │   ├── modules/
-│   │   │   ├── shops/      shop selection (X-Shop-Id)
-│   │   │   ├── customers/  registration, aliases, identification, transliteration
-│   │   │   ├── ledger/     sales, repayments, reversals (the only money writer)
-│   │   │   ├── reports/    daily summary, outstanding list
-│   │   │   ├── assistant/  chat: NLU rules, LLM step, dialogue, confirmation, locales
-│   │   │   └── voice/      transcription and speech endpoints, spoken-text preparation
-│   │   └── providers/      interfaces, mocks, Sarvam LLM / STT / TTS, pools, registry
-│   ├── alembic/            migrations 0001–0005
-│   ├── scripts/            manual live evaluations (LLM, voice)
-│   └── tests/              pytest suite and synthetic fixtures
+│   │   │   ├── shops/           shop selection (X-Shop-Id)
+│   │   │   ├── customers/       registration, aliases, identification, transliteration
+│   │   │   ├── ledger/          sales, repayments, reversals (only money writer)
+│   │   │   ├── reports/         daily summary, outstanding list
+│   │   │   ├── assistant/       NLU rules, LLM step, dialogue, pending actions, locales
+│   │   │   └── voice/           transcription + speech endpoints, spoken-text preparation
+│   │   ├── providers/           interfaces, mocks, Sarvam LLM / STT / TTS, pools, registry
+│   │   └── main.py              FastAPI app factory
+│   ├── alembic/                 migrations 0001–0005
+│   ├── scripts/                 manual live evaluations (evaluate_llm.py, evaluate_voice.py)
+│   ├── tests/                   pytest suite and synthetic fixtures
+│   ├── Dockerfile
+│   └── requirements.txt, requirements-dev.txt
 ├── frontend/
-│   └── src/
-│       ├── api/            typed API client
-│       ├── features/       assistant, customers, dashboard, ledger, voice
-│       ├── i18n/           English, Hindi and Telugu UI strings
-│       └── test/           test helpers and fakes
-├── docs/                   architecture, providers, voice evaluation, demo checklist
+│   ├── src/
+│   │   ├── api/                 typed API client
+│   │   ├── features/            assistant, customers, dashboard, ledger, voice
+│   │   ├── i18n/                English, Hindi and Telugu UI strings
+│   │   └── test/                test helpers and fakes
+│   ├── Dockerfile
+│   └── package.json
+├── docs/                        architecture, providers, voice evaluation, demo checklist
 ├── docker-compose.yml
-└── .env.example
+├── .env.example
+└── README.md
 ```
 
-## Getting started
+## Prerequisites
 
-### Prerequisites
+- **Git**
+- **Docker Desktop** with Docker Compose
+- **A browser with microphone permission** (Chrome recommended) for voice
+- **A Sarvam AI API key** for live LLM, speech-to-text and speech output. Without one, the app
+  still runs with typed input and the rule-based assistant.
 
-- **Docker Desktop**, or **Python 3.13** and **Node 24** for local development.
-- A Sarvam AI key only if you want the optional LLM or voice features.
+For development without Docker: Python 3.13 and Node 24.
 
-### Clone
+## Environment setup
 
 ```powershell
 git clone https://github.com/Akshu2811/DukaanSaathi.git
 cd DukaanSaathi
+copy .env.example .env
 ```
 
-### Run with Docker (recommended)
+Edit `.env` (never commit it; it is git-ignored):
 
-No `.env` and no API keys are needed.
+```dotenv
+SARVAM_API_KEY=your_sarvam_api_key_here
+LLM_PROVIDER=sarvam     # or mock
+STT_PROVIDER=sarvam     # or mock: the microphone is hidden
+TTS_PROVIDER=sarvam     # or mock: spoken replies are hidden
+```
+
+- Each provider is chosen **independently**: `sarvam` for live Sarvam, `mock` (the default)
+  for none. With `mock`, nothing is sent anywhere and typed input still works.
+- A missing key, or the placeholder from `.env.example`, makes the backend fall back to
+  `mock`; `GET /api/capabilities` says which providers are active and why.
+- Optional settings (models, voices, timeouts, rate limits) are documented in `.env.example`;
+  the defaults are `sarvam-105b`, `saaras:v4`, `bulbul:v4-flash` with the voices
+  `aparna_en_companion`, `aparna_hi_customer` and `kavitha_te_conversation`.
+
+## Run with Docker Compose
 
 ```powershell
-docker compose up -d --build
+docker compose up -d --build          # build and start backend + frontend
+docker compose ps                     # status (the backend shows "healthy" when ready)
+docker compose logs -f backend        # follow backend logs
+docker compose stop                   # stop; containers and data are kept
+docker compose up -d                  # start again
 ```
 
 | What | URL |
 |---|---|
 | App | http://localhost:5173 |
 | API health | http://localhost:8000/api/health |
+| Provider status | http://localhost:8000/api/capabilities |
 | API docs (Swagger) | http://localhost:8000/docs |
 
-`docker compose down` stops the stack and keeps the data in the `backend-data` volume
-(`docker compose down -v` would delete it).
+After changing **code**, rebuild only what changed: `docker compose up -d --build backend`
+(or `frontend`). After changing **`.env`**, recreate the backend so it reads the new values:
+`docker compose up -d --force-recreate backend`. Both keep the database.
 
-### Run locally without Docker
+> **Warning:** `docker compose down -v` (or deleting volumes) **deletes the local database**.
+> Use `docker compose stop` or plain `docker compose down` (which keeps the volume) instead.
+
+Development without Docker:
 
 ```powershell
-# Backend (terminal 1)
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\alembic.exe upgrade head
 .\.venv\Scripts\uvicorn.exe app.main:create_app --factory --reload
+# second terminal
+cd frontend; npm install; npm run dev
 ```
+
+## Database and migrations
+
+- **SQLite** file at `/app/data/dukaansaathi.db` inside the backend container, stored on the
+  named volume `backend-data`, so it survives rebuilds and restarts.
+- **Alembic** migrations `0001`–`0005` run automatically when the backend container starts
+  (`alembic upgrade head`); they only move the schema forward and never delete data.
+  `GET /api/health` reports the current and expected revision.
+- **Backup** (no built-in command; stop the backend first so the copy is consistent):
+
+  ```powershell
+  docker compose stop backend
+  docker compose cp backend:/app/data/dukaansaathi.db ./dukaansaathi-backup.db
+  docker compose start backend
+  ```
+
+  `*.db` files are git-ignored; keep backups out of the repository.
+
+## Running tests
+
+Tests use temporary databases and never call Sarvam (providers are tested with canned
+responses).
 
 ```powershell
-# Frontend (terminal 2)
+# Backend
+cd backend
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m compileall -q app scripts tests
+
+# Frontend
 cd frontend
-npm install
-npm run dev
+npm test            # Vitest
+npm run lint        # oxlint
+npm run typecheck   # tsc -b
+npm run build       # typecheck + production build
 ```
 
-Open http://localhost:5173. The Vite dev server proxies `/api` to `http://localhost:8000`.
+Latest run (30 November 2026): backend **1,170 passed**; frontend **181 passed** (15 test files);
+lint, typecheck, production build and Python compilation passed.
 
-## Environment variables
+## API documentation
 
-Every variable is optional; copy `.env.example` to `.env` to change one. **Never commit
-`.env`** (it is git-ignored).
-
-| Variable | Example / default | Purpose |
-|---|---|---|
-| `DATABASE_URL` | `sqlite:///./data/dukaansaathi.db` | SQLite file (Docker uses its own volume) |
-| `BUSINESS_TIMEZONE` | `Asia/Kolkata` | Day boundaries for the daily summary |
-| `DEFAULT_LANGUAGE` | `en` | `en`, `hi` or `te` |
-| `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
-| `LLM_PROVIDER` | `mock` | `sarvam` turns on LLM extraction |
-| `STT_PROVIDER` | `mock` | `sarvam` turns on the microphone (Saaras) |
-| `TTS_PROVIDER` | `mock` | `sarvam` turns on spoken replies (Bulbul) |
-| `SARVAM_API_KEY` | `paste_your_sarvam_api_key_here` | Your key; the placeholder means "no key" |
-| `SARVAM_LLM_MODEL` | `sarvam-105b` | LLM model |
-| `SARVAM_STT_MODEL` / `SARVAM_STT_MODE` | `saaras:v4` / `transcribe` | Speech-to-text model and mode |
-| `SARVAM_TTS_MODEL` | `bulbul:v4-flash` | Text-to-speech model |
-| `SARVAM_TTS_SPEAKER_EN` / `_HI` / `_TE` | `aparna_en_companion` / `aparna_hi_customer` / `kavitha_te_conversation` | One Bulbul persona per language |
-| `SARVAM_*_TIMEOUT_SECONDS` | `10` / `15` / `10` | How long a request waits for Sarvam (LLM / STT / TTS) |
-| `VOICE_STT_REQUESTS_PER_MINUTE` / `VOICE_TTS_REQUESTS_PER_MINUTE` | `20` / `30` | Demo-level credit guard per shop |
-
-**Using Sarvam locally:** create a key in the Sarvam dashboard, put it in your local `.env`
-as `SARVAM_API_KEY=...`, set the providers you want to `sarvam`, and restart the backend.
-`GET /api/capabilities` shows which providers are active. The key stays on the backend; it is
-never sent to the browser or written to logs. If a key is missing or a provider fails, the
-app falls back to the rules and typed input.
-
-## API overview
-
-All routes are under `/api`; interactive docs at `/docs`. Errors use one shape:
-`{"error": {"code", "message", "details"}}`. Money is always **integer paise**.
+Interactive docs: **http://localhost:8000/docs**. All routes are under `/api`; errors use
+`{"error": {"code", "message", "details"}}`; money is integer paise.
 
 | Method and path | Purpose |
 |---|---|
 | `GET /health`, `GET /capabilities` | Database / migration health; languages and active providers |
 | `GET`, `POST /shops` | List or create shops |
-| `GET`, `POST /customers`; `GET`, `PATCH /customers/{id}` | Find, register and update customers |
-| `POST /customers/identify`, `POST /customers/transliterate` | Exact-match identification; Telugu / Hindi → Latin proposals |
-| `POST`, `DELETE /customers/{id}/aliases[/{alias_id}]` | Verified alternative spellings |
+| `GET`, `POST /customers`; `GET`, `PATCH /customers/{customer_id}` | Find, register and update customers |
+| `POST /customers/identify`, `POST /customers/transliterate` | Exact-match identification; Telugu / Hindi → English-letter proposals |
+| `POST /customers/{customer_id}/aliases`, `DELETE /customers/{customer_id}/aliases/{alias_id}` | Verified alternative spellings |
+| `GET /customers/{customer_id}/ledger` | A customer's ledger and balance |
 | `POST /ledger/sales/preview`, `POST /ledger/sales` | Preview, then record a sale (`confirmed: true` + idempotency key) |
 | `POST /ledger/repayments/preview`, `POST /ledger/repayments` | Preview, then record a repayment |
-| `POST /ledger/transactions/{id}/reversal[/preview]` | Correct a transaction with a reversal row |
-| `GET /ledger/transactions[/{id}]`, `GET /customers/{id}/ledger` | History and a customer's ledger |
+| `POST /ledger/transactions/{transaction_id}/reversal/preview`, `.../reversal` | Correct a transaction with a reversal row |
+| `GET /ledger/transactions`, `GET /ledger/transactions/{transaction_id}` | Transaction history |
 | `GET /reports/daily`, `GET /reports/outstanding` | Daily summary; customers with outstanding balances |
-| `POST /assistant/conversations`, `GET /assistant/conversations/{id}` | Start or reopen a chat |
-| `POST /assistant/conversations/{id}/messages` | Send text or a card selection; returns the reply and any preview |
-| `POST /assistant/actions/{id}/confirm`, `.../cancel` | The only way the chat saves (or drops) a previewed transaction |
-| `POST /voice/transcriptions` | Raw audio in, text out, for review; stores nothing |
-| `POST /voice/speech` | `{"turn_id"}` of a stored assistant reply → MP3; stores nothing |
+| `POST /assistant/conversations`, `GET /assistant/conversations/{conversation_id}` | Start or reopen a chat |
+| `POST /assistant/conversations/{conversation_id}/messages` | Send text or a card selection; returns the reply and any preview |
+| `POST /assistant/actions/{action_id}/confirm`, `.../cancel` | The only way the chat saves (or drops) a previewed transaction |
+| `POST /voice/transcriptions` | Raw audio in, text out for review (stores nothing) |
+| `POST /voice/speech` | `{"turn_id"}` of a stored assistant reply → MP3 (stores nothing) |
 
-## Testing
+## Voice interaction
 
-Commands (PowerShell, from the repository root):
+1. **Microphone permission:** open the app on `http://localhost:5173` (or HTTPS) and allow the
+   microphone when asked. Plain HTTP from another device is blocked by browsers.
+2. **Record:** tap the microphone, speak (up to 28 seconds; it stops by itself), tap **Stop**
+   (or **Cancel** to discard).
+3. **Review:** the transcript appears in the message box under "Check before sending". Correct
+   names, amounts and cash / UPI, or **Discard** it.
+4. **Send:** only the Send button sends it, as a normal message.
+5. **Confirm:** a sale or payment appears as a **text preview**; the shopkeeper explicitly
+   confirms (button or "yes") before anything is saved.
+6. **Spoken replies:** the **Spoken replies** switch in the chat header is **off by default**
+   and remembered per browser. When on, new replies are read aloud; every eligible reply has
+   **Play / Replay / Stop**. Previews waiting for confirmation are not read aloud; spoken
+   responses are available for the replies that follow (for example "Saved…").
+7. **Language:** the selector in the header (Auto-detect, తెలుగు, हिन्दी, English);
+   Auto-detect follows the conversation.
+8. **Text fallback:** typing always works, and any voice failure leaves the text in place.
 
-```powershell
-cd backend; .\.venv\Scripts\python.exe -m pytest
-cd frontend; npm test; npm run lint; npm run build
-```
+## Privacy and security
 
-Results of the last full run (30 November 2026, no network calls; providers are tested with
-canned HTTP responses and fakes):
+- **Demonstrations used synthetic data only.** Do not use real customer data in this
+  prototype without appropriate privacy and provider-policy approval.
+- **What goes to Sarvam** (only for providers set to `sarvam`): chat text the rules could not
+  fully read (LLM), recordings you choose to transcribe (speech-to-text), and the text of
+  replies you ask to hear (text-to-speech), which can include customer names and amounts.
+  The backend never stores audio, and never logs message text, audio, transcripts or the key.
+- **Sarvam data retention:** zero-data-retention (ZDR) configuration has been requested;
+  **confirmation from Sarvam is pending**. No retention setting is claimed here.
+- **No authentication.** `X-Shop-Id` only selects a shop for the demo (default shop 1); it is
+  **not** authentication or authorization, and any client that can reach the API can act on
+  any shop. Authentication and production-grade tenant isolation are future work. Do not
+  expose the app on untrusted networks.
+- **No live UPI payment processing**, and **no production security claim**.
+- The API key stays in the local `.env` and on the backend; it is never sent to the browser.
 
-| Check | Result |
+## Status, limitations and roadmap
+
+| Status | Items |
 |---|---|
-| Backend (pytest) | 1,119 passed, 0 failed, 0 skipped |
-| Frontend (Vitest) | 180 passed, 0 failed (15 test files) |
-| Frontend lint (oxlint) | No warnings or errors |
-| Typecheck and production build (`tsc -b && vite build`) | Passed |
+| **Implemented** | Ledger, customers, reports, multilingual assistant, UPI method recording, Sarvam LLM / STT / TTS integration, microphone and transcript review, spoken replies, synthetic evaluation scripts |
+| **Demonstrated** (synthetic data) | English voice sale + repayment end to end; Hindi and Telugu voice balance lookups with spoken replies; live Sarvam calls in all three languages |
+| **Validation in progress** | Sarvam ZDR confirmation; pronunciation review by native speakers (Hindi and Telugu wording too); accuracy over a representative set of speakers and accents; noisy-shop conditions |
+| **Planned** | Authentication and per-shop authorization, monitoring, deployment hardening (HTTPS, restricted ports), expenses and profit, weekly / monthly reports, inventory and low-stock alerts, exports and integrations |
 
-The suites check the safety rules directly: nothing is saved before confirmation, voice
-transcripts are never sent automatically, spoken replies are off by default, previews are
-never spoken, and the API key never appears in responses or logs.
+Known limitations: Saaras returns no confidence for the words themselves, so reviewing the
+transcript is the safeguard; the microphone needs HTTPS outside `localhost`; old messages
+reloaded from history have no audio controls; rate limits are a per-process demo guard.
 
-## Voice evaluation
+## Hackathon demonstration
 
-`backend/scripts/evaluate_voice.py` evaluates Saaras and Bulbul with a **synthetic** test set
-(`backend/tests/fixtures/voice_eval.json`: 33 utterances in English, Hindi, Telugu and
-code-mixed speech, plus 13 assistant replies; invented names and amounts only).
+Synthetic data only (for example a customer named "Demo Customer").
 
-- `tts`: speaks the synthetic replies and saves the MP3s for listening.
-- `roundtrip`: Bulbul speaks each utterance and Saaras transcribes it (synthetic speech).
-- `clips`: transcribes your own recordings of the utterances (the real-voice test).
+1. Turn **Spoken replies** on. Tap the mic and say *"Demo Customer bought goods for 350 and
+   paid 150"*; review and send the transcript.
+2. The assistant asks *"Was ₹150 paid in cash or by UPI?"*; answer *"cash"*.
+3. Review the preview: ₹350 sale, ₹150 cash, ₹0 UPI, ₹200 udhaar. Nothing is saved yet.
+4. Tap **Confirm**; the "Saved…" reply is read aloud.
+5. Record *"Demo Customer paid 100 cash"* and confirm.
+6. Ask *"How much does Demo Customer owe?"*: ₹100, read aloud.
+7. Hindi: *"रमेश का कितना बकाया है?"* (pick the right Ramesh when asked). Telugu:
+   *"డెమో కస్టమర్ బాకీ ఎంత?"*.
 
-Each transcript is compared through the app's own parser: a changed amount or request type
-is a failure, whatever the language confidence says. The script refuses to run without
-`--confirm-retention` (see below). **The live evaluation has not been run yet**; results,
-the device checklist and the end-to-end scenarios are in
-[docs/voice-evaluation.md](docs/voice-evaluation.md), and the demo steps in
-[docs/voice-demo-checklist.md](docs/voice-demo-checklist.md).
+More: [docs/voice-demo-checklist.md](docs/voice-demo-checklist.md),
+[docs/voice-evaluation.md](docs/voice-evaluation.md),
+[docs/architecture.md](docs/architecture.md), [docs/providers.md](docs/providers.md).
 
-## Safety and data handling
+## License and contributing
 
-- **Explicit confirmation before every financial write.** Forms and chat show a preview;
-  only the confirm step writes, once, idempotently. A voice transcript is reviewed and sent
-  by hand; audio playback never confirms anything.
-- **The backend decides.** Amounts are integer paise, balances and splits are calculated and
-  validated by the backend, and transactions are append-only (corrections are reversals).
-- **The LLM only proposes.** It never writes, never gets tools, and its suggestions must
-  match the amounts in the message and agree with the rules. It never decides cash, UPI or
-  udhaar.
-- **UPI is declared, not verified.** DukaanSaathi records the method the shopkeeper states.
-  There is no bank, UPI app or payment-gateway integration and no reconciliation.
-- **Customers are never guessed.** Exact matches only; similar names are suggestions; people
-  with the same name must be verified.
-- **What goes to Sarvam** (only when a provider is set to `sarvam`): chat text the rules could
-  not fully read (LLM), recordings you choose to transcribe (STT), and the text of replies
-  you ask to hear (TTS). Nothing is sent with the default `mock` providers. The backend never
-  stores audio. Sarvam keeps workspace data **indefinitely by default** unless the workspace
-  owner sets a retention period; this project makes no claim about Sarvam's retention. Set
-  it to 0 days in the Sarvam dashboard before using voice.
-- **Use synthetic data** for any external testing; never real customers, mobiles or amounts.
-- **`X-Shop-Id` is not authentication.** The API picks the shop from this header (default
-  shop 1). It is a demo-level separation, not security: any client that can reach the API can
-  act on any shop. Do not expose DukaanSaathi to untrusted networks or store real customer
-  data in it until proper authentication and per-shop authorization exist.
+No license file has been added yet, so no open-source license is granted at this time.
 
-## Current limitations
-
-- **Live voice not verified:** Saaras accuracy, Bulbul pronunciation (amounts, dates, names,
-  "UPI" in Hindi and Telugu), latency, and real browsers / phones are still to be tested.
-- **Sarvam retention** must be checked by the workspace owner before any live voice test.
-- **Hindi and Telugu wording** (UI strings, replies, spoken text) needs a native speaker's
-  review. Sarvam recommends no Telugu persona; `kavitha_te_conversation` is a first choice.
-- **No transcript confidence** from Saaras; reviewing the transcript before Send is the safeguard.
-- **Phones need HTTPS** for the microphone; plain HTTP works only on `localhost`.
-- **Old messages** have no audio controls after a reload (they cannot be told apart from previews).
-- **No authentication**; in-memory rate limits per shop are a demo-level credit guard.
-- **Prototype:** passing tests is not a production sign-off.
-
-## Roadmap
-
-Round 3 ideas (not implemented):
-
-- Expenses and profit tracking.
-- Weekly and monthly reports.
-- Inventory and low-stock alerts.
-- More guided multilingual onboarding.
-- Exports and integrations.
-
-## Project status
-
-Round 2 (P0, P1, 2A–2D, 2U and 2E-1 to 2E-5) is implemented and tested in code; the live
-voice evaluation awaits the Sarvam retention check. The project report PDF belongs in
-[docs/project-report/](docs/project-report/) and has not been added yet.
+Contributions are welcome through issues and pull requests. Please keep the safety rules in
+[docs/architecture.md](docs/architecture.md) (the LLM only proposes; every financial write
+needs explicit confirmation; money in integer paise), add tests for every change, never
+commit `.env` or real customer data, and run the test commands above before opening a pull
+request.

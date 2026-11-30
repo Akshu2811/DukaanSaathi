@@ -60,7 +60,7 @@ Check these details again before Phase 3/4 starts, because Sarvam changes model 
     was derived as udhaar is now asked about instead (the `remainder` question), as intended.
   - Latency (first full run): median 0.6 s, max 2.1 s.
 
-### Speech-to-text (milestone 2E-1), checked against the docs on 2026-11-29, no live call yet
+### Speech-to-text (milestone 2E-1), checked against the docs on 2026-11-29; live spot checks passed on 2026-11-30 (synthetic data)
 
 Sources: docs.sarvam.ai `api-reference-docs/speech-to-text/transcribe`, the Saaras model
 page, the speech-to-text overview, the pricing page and the data-retention page.
@@ -111,7 +111,7 @@ page, the speech-to-text overview, the pricing page and the data-retention page.
   default** until an owner sets a retention period (Settings → Workspace → Data policy;
   0 days is available). Set it to 0 days before live voice testing.
 
-### Text-to-speech (milestone 2E-2), checked against the docs on 2026-11-30, no live call yet
+### Text-to-speech (milestone 2E-2), checked against the docs on 2026-11-30; live spot checks passed on 2026-11-30 (synthetic data)
 
 Sources: docs.sarvam.ai `api-reference-docs/text-to-speech/convert`, the Bulbul model page,
 the text-to-speech voices page, the REST guide, the pricing page and the best-practices page.
@@ -149,7 +149,7 @@ the text-to-speech voices page, the REST guide, the pricing page and the best-pr
   mean `auth`), persona gender, a recommended te-IN persona, and how Bulbul reads ₹ or digits
   inside Hindi and Telugu text. The app never sends ₹ (see "Spoken text" below);
   `SARVAM_TTS_PREPROCESSING` (default true) turns on Sarvam's documented number
-  normalization. **Live voice quality of these personas has not been verified** (2E-5).
+  normalization. All three personas returned valid MP3 in live spot checks (2026-11-30); **pronunciation has not been rated by native speakers**.
 - `TTS_PROVIDER=sarvam` with `SARVAM_API_KEY` uses `SarvamTextToSpeech`
   (`app/providers/sarvam_tts.py`, standard-library HTTP). Request: `model`
   (`SARVAM_TTS_MODEL`, `bulbul:v4-flash`), the language's persona, `output_audio_codec: mp3`,

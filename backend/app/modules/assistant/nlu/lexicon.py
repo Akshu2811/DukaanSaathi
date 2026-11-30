@@ -120,13 +120,15 @@ EN = Lexicon(
                       "good", "looks", "a", "entry", "about", "just", "payment"}),
     zero_words=frozenset({"nothing", "none", "zero", "no", "nil"}),
     all_words=frozenset({"all", "full", "fully", "everything", "complete", "whole"}),
+    # "give" as in "Give me today's summary" (it was read as a customer named Give).
     question_words=frozenset({"how", "much", "what", "whats", "what's", "show", "tell", "check",
-                              "list", "see", "view"}),
+                              "list", "see", "view", "give"}),
     balance_words=frozenset({"balance", "owe", "owes", "owed", "owing", "outstanding", "dues",
                              "due", "udhaar", "udhar", "baaki", "baki", "pending"}),
     history_words=frozenset({"history", "transactions", "transaction", "statement", "ledger",
                              "entries", "khata", "account"}),
-    summary_words=frozenset({"summary", "report"}),
+    # "daily" as in "Show me today's daily summary" (it was read as a customer named Daily).
+    summary_words=frozenset({"summary", "report", "daily"}),
     today_words=frozenset({"today", "today's", "todays"}),
     sales_topic_words=frozenset({"sell", "sold", "sale", "sales", "selling", "collection",
                                  "collections", "collected", "collect", "earn", "earned"}),

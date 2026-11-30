@@ -575,7 +575,7 @@ so a slow call never holds a lock.
   exactly the unpaid rest ("cash 300" for ₹300); any other amount ("cash 100", "100 udhaar")
   is not applied, and the question is asked again with the sale's amounts unchanged.
 
-## Phase 2, milestone 2E: voice (in progress)
+## Phase 2, milestone 2E: voice
 
 Voice is only another input and output channel for the same assistant:
 speech → transcript → **the shopkeeper reviews and edits it** → the normal chat message →
@@ -658,8 +658,12 @@ A transcript is never sent automatically and can never confirm anything by itsel
     revoked), all revoked on unmount; nothing is stored. A speech failure shows a short
     message next to the reply and never changes the text, the preview or the ledger. Speech
     never calls a confirm or cancel endpoint. The browser's Web Speech API is not used.
-- **2E-5, evaluation (in progress):** static review and automated checks done; the live
-  Saaras / Bulbul evaluation waits for the Sarvam retention check. Plan, script, results and
+- **2E-5, evaluation:** static review and automated checks done. On 2026-11-30 the providers
+  were switched to Sarvam for a controlled test with synthetic data (ZDR confirmation still
+  pending): live spot checks of the LLM, Saaras and Bulbul passed, and the team demonstrated
+  the voice flow in Chrome (English sale and repayment end to end; Hindi and Telugu balance
+  lookups with spoken replies). The full synthetic fixture, native-speaker pronunciation review,
+  noisy conditions and broad accent coverage are not yet evaluated. Plan, script, results and
   device checklist: `docs/voice-evaluation.md`; demo steps: `docs/voice-demo-checklist.md`.
 
 ## Implementation phases (Round 2)

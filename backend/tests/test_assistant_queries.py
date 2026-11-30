@@ -267,6 +267,11 @@ def test_long_history_is_limited(client: TestClient, ravi: dict) -> None:
     [
         ("How much did I sell today?", "en", "Today (28/11/2026):"),
         ("Today's summary", "en", "Today (28/11/2026):"),
+        # Manual test (2026-11-30): "Daily" and "Give" were read as a customer's name.
+        ("Show me today's daily summary.", "en", "Today (28/11/2026):"),
+        ("Give me today's summary", "en", "Today (28/11/2026):"),
+        ("How much did I sell today? Give me a summary of today's sales, cash, UPI, credit and collections.",
+         "en", "Today (28/11/2026):"),
         ("Aaj kitni collection hui?", "hi", "आज (28/11/2026):"),
         ("आज कितनी बिक्री हुई?", "hi", "आज (28/11/2026):"),
         ("Ivala sales entha?", "te", "ఈరోజు (28/11/2026):"),

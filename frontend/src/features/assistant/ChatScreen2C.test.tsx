@@ -347,6 +347,34 @@ describe('ChatScreen new customers (2C)', () => {
     expect(within(card).getByText('Ravi Teja · C-0001 · 9876543210')).toBeTruthy()
   })
 
+  it('updates the card from the server after a surname answer, and registers only on Yes', async () => {
+    const asking = {
+      ...registration({ first_name: 'Demo', last_name: null, native_first_name: null, native_last_name: null, awaiting: 'surname' }),
+      step: 'registering',
+      offer: null,
+      turns: [turn(1, 'user', 'Add a new customer named Demo Customer'), turn(2, 'assistant', "What is Demo's surname?")],
+    }
+    const proposed = registration({ first_name: 'Demo', last_name: 'Customer', native_first_name: null, native_last_name: null })
+    const api = mockApi({
+      'POST /assistant/conversations': { status: 201, body: asking },
+      'POST /assistant/conversations/7/messages': reply(proposed),
+    })
+    renderWithI18n(<ChatScreen />)
+    let card = await screen.findByTestId('assistant-proposal')
+    expect(within(card).getByText(en.awaitingDetails)).toBeTruthy()
+    expect(within(card).queryByText('Customer')).toBeNull()
+
+    await userEvent.type(screen.getByLabelText(en.chatPlaceholder), 'Customer')
+    await userEvent.click(screen.getByRole('button', { name: en.chatSend }))
+    expect(api.to('POST /assistant/conversations/7/messages')[0].body).toEqual({ text: 'Customer' })
+    card = await screen.findByTestId('assistant-proposal')
+    await within(card).findByText('Customer') // the server's updated proposal, not a local guess
+    expect(within(card).getByText('Demo')).toBeTruthy()
+    expect(within(card).getByText(en.noMobile)).toBeTruthy()
+    expect(api.calls.filter((c) => c.path === '/customers')).toEqual([]) // nothing registered yet
+    expect(within(card).getByRole('button', { name: en.registerYes })).toBeTruthy()
+  })
+
   it('has no Yes button while details are still being asked', async () => {
     mockApi({
       'POST /assistant/conversations': {

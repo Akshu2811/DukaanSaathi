@@ -8,6 +8,7 @@ used straight away, including by a sale that was waiting for its customer."""
 import threading
 from typing import Any
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -325,3 +326,123 @@ def test_registration_is_shop_scoped(client: TestClient) -> None:
     chat.send("yes")
     assert [c["full_name"] for c in customers(client, shop)] == ["Suresh Reddy"]
     assert len(customers(client)) == 1
+
+
+# --- Surname answers that are also app words (manual test, 2026-11-30) -------------------
+# "Add a new customer named Demo Customer" asked for the surname, and the answer "Customer"
+# was refused: the name reader skips app vocabulary ("customer"). A short, plain answer to the
+# surname question is now taken as the surname; nothing is saved before the explicit yes.
+
+
+def demo_waiting_for_surname(client: TestClient, first_message: str = "Add a new customer named Demo Customer") -> Chat:
+    chat = Chat(client)
+    chat.send(first_message)
+    assert chat.reply == en.reg_ask_surname("Demo")
+    assert chat.step == "registering" and chat.last["proposal"]["awaiting"] == "surname"
+    return chat
+
+
+def proposal_of(chat: Chat) -> tuple[Any, Any, Any]:
+    p = chat.last["proposal"]
+    return p["first_name"], p["last_name"], p["mobile"]
+
+
+@pytest.mark.parametrize("answer", ["Customer", "customer", "The surname is Customer", "surname Customer",
+                                    "His surname is Customer.", "It's Customer"])
+def test_a_surname_that_is_also_an_app_word(client: TestClient, db: Session, answer: str) -> None:
+    before = business_snapshot(db)
+    chat = demo_waiting_for_surname(client)
+    conversation_id = chat.id
+    chat.send(answer)
+    assert chat.id == conversation_id  # the same conversation and the same proposal, updated
+    assert chat.step == "confirming_registration"
+    assert proposal_of(chat) == ("Demo", "Customer", None)  # first name kept, nothing invented
+    assert chat.reply == en.reg_confirm("Demo", "Customer", None, None)
+    assert chat.last["offer"]["type"] == "confirm_registration"
+    assert business_snapshot(db) == before  # no customer, no pending action before the yes
+
+
+def test_surname_answer_then_explicit_yes_registers_once(client: TestClient) -> None:
+    chat = demo_waiting_for_surname(client)
+    chat.send("Customer")
+    chat.send("Customer")  # repeated follow-ups change nothing and save nothing
+    chat.send("The surname is Customer")
+    assert customers(client) == []
+    assert proposal_of(chat) == ("Demo", "Customer", None)
+    chat.send("yes")
+    assert chat.reply == en.reg_saved("Demo Customer", "C-0001")
+    chat.send("yes")  # nothing left to confirm
+    chat.send("Customer")
+    assert [(c["full_name"], c["code"], c["mobile"]) for c in customers(client)] == [("Demo Customer", "C-0001", None)]
+
+
+def test_surname_answer_then_cancel_saves_nothing(client: TestClient, db: Session) -> None:
+    before = business_snapshot(db)
+    chat = demo_waiting_for_surname(client)
+    chat.send("Customer")
+    chat.send("no")
+    assert chat.reply == en.REG_CANCELLED
+    assert chat.step == "idle" and chat.last["proposal"] is None
+    assert business_snapshot(db) == before
+
+
+def test_cancel_while_the_surname_is_asked(client: TestClient, db: Session) -> None:
+    before = business_snapshot(db)
+    chat = demo_waiting_for_surname(client)
+    chat.send("cancel")
+    assert chat.reply == en.REG_CANCELLED
+    assert business_snapshot(db) == before
+
+
+def test_mobile_is_kept_through_the_surname_answer(client: TestClient) -> None:
+    chat = demo_waiting_for_surname(client, "Add a new customer named Demo, mobile 9876543210")
+    assert chat.last["proposal"]["mobile"] == "9876543210"
+    chat.send("Customer")
+    assert proposal_of(chat) == ("Demo", "Customer", "9876543210")
+    chat.send("yes")
+    assert [(c["full_name"], c["mobile"]) for c in customers(client)] == [("Demo Customer", "9876543210")]
+
+
+@pytest.mark.parametrize("answer", ["500", "Cash", "UPI", "what?", "paid 200", "yes", "ok", "9"])
+def test_an_unrelated_answer_is_not_taken_as_the_surname(client: TestClient, db: Session, answer: str) -> None:
+    before = business_snapshot(db)
+    chat = demo_waiting_for_surname(client)
+    chat.send(answer)
+    assert chat.step == "registering" and chat.last["proposal"]["awaiting"] == "surname"
+    assert proposal_of(chat) == ("Demo", None, None)
+    assert chat.reply.endswith(en.reg_ask_surname("Demo"))  # asked again, nothing guessed
+    assert business_snapshot(db) == before
+
+
+def test_a_question_while_the_surname_is_asked_replaces_the_registration(client: TestClient, db: Session) -> None:
+    register_with_aliases(client, "Suresh", "Reddy")
+    before = business_snapshot(db)
+    chat = demo_waiting_for_surname(client)
+    chat.send("How much does Suresh Reddy owe?")
+    assert en.REG_CANCELLED in chat.reply  # the unconfirmed proposal is dropped, not completed
+    assert "owe" in chat.reply or "balance" in chat.reply.lower()
+    assert chat.last["proposal"] is None and chat.action is None
+    assert business_snapshot(db) == before
+
+
+def test_hindi_surname_that_is_also_an_app_word(client: TestClient, db: Session) -> None:
+    before = business_snapshot(db)
+    chat = Chat(client)
+    chat.send("नया ग्राहक डेमो जोड़ो")
+    assert chat.reply == hi.reg_ask_surname("डेमो")
+    chat.send("कस्टमर")
+    p = chat.last["proposal"]
+    assert chat.step == "confirming_registration"
+    assert (p["native_first_name"], p["native_last_name"]) == ("डेमो", "कस्टमर")  # a transliteration proposal
+    assert business_snapshot(db) == before
+
+
+def test_a_read_only_question_never_creates_a_pending_action(client: TestClient, db: Session) -> None:
+    register_with_aliases(client, "Suresh", "Reddy")
+    before = business_snapshot(db)
+    chat = Chat(client)
+    for question in ("How much does Suresh Reddy owe?", "Show Suresh Reddy's transaction history",
+                     "How much did I sell today?"):
+        chat.send(question)
+        assert chat.action is None
+    assert business_snapshot(db) == before  # includes pending_actions and transactions
