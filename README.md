@@ -4,11 +4,11 @@
 
 DukaanSaathi is a multilingual, voice-first AI business assistant for Indian kirana and
 small-shop owners. The shopkeeper speaks (or types) in **English, Hindi or Telugu**; the
-assistant records sales, udhaar (credit) and repayments, answers questions about customers
-and the day's business, and saves nothing until the shopkeeper confirms.
+assistant records sales, udhaar (credit), repayments, purchases and expenses, answers questions
+about customers, stock and the day's business, and saves nothing until the shopkeeper confirms.
 
-Built for the **Scaler × Wispr Flow AI First Voice Hackathon, Round 2**. This is a working
-prototype demonstrated with synthetic data, not a production system.
+Built for the **Scaler × Wispr Flow AI First Voice Hackathon** (started in Round 2, extended in
+Round 3). This is a working prototype demonstrated with synthetic data, not a production system.
 
 ## Contents
 
@@ -55,8 +55,8 @@ Speak naturally, check, and confirm:
    asked only for the parts the rules cannot read.
 4. **Validate**: the backend checks the customer, every amount and the payment method, and
    asks a question when something is missing ("Was ₹150 paid in cash or by UPI?").
-5. **Preview**: a text preview shows the sale or payment, the cash / UPI / udhaar split and
-   the new balance. Nothing is saved yet.
+5. **Preview**: a review card shows the sale or payment, the cash / UPI / udhaar split and
+   the new balance, with where each amount came from. Nothing is saved yet.
 6. **Confirm**: only an explicit Confirm (or "yes" / "हाँ" / "అవును") writes to the ledger.
 7. **Save and retrieve**: balances, history and the daily summary come from the ledger, and
    replies can be spoken back with Sarvam Bulbul.
@@ -78,6 +78,12 @@ Speak naturally, check, and confirm:
 | Transcript review and editing before sending | Chat |
 | Explicit confirmation before every financial write | Chat and forms |
 | UPI recorded as the payment method the shopkeeper declares | Chat, forms, reports |
+| Purchases, with the amount paid to the supplier and the amount still to pay | Chat, Purchases screen |
+| Operating expenses, and a money in / out report | Chat, Expenses screen |
+| Stock and low-stock questions; product names the shop teaches it ("noodles means Maggi") | Chat |
+| Today's and this week's business summary, and best sellers (Business Brain) | Chat |
+| Shop sign-in, and sign-up for a new shop | Sign-in screen |
+| Screens in English, Hindi, Telugu or Kannada (Kannada is for the screens only) | Everywhere |
 
 UPI is **recorded, not processed or verified**: there is no payment gateway, bank or UPI-app
 integration and no reconciliation.
@@ -94,24 +100,28 @@ how it was verified.
 | Hindi: "रमेश का कितना बकाया है?" by microphone → two customers named Ramesh Kumar → explicit pick → ₹600 balance → Hindi reply with spoken response and Replay | Manual browser test |
 | Telugu: "డెమో కస్టమర్ బాకీ ఎంత?" by microphone → Telugu reply naming the customer → spoken through the speaker, Replay shown | Manual browser test |
 | Sarvam 105B structured extraction; Saaras v4 transcription (en / hi / te); Bulbul v4 Flash MP3 (en / hi / te) | Live API calls with synthetic text and speech, 30 November 2026 |
-| Backend automated tests: 1,170 passed, 0 failed | pytest, temporary databases, no network |
-| Frontend automated tests: 181 passed, 0 failed | Vitest |
+| Backend automated tests: 3,138 passed, 0 failed (12 December 2026) | pytest, temporary databases, no network |
+| Frontend automated tests: 238 passed, 0 failed (12 December 2026) | Vitest |
 
 The full sale and repayment workflow was demonstrated in **English**; Hindi and Telugu were
-demonstrated for **voice interaction and customer / balance lookup**.
+demonstrated for **voice interaction and customer / balance lookup**. The manual voice rows above
+are from Round 2 and have not been repeated on the redesigned Round 3 screens.
 
 > Real-world shop-noise performance, broad accent robustness, representative multilingual
 > accuracy, and production deployment have not yet been validated.
 
 ## Architecture
 
-- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS. Screens for the dashboard,
-  customers, sales, payments and history, and the assistant chat with the microphone
-  (`MediaRecorder`), transcript review, and spoken-reply playback.
-- **Backend:** FastAPI with Pydantic schemas. Business modules: `shops`, `customers`
-  (registration, aliases, exact-match identification), `ledger` (the only writer of money
-  rows), `reports`, `assistant` (rules-first NLU, optional LLM step, dialogue, pending
-  actions) and `voice` (transcription and speech endpoints).
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS. Screens for sign-in and sign-up,
+  the dashboard, the assistant (its own page, with the microphone via `MediaRecorder`,
+  transcript review and spoken-reply playback), sales, payments, customers, purchases, expenses
+  and history, and a More page with the language preference and connection status. One
+  navigation serves both layouts: a bottom bar on phones and a sidebar on desktop.
+- **Backend:** FastAPI with Pydantic schemas. Business modules: `auth` (sign-in, sign-up,
+  sessions), `shops`, `customers` (registration, aliases, exact-match identification), `ledger`
+  (the only writer of money rows), `sales`, `purchases`, `expenses`, `products`, `inventory`,
+  `reports`, `smartstock`, `business_brain`, `memory`, `audit`, `assistant` (rules-first NLU,
+  optional LLM step, dialogue, pending actions) and `voice` (transcription and speech endpoints).
 - **Providers:** one interface per kind (LLM, speech-to-text, text-to-speech), each chosen
   independently (`LLM_PROVIDER`, `STT_PROVIDER`, `TTS_PROVIDER` = `sarvam` or `mock`). Every
   Sarvam call runs on its own bounded thread pool with a deadline; failures fall back to text.
@@ -152,13 +162,13 @@ flowchart TD
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4 |
+| Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Lucide icons, self-hosted fonts (Plus Jakarta Sans; Noto Sans Telugu, Devanagari and Kannada) |
 | Backend | Python 3.13, FastAPI, Uvicorn, Pydantic 2, pydantic-settings |
 | LLM | Sarvam `sarvam-105b` (chat completions, strict JSON schema) |
 | Speech-to-text | Sarvam Saaras `saaras:v4` |
 | Text-to-speech | Sarvam Bulbul `bulbul:v4-flash` (MP3) |
 | Database | SQLite via SQLAlchemy 2 |
-| Migrations | Alembic (5 migrations) |
+| Migrations | Alembic (13 migrations) |
 | Containers | Docker Compose (`python:3.13-slim` backend, `node:24-alpine` frontend) |
 | Testing and quality | pytest; Vitest + Testing Library; oxlint; TypeScript `tsc` |
 
@@ -174,16 +184,25 @@ DukaanSaathi/
 │   │   ├── api/                 health and capabilities endpoints
 │   │   ├── core/                settings, database, errors, money, clock, languages
 │   │   ├── modules/
-│   │   │   ├── auth/            shop-owner sign-in, sessions (Round 3)
+│   │   │   ├── auth/            shop-owner sign-in, sign-up, sessions (Round 3)
 │   │   │   ├── shops/           the signed-in session's shop
 │   │   │   ├── customers/       registration, aliases, identification, transliteration
 │   │   │   ├── ledger/          sales, repayments, reversals (only money writer)
-│   │   │   ├── reports/         daily summary, outstanding list
+│   │   │   ├── sales/           product lines on sales
+│   │   │   ├── purchases/       purchases, supplier paid / outstanding amounts
+│   │   │   ├── expenses/        operating expenses
+│   │   │   ├── products/        catalogue, product aliases, low-stock list
+│   │   │   ├── inventory/       append-only stock movements
+│   │   │   ├── reports/         daily summary, outstanding list, finances
+│   │   │   ├── smartstock/      read-only stock projections and reorder suggestions
+│   │   │   ├── business_brain/  read-only day / week summary and best sellers
+│   │   │   ├── memory/          the shop's saved product and customer names
+│   │   │   ├── audit/           append-only audit events
 │   │   │   ├── assistant/       NLU rules, LLM step, dialogue, pending actions, locales
 │   │   │   └── voice/           transcription + speech endpoints, spoken-text preparation
 │   │   ├── providers/           interfaces, mocks, Sarvam LLM / STT / TTS, pools, registry
 │   │   └── main.py              FastAPI app factory
-│   ├── alembic/                 migrations 0001–0005
+│   ├── alembic/                 migrations 0001–0013
 │   ├── scripts/                 manage_users.py (shop owners), manual live evaluations
 │   ├── tests/                   pytest suite and synthetic fixtures
 │   ├── Dockerfile
@@ -191,12 +210,16 @@ DukaanSaathi/
 ├── frontend/
 │   ├── src/
 │   │   ├── api/                 typed API client
-│   │   ├── features/            assistant, customers, dashboard, ledger, voice
-│   │   ├── i18n/                English, Hindi and Telugu UI strings
+│   │   ├── assets/brand/        storefront illustration and decorative artwork
+│   │   ├── components/          shared UI, navigation, brand mark
+│   │   ├── features/            assistant, auth, customers, dashboard, expenses, ledger,
+│   │   │                        more, purchases, voice
+│   │   ├── i18n/                English, Hindi, Telugu and Kannada UI strings
 │   │   └── test/                test helpers and fakes
 │   ├── Dockerfile
+│   ├── REDESIGN_NOTES.md        Round 3 redesign notes and open points for review
 │   └── package.json
-├── docs/                        architecture, providers, voice evaluation, demo checklist
+├── docs/                        architecture, providers, voice evaluation, demo checklist, Round 3 handoff
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
@@ -233,6 +256,9 @@ TTS_PROVIDER=sarvam     # or mock: spoken replies are hidden
   for none. With `mock`, nothing is sent anywhere and typed input still works.
 - A missing key, or the placeholder from `.env.example`, makes the backend fall back to
   `mock`; `GET /api/capabilities` says which providers are active and why.
+- Sign-up from the app is **on by default** (`AUTH_SIGNUP_ENABLED=true`, at most
+  `AUTH_SIGNUP_MAX_PER_HOUR=20` new shops per hour). Set `AUTH_SIGNUP_ENABLED=false` to turn it
+  off; see [Privacy and security](#privacy-and-security).
 - Optional settings (models, voices, timeouts, rate limits) are documented in `.env.example`;
   the defaults are `sarvam-105b`, `saaras:v4`, `bulbul:v4-flash` with the voices
   `aparna_en_companion`, `aparna_hi_customer` and `kavitha_te_conversation`.
@@ -261,8 +287,14 @@ After changing **code**, rebuild only what changed: `docker compose up -d --buil
 > **Warning:** `docker compose down -v` (or deleting volumes) **deletes the local database**.
 > Use `docker compose stop` or plain `docker compose down` (which keeps the volume) instead.
 
-**Sign-in (Round 3).** Every screen needs a shop owner's sign-in. Create the first owner once
-(the password is typed at a hidden prompt, twice; it is never a command argument):
+**Sign-in and sign-up (Round 3).** Every screen needs a shop owner's sign-in. There are two ways
+to get an account:
+
+- **In the app:** on the sign-in screen choose "New shop? Create an account" and enter a shop
+  name, a username and a password (at least 8 characters). This creates a new, empty shop with
+  you as its owner and signs you in. The link is shown only while `AUTH_SIGNUP_ENABLED` is on.
+- **With the script** (works whether or not sign-up is on). To add an owner to the first shop
+  (the password is typed at a hidden prompt, twice; it is never a command argument):
 
 ```powershell
 docker compose exec backend python scripts/manage_users.py create-owner --shop-id 1 --username yourname
@@ -322,20 +354,24 @@ npm run typecheck   # tsc -b
 npm run build       # typecheck + production build
 ```
 
-Latest run (30 November 2026): backend **1,170 passed**; frontend **181 passed** (15 test files);
-lint, typecheck, production build and Python compilation passed.
+Latest run (12 December 2026): backend **3,138 passed**; frontend **238 passed** (24 test files);
+lint, typecheck and production build passed.
 
 ## API documentation
 
 Interactive docs: **http://localhost:8000/docs**. All routes are under `/api`; errors use
 `{"error": {"code", "message", "details"}}` (invalid input: 422 `VALIDATION_ERROR`); money is integer paise.
-All 67 endpoints, with examples: [`docs/round-3/API_REFERENCE.md`](docs/round-3/API_REFERENCE.md). Frontend work:
-[`docs/round-3/FRONTEND_HANDOFF.md`](docs/round-3/FRONTEND_HANDOFF.md).
+There are 68 endpoints. [`docs/round-3/API_REFERENCE.md`](docs/round-3/API_REFERENCE.md) documents 67 of them
+with examples; it does not yet include `POST /auth/register`. Frontend work:
+[`docs/round-3/FRONTEND_HANDOFF.md`](docs/round-3/FRONTEND_HANDOFF.md) and
+[`frontend/REDESIGN_NOTES.md`](frontend/REDESIGN_NOTES.md).
 
 | Method and path | Purpose |
 |---|---|
 | `GET /health`, `GET /capabilities` | Database / migration health; languages and active providers |
-| `GET /shops` | The signed-in user's shop (shops are created with `scripts/manage_users.py`) |
+| `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Sign in, sign out, and who is signed in |
+| `POST /auth/register` | Sign-up: create a shop and its owner, then sign in (off when `AUTH_SIGNUP_ENABLED=false`) |
+| `GET /shops` | The signed-in user's shop (shops are created by sign-up or with `scripts/manage_users.py`) |
 | `GET`, `POST /customers`; `GET`, `PATCH /customers/{customer_id}` | Find, register and update customers |
 | `POST /customers/identify`, `POST /customers/transliterate` | Exact-match identification; Telugu / Hindi → English-letter proposals |
 | `POST /customers/{customer_id}/aliases`, `DELETE /customers/{customer_id}/aliases/{alias_id}` | Verified alternative spellings |
@@ -350,24 +386,39 @@ All 67 endpoints, with examples: [`docs/round-3/API_REFERENCE.md`](docs/round-3/
 | `POST /assistant/actions/{action_id}/confirm`, `.../cancel` | The only way the chat saves (or drops) a previewed transaction |
 | `POST /voice/transcriptions` | Raw audio in, text out for review (stores nothing) |
 | `POST /voice/speech` | `{"turn_id"}` of a stored assistant reply → MP3 (stores nothing) |
+| `POST /assistant/purchase-actions/{action_id}/confirm`, `.../cancel`; `POST /assistant/expense-actions/{action_id}/confirm`, `.../cancel` | Save (or drop) a purchase or expense previewed in the chat |
+| `GET`, `POST /products`; `GET`, `PATCH /products/{product_id}`; `GET /products/low-stock`; product aliases | Product catalogue and saved product names |
+| `GET /products/{product_id}/movements`; `POST /inventory/adjustments/preview`, `POST /inventory/adjustments`; movement reversal | Stock history, corrections and their undo |
+| `POST /purchases/preview`, `POST /purchases`; `GET /purchases`, `GET /purchases/{purchase_id}`; purchase reversal | Preview, record, list and undo purchases |
+| `POST /expenses/preview`, `POST /expenses`; `GET /expenses`, `GET /expenses/{expense_id}`; expense reversal | Preview, record, list and undo expenses |
+| `GET /reports/finances` | Money collected, expenses and supplier payments by cash / UPI |
+| `GET /smartstock/overview`, `GET /smartstock/products/{product_id}` | Stock projections and reorder suggestions (read-only) |
+| `GET /business-brain/summary`, `GET /business-brain/best-sellers` | Day or week summary and best sellers (read-only; profit is never calculated) |
+| `GET /memory` | The shop's saved product and customer names |
+| `GET /audit-events` | The shop's audit log |
+
+The table lists the main routes; the reference has every route and its request and response.
 
 ## Voice interaction
 
-1. **Microphone permission:** open the app on `http://localhost:5173` (or HTTPS) and allow the
-   microphone when asked. Plain HTTP from another device is blocked by browsers.
+1. **Microphone permission:** open the **Assistant** page of the app on `http://localhost:5173`
+   (or HTTPS) and allow the microphone when asked. Plain HTTP from another device is blocked by
+   browsers.
 2. **Record:** tap the microphone, speak (up to 28 seconds; it stops by itself), tap **Stop**
    (or **Cancel** to discard).
 3. **Review:** the transcript appears in the message box under "Check before sending". Correct
    names, amounts and cash / UPI, or **Discard** it.
 4. **Send:** only the Send button sends it, as a normal message.
-5. **Confirm:** a sale or payment appears as a **text preview**; the shopkeeper explicitly
-   confirms (button or "yes") before anything is saved.
+5. **Confirm:** a sale or payment appears as a **review card** marked "Waiting for your
+   confirmation"; the shopkeeper explicitly confirms (button or "yes") before anything is saved.
 6. **Spoken replies:** the **Spoken replies** switch in the chat header is **off by default**
    and remembered per browser. When on, new replies are read aloud; every eligible reply has
    **Play / Replay / Stop**. Previews waiting for confirmation are not read aloud; spoken
    responses are available for the replies that follow (for example "Saved…").
-7. **Language:** the selector in the header (Auto-detect, తెలుగు, हिन्दी, English);
-   Auto-detect follows the conversation.
+7. **Language:** the selector in the header, or the list on the More page (Auto-detect, తెలుగు,
+   हिन्दी, English, ಕನ್ನಡ); Auto-detect follows the conversation. Kannada changes the screens
+   only: the assistant and speech services understand English, Hindi and Telugu, so with Kannada
+   chosen the assistant detects each message's language as in Auto-detect.
 8. **Text fallback:** typing always works, and any voice failure leaves the text in place.
 
 ## Privacy and security
@@ -395,6 +446,12 @@ All 67 endpoints, with examples: [`docs/round-3/API_REFERENCE.md`](docs/round-3/
   lockout is in memory per process, and there is no MFA. At most 4 sign-ins check a password at once
   and 64 wait; more get "try again" (503). There is no global sign-in rate limit, so password
   spraying across many usernames is limited only by the per-username lockout and the hashing cost. Do not expose it on untrusted networks.
+- **Sign-up is open by default.** Anyone who can reach the app can create a new shop and its
+  owner from the sign-in screen. A new owner sees only their own, empty shop, and at most
+  `AUTH_SIGNUP_MAX_PER_HOUR` shops (default 20) can be created per hour; that count is in memory
+  per process. There is no invitation, email check or CAPTCHA. Set `AUTH_SIGNUP_ENABLED=false`
+  wherever the app is reachable from an untrusted network; accounts are then created only with
+  `scripts/manage_users.py`.
 - **Production requirements:** serve it over HTTPS and set `APP_ENV=production`,
   `AUTH_COOKIE_SECURE=true` and `https://` `CORS_ORIGINS`; the backend refuses to start in
   production mode otherwise. Run one backend process (the lockout is not shared between workers).
@@ -406,12 +463,15 @@ All 67 endpoints, with examples: [`docs/round-3/API_REFERENCE.md`](docs/round-3/
 
 | Status | Items |
 |---|---|
-| **Implemented** | Shop-owner sign-in and per-shop authorization (Round 3; automated tests only, manual check pending), ledger, customers, reports, multilingual assistant, UPI method recording, Sarvam LLM / STT / TTS integration, microphone and transcript review, spoken replies, synthetic evaluation scripts |
+| **Implemented** | Shop-owner sign-in, sign-up and per-shop authorization (Round 3), ledger, customers, purchases, expenses, reports, multilingual assistant, UPI method recording, Sarvam LLM / STT / TTS integration, microphone and transcript review, spoken replies, the Round 3 redesigned screens, synthetic evaluation scripts |
+| **Implemented in the backend, no screen yet** | Product catalogue, inventory and stock corrections, SmartStock, Business Brain, shop Memory, audit log. Stock, summary and memory questions work in the chat |
 | **Demonstrated** (synthetic data) | English voice sale + repayment end to end; Hindi and Telugu voice balance lookups with spoken replies; live Sarvam calls in all three languages |
 | **Validation in progress** | Pronunciation review by native speakers (Hindi and Telugu wording too); accuracy over a representative set of speakers and accents; noisy-shop conditions |
-| **Planned** | Monitoring, deployment hardening (HTTPS, restricted ports), expenses and profit, weekly / monthly reports, inventory and low-stock alerts, exports and integrations |
+| **Planned** | Screens for products, inventory, SmartStock, Business Brain and Memory; monitoring; deployment hardening (HTTPS, restricted ports); profit (needs an agreed costing method); monthly reports; later payments to suppliers; exports and integrations |
 
-Known limitations: Saaras returns no confidence for the words themselves, so reviewing the
+Known limitations: the Round 3 screens were checked in a desktop browser and at an emulated phone
+width, not on a real phone, and live speech has not been re-tested on them; the Kannada, Hindi and
+Telugu interface text needs a native speaker's review; Saaras returns no confidence for the words themselves, so reviewing the
 transcript is the safeguard; the microphone needs HTTPS outside `localhost`; old messages
 reloaded from history have no audio controls; rate limits are a per-process demo guard.
 
@@ -419,8 +479,8 @@ reloaded from history have no audio controls; rate limits are a per-process demo
 
 Synthetic data only (for example a customer named "Demo Customer").
 
-1. Turn **Spoken replies** on. Tap the mic and say *"Demo Customer bought goods for 350 and
-   paid 150"*; review and send the transcript.
+1. Open the **Assistant** page and turn **Spoken replies** on. Tap the mic and say *"Demo
+   Customer bought goods for 350 and paid 150"*; review and send the transcript.
 2. The assistant asks *"Was ₹150 paid in cash or by UPI?"*; answer *"cash"*.
 3. Review the preview: ₹350 sale, ₹150 cash, ₹0 UPI, ₹200 udhaar. Nothing is saved yet.
 4. Tap **Confirm**; the "Saved…" reply is read aloud.
