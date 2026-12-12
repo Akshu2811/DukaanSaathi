@@ -2,7 +2,9 @@
 // Every money field is integer paise.
 
 export type LanguageCode = 'te' | 'hi' | 'en'
-export type LanguagePreference = LanguageCode | 'auto'
+/** A language the screens can be shown in. Kannada (`kn`) is screens-only: never send it to the API. */
+export type UiLanguage = LanguageCode | 'kn'
+export type LanguagePreference = UiLanguage | 'auto'
 
 export interface DatabaseHealth {
   ok: boolean
@@ -39,6 +41,8 @@ export interface CapabilitiesResponse {
   default_language: LanguageCode
   typed_input: boolean
   providers: ProviderInfo[]
+  /** True when the server offers sign-up. Absent on older servers. */
+  signup_enabled?: boolean
 }
 
 // --- Customers ---------------------------------------------------------------------------

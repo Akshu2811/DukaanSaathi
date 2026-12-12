@@ -14,9 +14,9 @@ interface Props {
 }
 
 const BADGE = {
-  sale: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
-  repayment: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-  reversal: 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300',
+  sale: 'bg-brand-soft text-brand-fg',
+  repayment: 'bg-success-soft text-success',
+  reversal: 'bg-sunken text-muted',
 }
 
 export function TransactionRow({ tx, balanceAfter, showCustomer = false, onChanged }: Props) {
@@ -30,10 +30,10 @@ export function TransactionRow({ tx, balanceAfter, showCustomer = false, onChang
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${BADGE[tx.kind]}`}>{kindLabel}</span>
-            <span className="text-xs text-stone-500">#{tx.id}</span>
+            <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${BADGE[tx.kind]}`}>{kindLabel}</span>
+            <span className="text-xs text-muted">#{tx.id}</span>
             {isReversed && (
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-300">
+              <span className="rounded-md bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">
                 {t.reversed}
               </span>
             )}
@@ -49,9 +49,9 @@ export function TransactionRow({ tx, balanceAfter, showCustomer = false, onChang
               )}
             </p>
           )}
-          <p className="text-sm text-stone-500">{formatDateTime(tx.occurred_at, locale)}</p>
+          <p className="text-sm text-muted">{formatDateTime(tx.occurred_at, locale)}</p>
           {tx.kind === 'sale' && (
-            <p className="text-sm text-stone-600 dark:text-stone-400" data-testid={`tx-${tx.id}-split`}>
+            <p className="text-sm text-muted" data-testid={`tx-${tx.id}-split`}>
               {t.cash} <Money paise={tx.cash_paise} />
               {tx.upi_paise !== 0 && (
                 <>
@@ -64,32 +64,32 @@ export function TransactionRow({ tx, balanceAfter, showCustomer = false, onChang
             </p>
           )}
           {tx.repayment_method && (
-            <p className="text-sm text-stone-600 dark:text-stone-400" data-testid={`tx-${tx.id}-method`}>
+            <p className="text-sm text-muted" data-testid={`tx-${tx.id}-method`}>
               {tx.repayment_method === 'upi' ? t.methodUpi : t.methodCash}
             </p>
           )}
           {tx.kind === 'reversal' && tx.reverses_id !== null && (
-            <p className="text-sm text-stone-600 dark:text-stone-400">
+            <p className="text-sm text-muted">
               {t.reversalOf(tx.reverses_id)}
               {tx.reason ? ` · ${tx.reason}` : ''}
             </p>
           )}
-          {tx.note && <p className="text-sm text-stone-600 dark:text-stone-400">{tx.note}</p>}
+          {tx.note && <p className="text-sm text-muted">{tx.note}</p>}
         </div>
         <div className="shrink-0 text-right">
           <Money
-            className={`font-semibold ${isReversed ? 'text-stone-400 line-through' : ''}`}
+            className={`font-semibold ${isReversed ? 'text-muted line-through' : ''}`}
             paise={tx.repayment_paise !== 0 ? tx.repayment_paise : tx.total_paise}
           />
           {balanceAfter !== undefined && (
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-muted">
               {t.balance} <Money paise={balanceAfter} />
             </p>
           )}
           {tx.kind !== 'reversal' && !isReversed && !reversing && (
             <button
               type="button"
-              className="mt-1 min-h-9 text-sm font-medium text-red-700 underline dark:text-red-400"
+              className="mt-1 ml-auto block min-h-9 text-sm font-medium text-danger underline"
               onClick={() => setReversing(true)}
             >
               {t.reverse}
@@ -146,7 +146,7 @@ function ReverseForm({ tx, onCancel, onDone }: { tx: Transaction; onCancel: () =
   }
 
   return (
-    <div className="mt-3 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50/50 p-3 dark:border-red-900 dark:bg-red-950/30">
+    <div className="mt-3 flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger-soft p-3">
       <Field
         label={t.reverseReason}
         value={reason}
@@ -161,7 +161,7 @@ function ReverseForm({ tx, onCancel, onDone }: { tx: Transaction; onCancel: () =
           <Row label={t.balanceBefore}>
             <Money paise={preview.data.balance_before_paise} />
           </Row>
-          <Row label={t.balanceAfter} strong>
+          <Row label={t.balanceAfter} tone="result">
             <Money paise={preview.data.balance_after_paise} />
           </Row>
         </dl>

@@ -1,3 +1,4 @@
+import { CornerDownLeft, MessageSquareText, Mic, Plus, SendHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ApiError,
@@ -20,7 +21,8 @@ import type {
   CustomerBrief,
   LanguageCode,
 } from '../../api/types.ts'
-import { Button, Card, ErrorBanner, Loading } from '../../components/ui.tsx'
+import { Button, ErrorBanner, Loading } from '../../components/ui.tsx'
+import { Decor } from '../../components/Decor.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
 import { ReplyAudio, SpokenRepliesSwitch } from '../voice/SpeechControls.tsx'
 import { MicButton, ReviewBanner, VoicePanel } from '../voice/VoiceControls.tsx'
@@ -134,9 +136,10 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
   }, [])
 
   const turnCount = conversation?.turns.length ?? 0
+  const waiting = Boolean(conversation?.pending_action || conversation?.pending_purchase || conversation?.pending_expense)
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [turnCount])
+  }, [turnCount, waiting])
 
   /** Run one assistant call. True if it succeeded. */
   async function run(call: () => Promise<AssistantReply>): Promise<boolean> {
@@ -229,6 +232,13 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
     })
   }
 
+  /** An example command only fills the message box. It is never sent for the shopkeeper. */
+  function fillExample(example: string) {
+    setText(example)
+    setReview(null)
+    inputRef.current?.focus()
+  }
+
   async function startNew() {
     playback.stop()
     setBusy(true)
@@ -251,10 +261,19 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
   const purchase = conversation.pending_purchase ?? null
   const expense = conversation.pending_expense ?? null
   return (
-    <section className="flex flex-col gap-3" aria-label={t.assistant}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{t.assistant}</h2>
-        <div className="flex flex-wrap gap-2">
+    <section className="relative isolate flex min-h-0 flex-1 flex-col" aria-label={t.assistant}>
+      <div className="flex items-center justify-between gap-2 pb-3">
+        {/* Who you are talking to: the saffron microphone is the assistant everywhere in the app. */}
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+            <Mic className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-xl leading-tight font-bold tracking-tight">{t.assistant}</h2>
+            <p className="truncate text-xs text-muted">DukaanSaathi · {t.tagline}</p>
+          </div>
+        </div>
+        <div className="flex shrink-0 gap-2">
           {voiceOutput && (
             <SpokenRepliesSwitch
               enabled={spokenReplies}
@@ -264,140 +283,208 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
               }}
             />
           )}
-          <Button variant="secondary" onClick={() => void startNew()} disabled={busy}>
-            {t.chatNew}
+          <Button variant="secondary" className="min-h-11 px-3 text-sm" onClick={() => void startNew()} disabled={busy}>
+            <Plus aria-hidden className="size-4" />
+            <span className="sr-only sm:not-sr-only">{t.chatNew}</span>
           </Button>
         </div>
       </div>
 
-      <Card className="max-h-[28rem] overflow-y-auto">
-        {conversation.turns.length === 0 ? (
-          <div className="text-sm text-stone-500">
-            <p>{t.chatEmpty}</p>
+      {/* The conversation scrolls; the message box below it stays in view. */}
+      <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4 sm:-mx-6 sm:px-6">
+        {/* The inner column takes its own height, so a card is never squeezed to fit the screen. */}
+        <div className="flex min-h-full flex-col gap-3 pb-3">
+          {conversation.turns.length === 0 ? (
+            <div className="m-auto flex w-full max-w-lg flex-col gap-6 py-6">
+              <div className="flex flex-col items-center gap-2 text-center">
+                {/* The microphone inside faint sound rings: the assistant's mark. Still, not a live meter. */}
+                <div aria-hidden className="relative flex size-44 items-center justify-center">
+                  <Decor kind="rings" className="inset-0 text-brand-fg opacity-35" />
+                  <span className="relative flex size-20 items-center justify-center rounded-full bg-accent text-on-accent shadow-raised">
+                    <Mic className="size-8" />
+                  </span>
+                </div>
+                <div>
+                  <h3 className="text-3xl font-bold tracking-tight">{t.assistantHello}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{t.chatEmpty}</p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold tracking-wider text-muted uppercase">{t.examplesLabel}</p>
+                {t.examples.map((example) => (
+                  // A suggestion card: a white card that stands clear of the page, with a tinted icon
+                  // badge. It lifts a little under the pointer and settles when pressed.
+                  // It only fills the message box; nothing is sent.
+                  <button
+                    key={example}
+                    type="button"
+                    disabled={recording}
+                    onClick={() => fillExample(example)}
+                    className="group flex min-h-14 items-center gap-3 rounded-2xl border border-line-strong bg-surface px-3 py-2.5 text-left text-sm font-semibold text-ink shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-brand-fg/50 hover:shadow-lift active:translate-y-0 active:scale-[0.99] active:shadow-soft disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <span
+                      aria-hidden
+                      className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-fg transition-colors group-hover:bg-accent group-hover:text-on-accent"
+                    >
+                      <MessageSquareText className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">{example}</span>
+                    <CornerDownLeft
+                      aria-hidden
+                      className="size-4 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                    />
+                  </button>
+                ))}
+                <p className="text-xs text-muted">{t.exampleHint}</p>
+              </div>
+            </div>
+          ) : (
+            <ol className="flex flex-col gap-3" data-testid="assistant-turns">
+              {conversation.turns.map((turn) => (
+                <li
+                  key={turn.id}
+                  className={`flex max-w-[88%] items-end gap-2 sm:max-w-[70%] ${
+                    turn.role === 'user' ? 'self-end' : 'self-start'
+                  }`}
+                >
+                  {turn.role === 'assistant' && (
+                    <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+                      <Mic className="size-3.5" />
+                    </span>
+                  )}
+                  <div
+                    className={`min-w-0 rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-line ${
+                      turn.role === 'user'
+                        ? 'rounded-br-md bg-brand text-on-solid'
+                        : 'rounded-bl-md border border-line/80 bg-surface text-ink shadow-soft'
+                    }`}
+                  >
+                    {turn.text}
+                    {voiceOutput && turn.role === 'assistant' && speakable.includes(turn.id) && (
+                      <ReplyAudio
+                        turnId={turn.id}
+                        playback={playback.current}
+                        hasAudio={playback.cached.includes(turn.id)}
+                        onPlay={playback.play}
+                        onStop={playback.stop}
+                      />
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          {busy && (
+            <p className="flex items-center gap-2 text-sm text-muted" role="status">
+              <span aria-hidden className="size-2 animate-pulse rounded-full bg-accent" />
+              {t.chatThinking}
+            </p>
+          )}
+
+          {/* Answers and reviews keep a readable width on a wide screen. */}
+          <div className="flex w-full max-w-xl flex-col gap-3 empty:hidden">
+            {result && <AssistantResultCard result={result} />}
+            {conversation.offer && CUSTOMER_OFFERS.includes(conversation.offer.type) && (
+              <ChoiceCards offer={conversation.offer} busy={busy} onSelect={select} />
+            )}
+            {conversation.proposal && (
+              <ProposalCard
+                proposal={conversation.proposal}
+                offer={conversation.offer}
+                busy={busy}
+                onYes={() => answerProposal(true)}
+                onNo={() => answerProposal(false)}
+              />
+            )}
+            {action && (
+              <PendingActionCard
+                action={action}
+                busy={busy}
+                onConfirm={() => void run(() => confirmAssistantAction(action.id))}
+                onCancel={() => void run(() => cancelAssistantAction(action.id))}
+              />
+            )}
+            {purchase && (
+              <PendingPurchaseCard
+                action={purchase}
+                busy={busy}
+                onConfirm={() => void run(() => confirmAssistantPurchase(purchase.id))}
+                onCancel={() => void run(() => cancelAssistantPurchase(purchase.id))}
+              />
+            )}
+            {expense && (
+              <PendingExpenseCard
+                action={expense}
+                busy={busy}
+                onConfirm={() => void run(() => confirmAssistantExpense(expense.id))}
+                onCancel={() => void run(() => cancelAssistantExpense(expense.id))}
+              />
+            )}
           </div>
-        ) : (
-          <ol className="flex flex-col gap-2" data-testid="assistant-turns">
-            {conversation.turns.map((turn) => (
-              <li
-                key={turn.id}
-                className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line ${
-                  turn.role === 'user'
-                    ? 'self-end bg-orange-700 text-white'
-                    : 'self-start bg-stone-100 text-stone-900 dark:bg-stone-800 dark:text-stone-100'
-                }`}
-              >
-                {turn.text}
-                {voiceOutput && turn.role === 'assistant' && speakable.includes(turn.id) && (
-                  <ReplyAudio
-                    turnId={turn.id}
-                    playback={playback.current}
-                    hasAudio={playback.cached.includes(turn.id)}
-                    onPlay={playback.play}
-                    onStop={playback.stop}
-                  />
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-        {busy && (
-          <p className="mt-2 text-sm text-stone-500" role="status">
-            {t.chatThinking}
-          </p>
-        )}
-        <div ref={endRef} />
-      </Card>
+          <ErrorBanner error={error} />
+          <div ref={endRef} />
+        </div>
+      </div>
 
-      {result && <AssistantResultCard result={result} />}
-      {conversation.offer && CUSTOMER_OFFERS.includes(conversation.offer.type) && (
-        <ChoiceCards offer={conversation.offer} busy={busy} onSelect={select} />
-      )}
-      {conversation.proposal && (
-        <ProposalCard
-          proposal={conversation.proposal}
-          offer={conversation.offer}
-          busy={busy}
-          onYes={() => answerProposal(true)}
-          onNo={() => answerProposal(false)}
-        />
-      )}
-      {action && (
-        <PendingActionCard
-          action={action}
-          busy={busy}
-          onConfirm={() => void run(() => confirmAssistantAction(action.id))}
-          onCancel={() => void run(() => cancelAssistantAction(action.id))}
-        />
-      )}
-      {purchase && (
-        <PendingPurchaseCard
-          action={purchase}
-          busy={busy}
-          onConfirm={() => void run(() => confirmAssistantPurchase(purchase.id))}
-          onCancel={() => void run(() => cancelAssistantPurchase(purchase.id))}
-        />
-      )}
-      {expense && (
-        <PendingExpenseCard
-          action={expense}
-          busy={busy}
-          onConfirm={() => void run(() => confirmAssistantExpense(expense.id))}
-          onCancel={() => void run(() => cancelAssistantExpense(expense.id))}
-        />
-      )}
-      <ErrorBanner error={error} />
-
-      {voiceInput && (
-        <VoicePanel
-          recording={voice.recorderState === 'recording'}
-          starting={voice.recorderState === 'starting'}
-          transcribing={voice.transcribing}
-          elapsedMs={voice.elapsedMs}
-          error={voice.error}
-          onStop={voice.stop}
-          onCancel={voice.cancel}
-          onDismissError={voice.clearError}
-        />
-      )}
-      {review && <ReviewBanner language={review.language} onDiscard={discardTranscript} />}
-      {text.length > MAX_MESSAGE_CHARS && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-          {t.voice.tooLong(MAX_MESSAGE_CHARS)}
-        </p>
-      )}
-
-      <form className="flex gap-2" onSubmit={(event) => void submit(event)}>
-        <input
-          ref={inputRef}
-          aria-label={t.chatPlaceholder}
-          placeholder={t.chatPlaceholder}
-          value={text}
-          maxLength={MAX_MESSAGE_CHARS}
-          onChange={(e) => {
-            setText(e.target.value)
-            if (!e.target.value.trim()) setReview(null) // nothing left to review
-          }}
-          disabled={recording}
-          className="min-h-12 min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 text-base dark:border-stone-700 dark:bg-stone-950"
-        />
-        {voiceInput && !recording && (
-          <MicButton
-            // One message at a time: send or clear the composer to record a new one.
-            disabled={busy || voice.transcribing || text.trim() !== ''}
-            hint={text.trim() ? t.voice.clearFirst : undefined}
-            onClick={() => {
-              playback.stop() // never record the app's own voice
-              voice.start()
-            }}
+      <div className="flex flex-col gap-2 pt-2">
+        {voiceInput && (
+          <VoicePanel
+            recording={voice.recorderState === 'recording'}
+            starting={voice.recorderState === 'starting'}
+            transcribing={voice.transcribing}
+            elapsedMs={voice.elapsedMs}
+            error={voice.error}
+            onStop={voice.stop}
+            onCancel={voice.cancel}
+            onDismissError={voice.clearError}
           />
         )}
-        <Button
-          type="submit"
-          disabled={busy || recording || voice.transcribing || !text.trim() || text.length > MAX_MESSAGE_CHARS}
+        {review && <ReviewBanner language={review.language} onDiscard={discardTranscript} />}
+        {text.length > MAX_MESSAGE_CHARS && (
+          <p role="alert" className="text-sm text-danger">
+            {t.voice.tooLong(MAX_MESSAGE_CHARS)}
+          </p>
+        )}
+
+        {/* One box holds the message, the microphone and Send, like a messaging app. */}
+        <form
+          className="flex items-center gap-1.5 rounded-2xl border border-line-strong bg-surface p-1.5 shadow-lift focus-within:border-brand-fg"
+          onSubmit={(event) => void submit(event)}
         >
-          {t.chatSend}
-        </Button>
-      </form>
+          <input
+            ref={inputRef}
+            aria-label={t.chatPlaceholder}
+            placeholder={t.chatPlaceholder}
+            value={text}
+            maxLength={MAX_MESSAGE_CHARS}
+            onChange={(e) => {
+              setText(e.target.value)
+              if (!e.target.value.trim()) setReview(null) // nothing left to review
+            }}
+            disabled={recording}
+            className="min-h-12 min-w-0 flex-1 bg-transparent px-3 text-base placeholder:text-muted/70 focus-visible:outline-none"
+          />
+          {voiceInput && !recording && (
+            <MicButton
+              // One message at a time: send or clear the composer to record a new one.
+              disabled={busy || voice.transcribing || text.trim() !== ''}
+              hint={text.trim() ? t.voice.clearFirst : undefined}
+              onClick={() => {
+                playback.stop() // never record the app's own voice
+                voice.start()
+              }}
+            />
+          )}
+          <button
+            type="submit"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-on-solid transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted"
+            disabled={busy || recording || voice.transcribing || !text.trim() || text.length > MAX_MESSAGE_CHARS}
+          >
+            <SendHorizontal aria-hidden className="size-5" />
+            <span className="sr-only">{t.chatSend}</span>
+          </button>
+        </form>
+      </div>
     </section>
   )
 }

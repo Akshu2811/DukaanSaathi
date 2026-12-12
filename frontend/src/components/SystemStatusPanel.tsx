@@ -10,10 +10,10 @@ interface Props {
 
 function Dot({ tone }: { tone: 'good' | 'warn' | 'bad' | 'idle' }) {
   const color = {
-    good: 'bg-emerald-500',
-    warn: 'bg-amber-500',
-    bad: 'bg-red-500',
-    idle: 'bg-stone-400',
+    good: 'bg-success',
+    warn: 'bg-warning',
+    bad: 'bg-danger-solid',
+    idle: 'bg-muted',
   }[tone]
   return <span aria-hidden className={`inline-block size-2.5 shrink-0 rounded-full ${color}`} />
 }
@@ -21,7 +21,7 @@ function Dot({ tone }: { tone: 'good' | 'warn' | 'bad' | 'idle' }) {
 function Row({ label, value, tone }: { label: string; value: string; tone: 'good' | 'warn' | 'bad' | 'idle' }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2">
-      <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd className="flex items-center gap-2 text-right font-medium">
         <Dot tone={tone} />
         {value}
@@ -37,21 +37,20 @@ function providerLabel(kind: ProviderInfo['kind'], t: UiStrings): string {
 export function SystemStatusPanel({ status, onRetry }: Props) {
   const { t } = useI18n()
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">
-      <h2 className="mb-2 text-lg font-semibold">{t.systemStatus}</h2>
+    <section aria-label={t.systemStatus} className="pt-2">
 
-      {status.state === 'loading' && <p className="text-stone-500">{t.checking}</p>}
+      {status.state === 'loading' && <p className="text-muted">{t.checking}</p>}
 
       {status.state === 'error' && (
         <div className="space-y-3">
           <dl>
             <Row label={t.backend} value={t.unavailable} tone="bad" />
           </dl>
-          <p className="text-sm break-words text-stone-500">{status.message}</p>
+          <p className="text-sm break-words text-muted">{status.message}</p>
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-11 rounded-lg bg-stone-900 px-4 font-medium text-white dark:bg-stone-100 dark:text-stone-900"
+            className="min-h-11 rounded-lg bg-ink px-4 font-medium text-bg"
           >
             {t.retry}
           </button>
@@ -59,7 +58,7 @@ export function SystemStatusPanel({ status, onRetry }: Props) {
       )}
 
       {status.state === 'ready' && (
-        <dl className="divide-y divide-stone-100 dark:divide-stone-800">
+        <dl className="divide-y divide-line">
           <Row label={t.backend} value={`${t.connected} · v${status.health.version}`} tone="good" />
           <Row
             label={t.database}

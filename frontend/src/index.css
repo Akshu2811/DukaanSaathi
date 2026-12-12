@@ -1,28 +1,217 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/noto-sans-telugu';
+@import '@fontsource-variable/noto-sans-devanagari';
+@import '@fontsource-variable/noto-sans-kannada';
 
+/*
+ * Design tokens (Round 3 redesign). Every screen takes its colours from these names, never from a
+ * Tailwind palette colour, so light and dark mode stay consistent and a change is made in one place.
+ * Dark mode follows the device setting and only swaps the values below.
+ */
 @theme {
-  /* Nirmala UI ships with Windows and covers Telugu and Devanagari. Noto is the fallback elsewhere. */
+  /* The fonts are bundled with the app, so Telugu and Hindi look the same on every device.
+     Nirmala UI (Windows) is the fallback if a font file fails to load. */
   --font-sans:
-    system-ui, 'Segoe UI', 'Nirmala UI', 'Noto Sans Telugu', 'Noto Sans Devanagari', Roboto,
-    sans-serif;
+    'Plus Jakarta Sans Variable', 'Noto Sans Telugu Variable', 'Noto Sans Devanagari Variable', system-ui,
+    'Segoe UI', 'Nirmala UI', Roboto, sans-serif;
+
+  /* Surfaces and text */
+  --color-bg: #f7f7fb;
+  /* Three surface levels: the page (bg, under the flowing colour), warm white primary cards
+     (surface), and lightly tinted secondary cards (tint). `sunken` is for wells inside a card. */
+  --color-surface: #fffefc;
+  --color-tint: #f6f3fd;
+  --color-sunken: #eeecf7;
+  --color-line: #e4e2ec;
+  /* Borders of things you type into: stronger, so a field reads as a field. */
+  --color-line-strong: #c4c0d6;
+  --color-ink: #211f2d;
+  --color-muted: #6b687d;
+
+  /* Brand: indigo for ordinary primary actions */
+  --color-brand: #30265f;
+  --color-brand-hover: #3f2f7d;
+  --color-brand-fg: #30265f;
+  --color-brand-soft: #eeecf7;
+  --color-on-solid: #ffffff;
+
+  /* The indigo panel (sign-in brand side, assistant entry card, sidebar mark) */
+  --color-panel: #30265f;
+  --color-on-panel: #ffffff;
+  --color-on-panel-muted: #cbc5e6;
+  --color-panel-line: #4a3f7c;
+
+  /* Accent: saffron, kept for the voice assistant and brand emphasis */
+  --color-accent: #f5b942;
+  --color-accent-hover: #eeaa23;
+  --color-on-accent: #211f2d;
+
+  /* Status */
+  --color-success: #237a50;
+  --color-success-soft: #e7f3ec;
+  --color-success-solid: #237a50;
+  --color-warning: #986016;
+  --color-warning-soft: #fbf2e0;
+  --color-danger: #b93845;
+  --color-danger-soft: #fbeaec;
+  --color-danger-solid: #b93845;
+
+  /* The page's flowing colour: soft pools of lavender, lilac and a little saffron over the porcelain. */
+  --color-wash-lavender: #d2c8f6;
+  --color-wash-lilac: #ecd6f2;
+  --color-wash-saffron: #fbe2ab;
+  --color-wash-sky: #d8dffb;
+
+  /* Shadows are tinted indigo and kept low: a hairline close in, and a wide soft one underneath. */
+  --shadow-card: 0 1px 2px rgb(48 38 95 / 0.05), 0 10px 28px -14px rgb(48 38 95 / 0.16);
+  --shadow-soft: 0 1px 2px rgb(48 38 95 / 0.04), 0 4px 12px -8px rgb(48 38 95 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(48 38 95 / 0.06), 0 16px 32px -16px rgb(48 38 95 / 0.26);
+  --shadow-raised: 0 6px 20px rgb(33 31 45 / 0.12);
 }
 
-body {
-  @apply bg-stone-50 text-stone-900 antialiased;
-}
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
 
-/* Put a font that shapes the script first. If a Latin font comes first, the browser can
-   split one Telugu or Devanagari syllable across two fonts and detach the vowel signs. */
-:lang(te) {
-  font-family: 'Nirmala UI', 'Noto Sans Telugu', 'Gautami', sans-serif;
-}
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #171624;
+      --color-surface: #252436;
+      --color-tint: #1f1e30;
+      --color-sunken: #12111d;
+      --color-line: #39374c;
+      --color-line-strong: #55526e;
+      --color-ink: #f3f1fa;
+      --color-muted: #b6b2c7;
 
-:lang(hi) {
-  font-family: 'Nirmala UI', 'Noto Sans Devanagari', 'Mangal', sans-serif;
-}
+      --color-brand: #c7bbfa;
+      --color-brand-hover: #d9d0fc;
+      --color-brand-fg: #c7bbfa;
+      --color-brand-soft: #342b57;
+      --color-on-solid: #1b1733;
 
-@media (prefers-color-scheme: dark) {
+      --color-panel: #342b57;
+      --color-on-panel: #f3f1fa;
+      --color-on-panel-muted: #b6b2c7;
+      --color-panel-line: #4b4170;
+
+      --color-success: #6fcf9a;
+      --color-success-soft: #1b3528;
+      --color-success-solid: #6fcf9a;
+      --color-warning: #f0b45c;
+      --color-warning-soft: #3a2d14;
+      --color-danger: #f2909a;
+      --color-danger-soft: #43202a;
+      --color-danger-solid: #f2909a;
+
+      --color-wash-lavender: #322a63;
+      --color-wash-lilac: #3a2550;
+      --color-wash-saffron: #40331c;
+      --color-wash-sky: #212b52;
+
+      --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 28px -16px rgb(0 0 0 / 0.6);
+      --shadow-soft: 0 6px 16px -12px rgb(0 0 0 / 0.5);
+      --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 18px 34px -16px rgb(0 0 0 / 0.75);
+      --shadow-raised: 0 6px 20px rgb(0 0 0 / 0.45);
+    }
+  }
+
   body {
-    @apply bg-stone-950 text-stone-100;
+    @apply bg-bg text-ink antialiased;
+  }
+
+  /* One visible focus style for every control. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-fg);
+    outline-offset: 2px;
+  }
+
+  /* Put a font that shapes the script first. If a Latin font comes first, the browser can
+     split one Telugu or Devanagari syllable across two fonts and detach the vowel signs. */
+  :lang(te) {
+    font-family: 'Noto Sans Telugu Variable', 'Nirmala UI', 'Gautami', 'Plus Jakarta Sans Variable', sans-serif;
+  }
+
+  :lang(kn) {
+    font-family: 'Noto Sans Kannada Variable', 'Nirmala UI', 'Tunga', 'Plus Jakarta Sans Variable', sans-serif;
+  }
+
+  :lang(hi) {
+    font-family: 'Noto Sans Devanagari Variable', 'Nirmala UI', 'Mangal', 'Plus Jakarta Sans Variable', sans-serif;
+  }
+}
+
+/*
+ * Decorative brand artwork (src/assets/brand). Each is an empty, aria-hidden element that never
+ * takes a click. The SVG is used as a mask, so the pattern is drawn in the element's own text
+ * colour: a design token, which keeps it right in light and dark mode.
+ */
+.deco {
+  pointer-events: none;
+  position: absolute;
+  user-select: none;
+  background-color: currentColor;
+}
+
+.deco-rings {
+  -webkit-mask: url('./assets/brand/voice-rings.svg') center / contain no-repeat;
+  mask: url('./assets/brand/voice-rings.svg') center / contain no-repeat;
+}
+
+/* A small patch of dots that fades out at its edges; never a full-page pattern. */
+.deco-dots {
+  -webkit-mask-image: url('./assets/brand/dot-grid.svg'), radial-gradient(closest-side, #000 20%, transparent);
+  -webkit-mask-size: 18px 18px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-image: url('./assets/brand/dot-grid.svg'), radial-gradient(closest-side, #000 20%, transparent);
+  mask-size: 18px 18px, 100% 100%;
+  mask-repeat: repeat, no-repeat;
+  mask-composite: intersect;
+}
+
+/*
+ * The flowing colour behind every page that is not indigo: a few large, soft pools of colour that
+ * run into each other, fixed to the window so it stays put while the page scrolls. A background
+ * only: it holds no content, takes no clicks, and cards and forms sit on top of it, opaque.
+ */
+.flow-bg {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(52% 44% at 96% -4%, var(--color-wash-lavender), transparent 72%),
+    radial-gradient(38% 40% at 62% 18%, color-mix(in srgb, var(--color-wash-sky) 70%, transparent), transparent 70%),
+    radial-gradient(44% 40% at 38% 108%, color-mix(in srgb, var(--color-wash-saffron) 80%, transparent), transparent 72%),
+    radial-gradient(50% 46% at 104% 96%, var(--color-wash-lilac), transparent 72%),
+    radial-gradient(40% 36% at 8% 6%, color-mix(in srgb, var(--color-wash-lilac) 60%, transparent), transparent 70%);
+}
+
+/* The rings around a live microphone breathe slowly; they stay still for reduced motion. */
+@keyframes ring-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.ring-breathe {
+  animation: ring-breathe 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

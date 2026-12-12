@@ -131,6 +131,10 @@ export const getMe = (signal?: AbortSignal) => get<SignedInUser>('/auth/me', sig
 export const signIn = (username: string, password: string) =>
   post<SignedInUser>('/auth/login', { username, password })
 
+/** Sign-up: a new shop and its owner, then signed in. Works only where the server has sign-up turned on. */
+export const signUp = (body: { shop_name: string; username: string; password: string }) =>
+  post<SignedInUser>('/auth/register', body)
+
 export const signOut = () => request<null>('POST', '/auth/logout')
 
 // --- Customers ---------------------------------------------------------------------------

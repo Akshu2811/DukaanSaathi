@@ -13,7 +13,7 @@ function day(iso: string): string {
 function CustomerLine({ customer }: { customer: CustomerBrief }) {
   const { t } = useI18n()
   return (
-    <p className="text-sm text-stone-600 dark:text-stone-400">
+    <p className="text-sm text-muted">
       {customer.full_name} · {customer.code} · {customer.mobile ?? t.noMobile}
     </p>
   )
@@ -30,10 +30,10 @@ function HistoryRow({ item }: { item: AssistantHistoryItem }) {
         <p className="font-medium">
           {label} <Money paise={amount} />
           {item.reversed_by_id !== null && (
-            <span className="ml-2 rounded bg-stone-200 px-1.5 text-xs dark:bg-stone-700">{t.reversed}</span>
+            <span className="ml-2 rounded bg-sunken px-1.5 text-xs">{t.reversed}</span>
           )}
         </p>
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-muted">
           {day(item.business_date)}
           {item.kind === 'sale' &&
             ` · ${t.cash} ${formatPaise(item.cash_paise)}` +
@@ -43,7 +43,7 @@ function HistoryRow({ item }: { item: AssistantHistoryItem }) {
         </p>
       </div>
       <div className="shrink-0 text-right text-sm">
-        <span className="block text-xs text-stone-500">{t.balance}</span>
+        <span className="block text-xs text-muted">{t.balance}</span>
         <Money paise={item.balance_after_paise} />
       </div>
     </li>
@@ -57,7 +57,7 @@ function StockRow({ item }: { item: AssistantStockItem }) {
     <li className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
         <p className="font-medium">{item.name}</p>
-        <p className="text-xs text-stone-500">{item.code}</p>
+        <p className="text-xs text-muted">{item.code}</p>
       </div>
       <div className="shrink-0 text-right">
         {item.stock_milli !== null && (
@@ -65,7 +65,7 @@ function StockRow({ item }: { item: AssistantStockItem }) {
             {formatQuantity(item.stock_milli)} {item.unit}
           </span>
         )}
-        <span className={`text-xs ${warn ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-stone-500'}`}>
+        <span className={`text-xs ${warn ? 'font-semibold text-warning' : 'text-muted'}`}>
           {t.stockStatus[item.stock_status]}
         </span>
       </div>
@@ -77,8 +77,8 @@ function StockList({ items, total }: { items: AssistantStockItem[]; total: numbe
   const { t } = useI18n()
   return (
     <>
-      {total > items.length && <p className="mt-2 text-xs text-stone-500">{t.stockShown(items.length, total)}</p>}
-      <ol className="divide-y divide-stone-200 dark:divide-stone-800" data-testid="assistant-stock">
+      {total > items.length && <p className="mt-2 text-xs text-muted">{t.stockShown(items.length, total)}</p>}
+      <ol className="divide-y divide-line" data-testid="assistant-stock">
         {items.map((item) => (
           <StockRow key={item.id} item={item} />
         ))}
@@ -125,15 +125,15 @@ function ResultBody({ result }: { result: AssistantResult }) {
           </Row>
         </dl>
         {result.transactions.length === 0 ? (
-          <p className="mt-2 text-sm text-stone-500">{t.noTransactions}</p>
+          <p className="mt-2 text-sm text-muted">{t.noTransactions}</p>
         ) : (
           <>
             {result.total_count > result.transactions.length && (
-              <p className="mt-2 text-xs text-stone-500">
+              <p className="mt-2 text-xs text-muted">
                 {t.historyLatest(result.transactions.length, result.total_count)}
               </p>
             )}
-            <ol className="divide-y divide-stone-200 dark:divide-stone-800" data-testid="assistant-history">
+            <ol className="divide-y divide-line" data-testid="assistant-history">
               {result.transactions.map((item) => (
                 <HistoryRow key={item.id} item={item} />
               ))}
@@ -149,7 +149,7 @@ function ResultBody({ result }: { result: AssistantResult }) {
       <Card>
         <h3 className="font-semibold">{t.lowStockTitle}</h3>
         {result.products.length === 0 ? (
-          <p className="mt-2 text-sm text-stone-500">{t.stockNoneLow}</p>
+          <p className="mt-2 text-sm text-muted">{t.stockNoneLow}</p>
         ) : (
           <StockList items={result.products} total={result.total_count} />
         )}
@@ -164,10 +164,10 @@ function ResultBody({ result }: { result: AssistantResult }) {
         {result.products.length > 0 ? (
           <StockList items={result.products} total={result.total_count} />
         ) : (
-          <p className="mt-2 text-sm text-stone-500">{result.query === null ? t.stockNoneTracked : t.stockNoMatch}</p>
+          <p className="mt-2 text-sm text-muted">{result.query === null ? t.stockNoneTracked : t.stockNoMatch}</p>
         )}
         {result.suggestions.length > 0 && (
-          <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+          <p className="mt-2 text-sm text-muted">
             {t.stockSuggestions} {result.suggestions.map((s) => s.name).join(', ')}
           </p>
         )}
@@ -207,8 +207,8 @@ function ResultBody({ result }: { result: AssistantResult }) {
           <Money paise={result.current_outstanding_paise} />
         </Row>
       </dl>
-      <p className="mt-2 text-xs text-stone-500">{t.cashCollectedNote}</p>
-      {result.reversal_count > 0 && <p className="text-xs text-stone-500">{t.reversalCount(result.reversal_count)}</p>}
+      <p className="mt-2 text-xs text-muted">{t.cashCollectedNote}</p>
+      {result.reversal_count > 0 && <p className="text-xs text-muted">{t.reversalCount(result.reversal_count)}</p>}
     </Card>
   )
 }

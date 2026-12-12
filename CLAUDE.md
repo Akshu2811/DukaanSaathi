@@ -59,8 +59,8 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
   - `app/modules/`: business domains, each with models, schemas, service and router.
     Register new models in `alembic/env.py`.
     - `shops/`: the `ShopId` dependency: the signed-in session's shop (Round 3 Module 4); a
-      different `X-Shop-Id` is 403. `GET /api/shops` lists only that shop; shops are created only by
-      `scripts/manage_users.py`.
+      different `X-Shop-Id` is 403. `GET /api/shops` lists only that shop; shops are created by
+      `scripts/manage_users.py`, or by sign-up unless `AUTH_SIGNUP_ENABLED=false` (see `auth/`).
     - `customers/`: registration and updates, `normalize.py` (exact-match keys, Latin canonical
       check), `transliterate.py` (script detection, proposals, phonetic keys for suggestions),
       aliases, and progressive `identify_customer`.
@@ -150,6 +150,12 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
       `transactions` and `customer_aliases` (never `pending_actions`).
     - `scripts/manage_users.py`: create owners / shops, reset password, (de)activate, list. Passwords
       only at a hidden prompt or `--password-stdin`, never as arguments, never printed.
+    - Sign-up (13 Dec 2026): `POST /api/auth/register` (`auth/router.py`), the only write route with no
+      session: shop name, username and password make a shop and its owner (`create_shop_with_owner`),
+      then the ordinary login. Open to anyone unless `AUTH_SIGNUP_ENABLED=false`; at most
+      `AUTH_SIGNUP_MAX_PER_HOUR` shops per hour (`auth/signup_limit.py`, in memory: 429 `SIGNUP_LOCKED`);
+      it runs through the login gate. `GET /api/capabilities` reports `signup_enabled`. Keep the hourly
+      limit and the off switch (`tests/test_signup.py`); never call open sign-up production-secure.
   - Day 2, Phase 2 (`docs/architecture.md`, "Day 2, Phase 2: SmartStock"):
     - `smartstock/`: read-only `GET /api/smartstock/overview` and `/api/smartstock/products/{id}`.
       Stock from `stock_levels`; units sold = un-reversed `sale` movements over 30 business days from

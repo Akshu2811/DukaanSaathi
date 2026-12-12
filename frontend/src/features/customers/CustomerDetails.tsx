@@ -88,9 +88,9 @@ export function CustomerDetails({ customer, onChanged }: Props) {
   }
 
   return (
-    <Card>
+    <Card tone="secondary">
       {customer.name_needs_review && !editing && (
-        <div className="mb-3 flex flex-col gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <div className="mb-3 flex flex-col gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning">
           <p>{t.nameNeedsReview}</p>
           <Button onClick={() => void startEnglishNameReview()} disabled={busy}>
             {t.fixEnglishName}
@@ -112,7 +112,7 @@ export function CustomerDetails({ customer, onChanged }: Props) {
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input
               type="checkbox"
-              className="size-5 accent-orange-700"
+              className="size-5 accent-brand"
               checked={editing.keepOld}
               onChange={(e) => setEditing({ ...editing, keepOld: e.target.checked })}
             />
@@ -137,20 +137,20 @@ export function CustomerDetails({ customer, onChanged }: Props) {
             </Button>
           </div>
           {customer.aliases.length === 0 ? (
-            <p className="text-sm text-stone-500">{t.noSpellings}</p>
+            <p className="text-sm text-muted">{t.noSpellings}</p>
           ) : (
             <ul className="flex flex-wrap gap-2" data-testid="aliases">
               {customer.aliases.map((alias) => (
                 <li
                   key={alias.id}
-                  className="flex items-center gap-2 rounded-full border border-stone-300 py-1 pr-1 pl-3 text-sm dark:border-stone-700"
+                  className="flex items-center gap-2 rounded-full border border-line py-1 pr-1 pl-3 text-sm"
                 >
                   <span>{alias.alias}</span>
-                  <span className="text-xs text-stone-500">{alias.name_part === 'first' ? t.firstName : t.lastName}</span>
+                  <span className="text-xs text-muted">{alias.name_part === 'first' ? t.firstName : t.lastName}</span>
                   <button
                     type="button"
                     aria-label={`${t.remove} ${alias.alias}`}
-                    className="min-h-8 min-w-8 rounded-full text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
+                    className="min-h-8 min-w-8 rounded-full text-muted hover:bg-sunken"
                     onClick={() => void removeAlias(alias.id)}
                     disabled={busy}
                   >
@@ -168,7 +168,7 @@ export function CustomerDetails({ customer, onChanged }: Props) {
                 aria-label={t.addSpelling}
                 value={aliasPart}
                 onChange={(e) => setAliasPart(e.target.value as NamePart)}
-                className="min-h-12 rounded-xl border border-stone-300 bg-white px-3 dark:border-stone-700 dark:bg-stone-950"
+                className="min-h-12 rounded-xl border border-line-strong bg-surface px-3"
               >
                 <option value="first">{t.firstName}</option>
                 <option value="last">{t.lastName}</option>
@@ -186,7 +186,7 @@ export function CustomerDetails({ customer, onChanged }: Props) {
             <label className="flex min-h-11 items-center gap-3 text-sm">
               <input
                 type="checkbox"
-                className="size-5 accent-orange-700"
+                className="size-5 accent-brand"
                 checked={aliasConfirmed}
                 onChange={(e) => setAliasConfirmed(e.target.checked)}
               />

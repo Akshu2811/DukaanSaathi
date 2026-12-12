@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { LanguagePreference } from '../api/types.ts'
 
 const STORAGE_KEY = 'dukaansaathi.language'
-const VALID: LanguagePreference[] = ['auto', 'te', 'hi', 'en']
+const VALID: LanguagePreference[] = ['auto', 'te', 'hi', 'en', 'kn']
 
 function readStored(): LanguagePreference {
   try {

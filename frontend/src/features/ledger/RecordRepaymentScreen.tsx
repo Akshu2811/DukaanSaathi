@@ -115,7 +115,7 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
 
   if (result) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex max-w-3xl flex-col gap-4">
         <ScreenTitle>{t.repaymentSaved}</ScreenTitle>
         <Card>
           <dl>
@@ -126,7 +126,7 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
             <Row label={t.paymentMethod}>
               {result.transaction.repayment_method === 'upi' ? t.methodUpi : t.methodCash}
             </Row>
-            <Row label={t.newBalance} strong>
+            <Row label={t.newBalance} tone="result">
               <Money paise={result.customer_balance_paise ?? 0} />
             </Row>
           </dl>
@@ -135,7 +135,7 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
           <Button onClick={reset}>{t.recordAnother}</Button>
           <a
             href={href(`/customers/${result.transaction.customer?.id}`)}
-            className="flex min-h-12 items-center justify-center rounded-xl border border-stone-300 px-4 font-semibold dark:border-stone-700"
+            className="flex min-h-12 items-center justify-center rounded-xl border border-line px-4 font-semibold"
           >
             {t.viewLedger}
           </a>
@@ -150,14 +150,14 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
       : null
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <ScreenTitle>{t.recordRepayment}</ScreenTitle>
 
       <Card>
         <h3 className="mb-3 font-semibold">{t.customer}</h3>
         <CustomerFinder value={customer} onChange={edit(setCustomer)} />
         {customerError && !customer && (
-          <p className="mt-2 text-sm text-red-600 dark:text-red-400">{customerError}</p>
+          <p className="mt-2 text-sm text-danger">{customerError}</p>
         )}
         {customer && balance !== null && (
           <dl className="mt-3">
@@ -185,15 +185,15 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
                   key={value}
                   className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 font-semibold ${
                     method === value
-                      ? 'border-orange-700 bg-orange-50 text-orange-900 dark:bg-orange-950 dark:text-orange-100'
-                      : 'border-stone-300 dark:border-stone-700'
+                      ? 'border-brand bg-brand-soft text-ink'
+                      : 'border-line'
                   }`}
                 >
                   <input
                     type="radio"
                     name="repayment-method"
                     value={value}
-                    className="accent-orange-700"
+                    className="accent-brand"
                     checked={method === value}
                     onChange={() => {
                       edit(setMethod)(value)
@@ -204,7 +204,7 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
                 </label>
               ))}
             </div>
-            {methodError && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{methodError}</p>}
+            {methodError && <p className="mt-1 text-sm text-danger">{methodError}</p>}
           </fieldset>
           <Field
             label={`${t.note} (${t.optional})`}
@@ -241,25 +241,25 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
       )}
 
       {pending && (
-        <Card className="border-orange-300 dark:border-orange-800">
+        <Card className="border-brand/30">
           <h3 className="mb-2 font-semibold">{t.confirmTitle}</h3>
           <dl data-testid="repayment-preview">
             <Row label={t.customer}>
               {pending.preview.customer.full_name} ({pending.preview.customer.code})
             </Row>
-            <Row label={t.amount} strong>
+            <Row label={t.amount} tone="amount">
               <Money paise={pending.preview.amount_paise} />
             </Row>
             <Row label={t.paymentMethod}>{pending.preview.method === 'upi' ? t.methodUpi : t.methodCash}</Row>
             <Row label={t.balanceBefore}>
               <Money paise={pending.preview.balance_before_paise} />
             </Row>
-            <Row label={t.balanceAfter} strong>
+            <Row label={t.balanceAfter} tone="result">
               <Money paise={pending.preview.balance_after_paise} />
             </Row>
           </dl>
-          {pending.preview.method === 'upi' && <p className="mt-2 text-sm text-stone-500">{t.upiNotVerified}</p>}
-          <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
+          {pending.preview.method === 'upi' && <p className="mt-2 text-sm text-muted">{t.upiNotVerified}</p>}
+          <p className="mt-2 text-sm text-muted">{t.notSavedYet}</p>
           <div className="mt-3 flex gap-3">
             <Button variant="secondary" className="flex-1" onClick={() => setPending(null)} disabled={busy}>
               {t.cancel}

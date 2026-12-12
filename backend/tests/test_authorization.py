@@ -38,6 +38,8 @@ OPEN = {
     ("GET", "/api/capabilities"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/logout"),
+    # Sign-up: creates a new shop and its owner; limited per hour, and can be turned off (test_signup.py).
+    ("POST", "/api/auth/register"),
 }
 
 
@@ -54,7 +56,7 @@ def call(client: TestClient, method: str, path: str, ids: int = 1, **kwargs: Any
 
 def test_the_route_list_is_complete(app: FastAPI) -> None:
     found = routes(app)
-    assert len(found) == 67  # update when adding a route, after adding it to the checks below
+    assert len(found) == 68  # update when adding a route, after adding it to the checks below
     assert OPEN <= set(found)
     assert ("GET", "/api/memory") in found  # Day 2, Shop-specific Memory: protected, no id
 

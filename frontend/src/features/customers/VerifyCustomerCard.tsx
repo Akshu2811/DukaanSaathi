@@ -15,12 +15,12 @@ interface Props {
 export function VerifyCustomerCard({ customer, onVerified, busy }: Props) {
   const { t } = useI18n()
   return (
-    <Card className="border-amber-400 dark:border-amber-700">
+    <Card className="border-warning/50">
       <h3 className="mb-1 font-semibold">{t.verifyTitle}</h3>
-      <p className="mb-3 text-sm text-stone-600 dark:text-stone-400">{t.verifyText}</p>
-      <div className="mb-3 rounded-xl bg-stone-100 p-3 dark:bg-stone-800" data-testid="verify-customer">
+      <p className="mb-3 text-sm text-muted">{t.verifyText}</p>
+      <div className="mb-3 rounded-xl bg-sunken p-3" data-testid="verify-customer">
         <p className="text-lg font-semibold">{customer.full_name}</p>
-        <p className="text-stone-600 dark:text-stone-400">
+        <p className="text-muted">
           {customer.code} · {customer.mobile ?? t.noMobile}
         </p>
       </div>

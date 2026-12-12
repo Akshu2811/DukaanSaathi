@@ -46,12 +46,12 @@ export function CustomerFinder({ value, onChange }: Props) {
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-success/40 bg-success-soft p-3">
         <div>
           <p className="font-semibold" data-testid="selected-customer">
             {value.full_name}
           </p>
-          <p className="text-sm text-stone-600 dark:text-stone-400">{describe(value, t.noMobile)}</p>
+          <p className="text-sm text-muted">{describe(value, t.noMobile)}</p>
         </div>
         <Button variant="secondary" onClick={() => onChange(null)}>
           {t.change}
@@ -152,14 +152,14 @@ export function CustomerFinder({ value, onChange }: Props) {
 
       <ErrorBanner error={error} />
 
-      {status === 'needs_surname' && <p className="text-sm text-amber-700 dark:text-amber-400">{t.needsSurname}</p>}
+      {status === 'needs_surname' && <p className="text-sm text-warning">{t.needsSurname}</p>}
       {status === 'needs_mobile' && (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-warning">
           {result?.requires_explicit_selection ? t.pickFromList : t.needsMobile}
         </p>
       )}
       {status === 'not_found' && (
-        <div className="flex flex-col gap-2 text-sm text-stone-600 dark:text-stone-400">
+        <div className="flex flex-col gap-2 text-sm text-muted">
           <p>{notFoundText}</p>
           {result && result.suggestions.length > 0 && !pending && (
             <div className="flex flex-col gap-2" data-testid="suggestions">
@@ -169,17 +169,17 @@ export function CustomerFinder({ value, onChange }: Props) {
                   key={s.id}
                   type="button"
                   onClick={() => setPending({ customer: s, part: suggestionPart, spelling: typedSpelling })}
-                  className="min-h-12 rounded-xl border border-dashed border-amber-400 px-4 py-2 text-left text-stone-900 dark:text-stone-100"
+                  className="min-h-12 rounded-xl border border-dashed border-warning/50 px-4 py-2 text-left text-ink"
                 >
                   <span className="font-medium">{s.full_name}</span>
-                  <span className="ml-2 text-sm text-stone-500">{describe(s, t.noMobile)}</span>
+                  <span className="ml-2 text-sm text-muted">{describe(s, t.noMobile)}</span>
                 </button>
               ))}
             </div>
           )}
           <p>
             {t.correctSpelling}{' '}
-            <a className="font-semibold text-orange-700 underline dark:text-orange-400" href={href('/customers/new')}>
+            <a className="font-semibold text-brand-fg underline" href={href('/customers/new')}>
               {t.registerNew}
             </a>
           </p>
@@ -187,9 +187,9 @@ export function CustomerFinder({ value, onChange }: Props) {
       )}
 
       {pending && (
-        <div className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950">
+        <div className="flex flex-col gap-2 rounded-xl border border-warning/50 bg-warning-soft p-3">
           <p className="font-semibold">{t.useThisCustomer(pending.customer.full_name)}</p>
-          <p className="text-sm text-stone-600 dark:text-stone-400">{describe(pending.customer, t.noMobile)}</p>
+          <p className="text-sm text-muted">{describe(pending.customer, t.noMobile)}</p>
           <Button onClick={() => void acceptSuggestion(false)} disabled={busy}>
             {t.yesUse}
           </Button>
@@ -206,16 +206,16 @@ export function CustomerFinder({ value, onChange }: Props) {
 
       {result && result.candidates.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-stone-600 dark:text-stone-400">{t.orChoose}</p>
+          <p className="text-sm text-muted">{t.orChoose}</p>
           {result.candidates.map((candidate) => (
             <button
               key={candidate.id}
               type="button"
               onClick={() => choose(candidate)}
-              className="min-h-12 rounded-xl border border-stone-300 px-4 py-2 text-left hover:bg-stone-50 dark:border-stone-700 dark:hover:bg-stone-800"
+              className="min-h-12 rounded-xl border border-line px-4 py-2 text-left hover:bg-sunken"
             >
               <span className="font-medium">{candidate.full_name}</span>
-              <span className="ml-2 text-sm text-stone-500">{describe(candidate, t.noMobile)}</span>
+              <span className="ml-2 text-sm text-muted">{describe(candidate, t.noMobile)}</span>
             </button>
           ))}
         </div>

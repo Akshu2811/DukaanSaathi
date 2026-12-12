@@ -151,7 +151,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
   if (result) {
     const tx = result.transaction
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex max-w-3xl flex-col gap-4">
         <ScreenTitle>{t.saleSaved}</ScreenTitle>
         <Card>
           <dl>
@@ -169,7 +169,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
               <Money paise={tx.credit_paise} />
             </Row>
             {result.customer_balance_paise !== null && (
-              <Row label={t.newBalance} strong>
+              <Row label={t.newBalance} tone="result">
                 <Money paise={result.customer_balance_paise} />
               </Row>
             )}
@@ -180,7 +180,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
           {tx.customer && (
             <a
               href={href(`/customers/${tx.customer.id}`)}
-              className="flex min-h-12 items-center justify-center rounded-xl border border-stone-300 px-4 font-semibold dark:border-stone-700"
+              className="flex min-h-12 items-center justify-center rounded-xl border border-line px-4 font-semibold"
             >
               {t.viewLedger}
             </a>
@@ -191,7 +191,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <ScreenTitle>{t.recordSale}</ScreenTitle>
 
       <Card>
@@ -199,7 +199,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
         <label className="mb-3 flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
-            className="size-5 accent-orange-700"
+            className="size-5 accent-brand"
             checked={walkIn}
             onChange={(e) => edit(setWalkIn)(e.target.checked)}
           />
@@ -207,7 +207,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
         </label>
         {!walkIn && <CustomerFinder value={customer} onChange={edit(setCustomer)} />}
         {fieldErrors.customer && !walkIn && !customer && (
-          <p className="mt-2 text-sm text-red-600 dark:text-red-400">{fieldErrors.customer}</p>
+          <p className="mt-2 text-sm text-danger">{fieldErrors.customer}</p>
         )}
       </Card>
 
@@ -289,7 +289,7 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
       )}
 
       {pending && (
-        <Card className="border-orange-300 dark:border-orange-800">
+        <Card className="border-brand/30">
           <h3 className="mb-2 font-semibold">{t.confirmTitle}</h3>
           <dl data-testid="sale-preview">
             <Row label={t.customer}>
@@ -314,14 +314,14 @@ export function RecordSaleScreen({ initialCustomerId = null }: Props) {
                 <Row label={t.balanceBefore}>
                   <Money paise={pending.preview.balance_before_paise} />
                 </Row>
-                <Row label={t.balanceAfter} strong>
+                <Row label={t.balanceAfter} tone="result">
                   <Money paise={pending.preview.balance_after_paise} />
                 </Row>
               </>
             )}
           </dl>
-          {pending.preview.upi_paise > 0 && <p className="mt-2 text-sm text-stone-500">{t.upiNotVerified}</p>}
-          <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
+          {pending.preview.upi_paise > 0 && <p className="mt-2 text-sm text-muted">{t.upiNotVerified}</p>}
+          <p className="mt-2 text-sm text-muted">{t.notSavedYet}</p>
           <div className="mt-3 flex gap-3">
             <Button variant="secondary" className="flex-1" onClick={() => setPending(null)} disabled={busy}>
               {t.cancel}
@@ -356,8 +356,8 @@ function BreakdownStatus({ check }: { check: Breakdown }) {
       data-testid="sale-breakdown"
       className={`rounded-lg p-2 text-sm ${
         check.problem
-          ? 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'
-          : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200'
+          ? 'bg-danger-soft text-danger'
+          : 'bg-sunken text-muted'
       }`}
     >
       {text}

@@ -53,6 +53,8 @@ class CapabilitiesResponse(BaseModel):
     default_language: str
     typed_input: bool
     providers: list[ProviderInfo]
+    # True when sign-up is on (AUTH_SIGNUP_ENABLED), so the app may offer "Create an account".
+    signup_enabled: bool = False
 
 
 def _head_revision() -> str | None:
@@ -107,6 +109,7 @@ def capabilities(request: Request) -> CapabilitiesResponse:
         ],
         default_language=request.app.state.settings.default_language,
         typed_input=True,
+        signup_enabled=request.app.state.settings.auth_signup_enabled,
         providers=[
             ProviderInfo(
                 kind=s.kind,
