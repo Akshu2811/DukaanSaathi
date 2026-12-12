@@ -116,6 +116,10 @@ def saved_payment(rupees: Rupees, full: str, balance: int | None, method: str | 
 
 
 ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
+    "STOCK_INSUFFICIENT": lambda r, d: f"Only {d.get('stock_text', '')} of {d.get('product_name', 'this product')} is in stock, so this sale was not saved. Check the quantity or update the stock first.",
+    "QUANTITY_NOT_WHOLE": lambda r, d: "This product is counted in whole units only. Please say the quantity again. Nothing was saved.",
+    "QUANTITY_TOO_LARGE": lambda r, d: "That quantity is too large. The most allowed, for one entry and for the stock, is 1,000,000 units. Nothing was saved.",
+    "QUANTITY_NOT_POSITIVE": lambda r, d: "The quantity must be more than zero. Nothing was saved.",
     "CASH_EXCEEDS_TOTAL": lambda r, d: (
         f"Cash paid ({r(d.get('cash_paise', 0))}) can't be more than the total ({r(d.get('total_paise', 0))}). "
         "Please tell me the sale again."
@@ -303,3 +307,278 @@ def ask_remainder(rupees: Rupees, amount: int) -> str:
 
 def ask_method(rupees: Rupees, amount: int) -> str:
     return f'Was {rupees(amount)} paid in cash or by UPI? Say "cash" or "UPI".'
+
+
+# --- Round 3 Module 1: stock questions (read-only) ---------------------------------------
+# Quantities come from the backend as text ("4", "2.5"); units are labelled here.
+
+UNIT = {
+    "piece": ("piece", "pieces"), "packet": ("packet", "packets"), "kg": ("kg", "kg"),
+    "g": ("g", "g"), "litre": ("litre", "litres"), "ml": ("ml", "ml"), "dozen": ("dozen", "dozen"),
+    "bag": ("bag", "bags"), "bottle": ("bottle", "bottles"), "box": ("box", "boxes"),
+}  # fmt: skip
+STOCK_NONE_TRACKED = "No products have stock tracking yet. Add products and their opening stock first."
+LOW_STOCK_NONE = "No products are running low."
+
+
+def stock_line(name: str, qty: str, unit: str, status: str) -> str:
+    if status == "untracked":
+        return f"{name}: stock is not tracked."
+    if status == "out":
+        return f"{name}: out of stock."
+    label = UNIT[unit][0] if qty == "1" else UNIT[unit][1]
+    return f"{name}: {qty} {label} in stock" + (" (low)." if status == "low" else ".")
+
+
+def stock_header(count: int) -> str:
+    return f"Stock of {count} products:"
+
+
+def low_stock_header(count: int) -> str:
+    return f"{count} products are low or out of stock:" if count != 1 else "1 product is low or out of stock:"
+
+
+def stock_ambiguous(text: str) -> str:
+    return f'More than one product is called "{text}":'
+
+
+def stock_not_found(text: str, suggestions: list[str]) -> str:
+    line = f'I could not find a product called "{text}".'
+    if suggestions:
+        line += " Did you mean: " + ", ".join(suggestions) + "?"
+    return line
+
+
+# --- Round 3 Module 2: purchases, expenses and ambiguous entries (L2) -------------------
+
+AMBIGUOUS_ENTRY = (
+    "I could not tell whether this is a sale to a customer, stock you bought, or an expense, so "
+    "nothing was saved. Please say it again, for example: \"Ramesh bought goods for 500\" (a sale) "
+    "or \"I bought 24 Maggi packets for 300 from the supplier\" (a purchase)."
+)
+
+
+# --- Round 3 Module 2: purchases in the chat and product lines on sales ----------------------
+ITEM = "Item"
+STOCK_AFTER = "stock after"
+CHECK_PURCHASE = "Please check this purchase:"
+SUPPLIER = "Supplier"
+PURCHASE_TOTAL = "Total"
+PAID_NOW = "Paid now"
+STILL_TO_PAY = "Still to pay"
+PURCHASE_ASK_PRODUCT = "Which product did you buy? Say its name as it is in your product list."
+PURCHASE_ASK_QUANTITY = "How much did you buy? Say the quantity, for example \"10 kg\" or \"24\"."
+PURCHASE_ASK_TOTAL = "What was the total cost of this purchase?"
+PURCHASE_ASK_PAID = "How much did you pay the supplier now? Say \"nothing\" if you haven't paid yet."
+CONFIRM_REASK_PURCHASE = 'Say "yes" to save this purchase or "no" to cancel it. Nothing is saved until you confirm.'
+
+
+def purchase_ask_method(rupees: Rupees, amount: int) -> str:
+    return f'Was the {rupees(amount)} paid in cash or by UPI? Say "cash" or "UPI".'
+
+
+def purchase_product_not_found(words: str) -> str:
+    return f'I could not find "{words}" in your product list. Say the product name exactly, or add it on the Products screen first.'
+
+
+def purchase_saved(rupees: Rupees, total: int, outstanding: int) -> str:
+    text = f"Saved the purchase of {rupees(total)}. The stock has been added."
+    return text + (f" Still to pay the supplier: {rupees(outstanding)}." if outstanding else "")
+
+
+ERRORS["PURCHASE_PAID_EXCEEDS_TOTAL"] = lambda r, d: (
+    f"The amount paid ({r(d.get('paid_paise', 0))}) can't be more than the purchase total "
+    f"({r(d.get('total_paise', 0))}). Please say the amount paid again."
+)
+ERRORS["PRODUCT_INACTIVE"] = lambda r, d: "That product is no longer active, so nothing was saved."
+
+
+# --- Round 3 Module 3: expenses in the chat ---------------------------------------------------
+CHECK_EXPENSE = "Please check this expense:"
+CATEGORY = "For"
+AMOUNT_PAID = "Amount paid"
+EXPENSE_DATE = "Date"
+EXPENSE_CATEGORIES = {
+    "rent": "Rent", "electricity": "Electricity", "salary": "Salary", "transport": "Transport",
+    "maintenance": "Repairs", "supplies": "Shop supplies", "other": "Other",
+}  # fmt: skip
+EXPENSE_ASK_CATEGORY = (
+    "What was this expense for? Say one of: rent, electricity, salary, transport, repairs, supplies or other."
+)
+EXPENSE_ASK_AMOUNT = "How much was paid for this expense?"
+CONFIRM_REASK_EXPENSE = 'Say "yes" to save this expense or "no" to cancel it. Nothing is saved until you confirm.'
+
+
+def expense_ask_method(rupees: Rupees, amount: int) -> str:
+    return f'Was the {rupees(amount)} paid in cash or by UPI? Say "cash" or "UPI".'
+
+
+def expense_saved(rupees: Rupees, amount: int, category: str) -> str:
+    return f"Saved the expense: {category}, {rupees(amount)}."
+
+
+# --- Day 2 (D-03): "Paid 200 for transport" -----------------------------------------------------
+
+
+def expense_or_payment(rupees: Rupees, amount: int | None, category: str) -> str:
+    """Asks which of three it was; never guesses (clarification wording correction)."""
+    what = " ".join(x for x in (rupees(amount) if amount else "", f"for {category.lower()}" if category else "") if x)
+    return (
+        f"Was this {what + ' ' if what else ''}a sale (a customer bought from you), a repayment (a customer "
+        "paid off udhaar), or an expense (you spent it for the shop)? "
+        'Say "sale", "repayment" or "expense". Nothing has been saved.'
+    )
+
+
+CORRECTION_HINT_EXPENSE = 'Say one change at a time, for example "300", "UPI" or "transport", or say "no" to cancel.'
+
+
+# --- Business Brain (Day 2, Phase 3): read-only whole-shop answers ------------------------------
+BRAIN_PERIOD_UNSUPPORTED = "I can answer that for today or this week only. Nothing was saved."
+BRAIN_OUTSTANDING_NONE = "No customer owes you anything right now."
+BRAIN_PROFIT_REASONS = {
+    "no_costing_method": "no method for the cost of goods sold has been set up",
+    "no_sales": "there are no confirmed sales in this period",
+    "sales_without_product_lines": "{count} sale(s) were recorded without products",
+    "stock_without_recorded_cost": "{count} product(s) sold have stock without a recorded cost",
+}
+
+
+def brain_period(kind: str, start: str, end: str) -> str:
+    return f"today ({end})" if kind == "day" else f"this week ({start} – {end})"
+
+
+def brain_sales_reply(rupees: Rupees, label: str, d: dict) -> str:
+    lines = [
+        f"Sales {label}: {rupees(d['net_sales_paise'])} ({d['sale_count']} sales): cash "
+        f"{rupees(d['net_cash_sales_paise'])}, UPI {rupees(d['net_upi_sales_paise'])}, udhaar "
+        f"{rupees(d['net_credit_given_paise'])}",
+        f"Payments received {rupees(d['net_repayments_paise'])}.",
+    ]
+    if d["reversal_count"]:
+        lines.append(f"{d['reversal_count']} reversal(s) are already subtracted.")
+    return "\n".join(lines)
+
+
+def brain_expenses_reply(rupees: Rupees, label: str, d: dict, categories: list[tuple[str, int]]) -> str:
+    if not d["total_expenses_paise"] and not d["expense_count"]:
+        lines = [f"No expenses recorded {label}."]
+    else:
+        lines = [f"Expenses {label}: {rupees(d['total_expenses_paise'])} ({d['expense_count']}): cash "
+                 f"{rupees(d['cash_expenses_paise'])}, UPI {rupees(d['upi_expenses_paise'])}"]
+        if categories:
+            lines.append("By category: " + ", ".join(f"{name} {rupees(v)}" for name, v in categories))
+    if d["total_paid_to_suppliers_paise"]:
+        lines.append(f"Paid to suppliers at purchase time {rupees(d['total_paid_to_suppliers_paise'])}: "
+                     "stock bought, not counted as an expense.")
+    return "\n".join(lines)
+
+
+def brain_money_reply(rupees: Rupees, label: str, d: dict) -> str:
+    return "\n".join([
+        f"Money {label}: collected cash {rupees(d['cash_collected_paise'])}, UPI {rupees(d['upi_collected_paise'])} "
+        f"(total {rupees(d['total_collected_paise'])})",
+        f"Expenses {rupees(d['total_expenses_paise'])}, paid to suppliers {rupees(d['total_paid_to_suppliers_paise'])}",
+        f"Recorded net movement {rupees(d['net_total_movement_paise'])}. This is not cash in hand.",
+    ])
+
+
+def _without(n: int) -> str:
+    return f"\n{n} sale(s) were recorded without products and are not included." if n else ""
+
+
+def brain_best_reply(rupees: Rupees, label: str, top: list[tuple[str, int, str]], without: int) -> str:
+    items = ", ".join(f"{name} {rupees(v)} ({qty})" for name, v, qty in top)
+    head = f"Best sellers {label} (a tie, by sales value): " if len(top) > 1 else f"Best seller {label} (by sales value): "
+    return head + items + _without(without)
+
+
+def brain_best_none(label: str, without: int) -> str:
+    return f"There are no confirmed sales with products {label}, so I can't say which product sold the most." + _without(without)
+
+
+def brain_outstanding_reply(rupees: Rupees, total: int, count: int, top: list[tuple[str, int]]) -> str:
+    owed = ", ".join(f"{name} {rupees(v)}" for name, v in top)
+    return f"Customers owe you {rupees(total)} in total ({count} customers). Highest: {owed}"
+
+
+def brain_profit_reply(label: str, reasons: list[tuple[str, int | None]]) -> str:
+    why = "; ".join(BRAIN_PROFIT_REASONS[code].format(count=n) for code, n in reasons)
+    return (f"I can't calculate your profit {label}: the cost of the goods you sold isn't recorded reliably "
+            f"({why}). Purchases are stock bought, not the cost of goods sold, so I don't use them as profit.")
+
+
+# --- Day 2: Shop-specific Memory (product aliases, what I remember, forget) ---------------------
+MEMORY_NOT_SAVED = "OK, I won't remember that. Nothing was saved."
+MEMORY_REASK = 'Say "yes" to remember it or "no" to skip it. Nothing is saved until you confirm.'
+MEMORY_ALIAS_INVALID = "That can't be saved as a product name. Please say it again."
+MEMORY_PRODUCT_GONE = "That product is no longer active, so nothing was saved."
+MEMORY_NONE = 'I don\'t remember any names yet. Teach me one, for example "noodles means Maggi".'
+FORGET_KEPT = "OK, I will keep remembering it. Nothing was removed."
+FORGET_REASK = 'Say "yes" to forget it or "no" to keep it. Nothing is removed until you confirm.'
+
+
+def ask_memory_alias(alias: str, product: str, code: str) -> str:
+    return (f'Should I remember "{alias}" as a name for {product} ({code})? '
+            'Say "yes" to save it or "no" to skip. Nothing is saved until you say yes.')
+
+
+def memory_alias_taken(alias: str, other: str) -> str:
+    return (f'"{alias}" is already a name of another product ({other}), so I can\'t use it for this one: '
+            "one name must find one product. Nothing was saved.")
+
+
+def memory_alias_saved(alias: str, product: str) -> str:
+    return f'Saved. I will remember that "{alias}" means {product}.'
+
+
+def memory_alias_exists(alias: str, product: str) -> str:
+    return f'I already remember "{alias}" as {product}. Nothing to change.'
+
+
+def memory_alias_is_product(alias: str, product: str) -> str:
+    return f'"{alias}" is the name of another product ({product}), so I can\'t use it for this one. Nothing was saved.'
+
+
+def memory_alias_command(alias: str) -> str:
+    return f'"{alias}" is a word I use for answers, payments or amounts, so it can\'t be a product name. Nothing was saved.'
+
+
+def memory_product_not_found(text: str, suggestions: list[str]) -> str:
+    line = f'I could not find a product called "{text}", so nothing was saved.'
+    if suggestions:
+        line += " Did you mean: " + ", ".join(suggestions) + "? Say it again with the exact name."
+    return line
+
+
+def memory_product_ambiguous(text: str, names: str) -> str:
+    return f'More than one product is called "{text}": {names}. Say it again with the exact product name. Nothing was saved.'
+
+
+def memory_header(products: int, customers: int) -> str:
+    return f"I remember {products} product name(s) and {customers} customer spelling(s):"
+
+
+def memory_product_line(alias: str, product: str, code: str) -> str:
+    return f'"{alias}" → {product} ({code})'
+
+
+def memory_customer_line(alias: str, full: str, code: str) -> str:
+    return f'"{alias}" → {full} ({code}), customer'
+
+
+def memory_more(count: int) -> str:
+    return f"…and {count} more."
+
+
+def ask_forget(alias: str, owners: str) -> str:
+    return (f'Should I forget "{alias}" ({owners})? Say "yes" to forget it or "no" to keep it. '
+            "Nothing is removed until you say yes.")
+
+
+def forget_none(alias: str) -> str:
+    return f'I don\'t remember "{alias}" as a name. Nothing to forget.'
+
+
+def forgot(alias: str) -> str:
+    return f'Done. I have forgotten "{alias}".'

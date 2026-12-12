@@ -1,0 +1,8361 @@
+{
+ "source": "committed Round 2 parser at HEAD 9054c18 (before Round 3); generated from the Round 2 assistant tests and the llm/voice evaluation fixtures",
+ "phrases": {
+  "(latest 10 of 14)": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    1000,
+    1400
+   ],
+   "request": null
+  },
+  "(−₹50)": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    5000
+   ],
+   "request": null
+  },
+  "+91 98765 43210": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    9100,
+    9876500,
+    4321000
+   ],
+   "request": null
+  },
+  "1,25,000": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    12500000
+   ],
+   "request": null
+  },
+  "1,250": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    125000
+   ],
+   "request": null
+  },
+  "1-1": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100,
+    100
+   ],
+   "request": null
+  },
+  "10%": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "10-digit": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    1000
+   ],
+   "request": null
+  },
+  "100": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "100 cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "100 udhaar": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "12.345": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "12/11": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "12345": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    1234500
+   ],
+   "request": null
+  },
+  "2 packets": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "2 किलो चीनी": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "200 UPI से": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "200 by upi": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "200 cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "200 cash and 100 upi": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000,
+    10000
+   ],
+   "request": null
+  },
+  "200 नकद": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "200 నగదు, 100 UPI": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000,
+    10000
+   ],
+   "request": null
+  },
+  "200, upi": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "2026-11-28": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    202600,
+    1100,
+    2800
+   ],
+   "request": null
+  },
+  "2026-11-28 06:00:00": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    202600,
+    1100,
+    2800
+   ],
+   "request": null
+  },
+  "2026-11-28T06:10:01": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    202600,
+    1100,
+    2800
+   ],
+   "request": null
+  },
+  "2026-11-28T06:20:00": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    202600,
+    1100,
+    2800
+   ],
+   "request": null
+  },
+  "2026-11-28T07:00:00": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    202600,
+    1100,
+    2800
+   ],
+   "request": null
+  },
+  "2026-11-28T20:00:00Z": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    202600,
+    1100,
+    2800
+   ],
+   "request": null
+  },
+  "2026-11-29": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    202600,
+    1100,
+    2900
+   ],
+   "request": null
+  },
+  "250.50": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25050
+   ],
+   "request": null
+  },
+  "28/11/2026: Payment ₹100 (cash) → balance ₹300": {
+   "intent": "repayment",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000,
+    30000
+   ],
+   "request": null
+  },
+  "28/11/2026: Sale ₹500 (cash ₹100, udhaar ₹400) → balance ₹400": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    10000,
+    40000,
+    40000
+   ],
+   "request": null
+  },
+  "2k": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200000
+   ],
+   "request": null
+  },
+  "300 udhaar": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "400": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    40000
+   ],
+   "request": null
+  },
+  "5 kg rice": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "5 kg rice for 250": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "5 pm": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "500 ka saman diya, 200 nakad, naam Mahesh": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "500 rupees": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "500 total, 200 cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "500 रुपये": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "500 రూపాయలు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "500/-": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "5:30": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "900": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    90000
+   ],
+   "request": null
+  },
+  "9000000001": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "9123456780": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "919876543210": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "98765 43210": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    9876500,
+    4321000
+   ],
+   "request": null
+  },
+  "9876543210": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "A 2B state has no proposal / resume / last_customer_id keys; they get defaults.": {
+   "intent": "sale",
+   "first_name": "State",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "A model-assisted sale of ₹500 with ₹200 cash, now asking about the unpaid ₹300.": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000,
+    30000
+   ],
+   "request": null
+  },
+  "A pending action created by 2B/2C has no upi_paise or method in its payload.": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200,
+    200
+   ],
+   "request": null
+  },
+  "A provider that breaks its contract: raises something other than ProviderUnavailableError.": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ACTION_CANCELLED": {
+   "intent": "unknown",
+   "first_name": "Action",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ACTION_CONFIRMED": {
+   "intent": "unknown",
+   "first_name": "Action",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ACTION_EXPIRED": {
+   "intent": "unknown",
+   "first_name": "Action",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ACTION_FAILED": {
+   "intent": "unknown",
+   "first_name": "Action",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ACTION_SUPERSEDED": {
+   "intent": "unknown",
+   "first_name": "Action",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "AMOUNTS_DONT_ADD_UP": {
+   "intent": "unknown",
+   "first_name": "Amounts",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Aaj kitni collection hui?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Add a new customer named Demo Customer": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "Add a new customer named Demo, mobile 9876543210": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "Add a new customer named Mahesh Babu": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "Add a new customer named Suresh": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "Add a new customer named Suresh Reddy": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "Add a new customer named Suresh Reddy, mobile 9876543210": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "Ajay": {
+   "intent": "unknown",
+   "first_name": "Ajay",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ajay purchased 2 kg sugar for 90, all cash": {
+   "intent": "sale",
+   "first_name": "Ajay",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    9000
+   ],
+   "request": null
+  },
+  "Amount reading, English parsing, field roles, grounding and yes/no words.": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Anil": {
+   "intent": "unknown",
+   "first_name": "Anil",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Anil 300 by gpay for his old dues": {
+   "intent": "repayment",
+   "first_name": "Anil",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Anita": {
+   "intent": "unknown",
+   "first_name": "Anita",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Anita ne purana udhaar 350 lautaya": {
+   "intent": "repayment",
+   "first_name": "Anita",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    35000
+   ],
+   "request": null
+  },
+  "Anjali": {
+   "intent": "unknown",
+   "first_name": "Anjali",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Anjali 650 sarukulu, emi ivvaledu": {
+   "intent": "sale",
+   "first_name": "Anjali",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    65000
+   ],
+   "request": null
+  },
+  "Babu": {
+   "intent": "unknown",
+   "first_name": "Babu",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "BadStatusLine": {
+   "intent": "unknown",
+   "first_name": "Badstatusline",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "C-0001": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "C-0002": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "CASH_EXCEEDS_TOTAL": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "CONVERSATION_CHANGED": {
+   "intent": "unknown",
+   "first_name": "Conversation",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "CREDIT_EXCEEDS_TOTAL": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "CUSTOMER_INACTIVE": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "CUSTOMER_VERIFICATION_REQUIRED": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Cash": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Cash collected ₹200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Conversation state concurrency and the selection-only API contract.": {
+   "intent": "unknown",
+   "first_name": "Conversation",
+   "last_name": "State",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Customer": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Customer payments (repayments) through the chat in English, Hindi and Telugu.": {
+   "intent": "unknown",
+   "first_name": "Payments",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Deepa": {
+   "intent": "unknown",
+   "first_name": "Deepa",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Deepa returned 150": {
+   "intent": "repayment",
+   "first_name": "Deepa",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    15000
+   ],
+   "request": null
+  },
+  "Demo": {
+   "intent": "unknown",
+   "first_name": "Demo",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Demo Customer": {
+   "intent": "unknown",
+   "first_name": "Demo",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Devi": {
+   "intent": "unknown",
+   "first_name": "Devi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "English sale conversations end to end through the API (milestone 2A).": {
+   "intent": "sale",
+   "first_name": "End",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "English terms": {
+   "intent": "unknown",
+   "first_name": "English",
+   "last_name": "Terms",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Geeta": {
+   "intent": "unknown",
+   "first_name": "Geeta",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Geeta ne 400 phonepe se chukaye": {
+   "intent": "repayment",
+   "first_name": "Geeta",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    40000
+   ],
+   "request": null
+  },
+  "Give me Ravi Teja's balance": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Give me today's summary": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Gopal": {
+   "intent": "unknown",
+   "first_name": "Gopal",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Harish": {
+   "intent": "unknown",
+   "first_name": "Harish",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Harish 2,500 goods, 1,000 cash 1,500 baaki": {
+   "intent": "sale",
+   "first_name": "Harish",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    250000,
+    100000,
+    150000
+   ],
+   "request": null
+  },
+  "Hello! Tell me about a sale or a customer payment.": {
+   "intent": "repayment",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Hindi and Telugu understanding: numbers, names, intents, roles, language detection, yes/no.": {
+   "intent": "unknown",
+   "first_name": "Hindi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "His surname is Customer.": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "How much did I sell today?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much did I sell today? Give me a summary of today's sales, cash, UPI, credit and collections.": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Mahesh owe me?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Ramesh owe me?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Ravi Teja owe me?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Ravi Teja owe?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Ravi owe me?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Ravi owe?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Ravvi owe me?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much does Suresh Reddy owe?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much was the total sale?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "How much? Ramesh took goods worth 500 on credit": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "How much? Ravi took goods worth 500 on credit, balance pending": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "I can record sales": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "INSERT INTO conversations (shop_id, language, language_locked, state, state_version, created_at, updated_at) VALUES (1, 'en', 0, '{}', 0, :now, :now)": {
+   "intent": "sale",
+   "first_name": "Insert",
+   "last_name": "Into",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    0,
+    0
+   ],
+   "request": null
+  },
+  "INSERT INTO customer_aliases (shop_id, customer_id, name_part, alias, normalized, script, language, verified_at, created_at) VALUES (1, 2, 'first', 'సురేష్', 'సురేష్', 'telugu', 'te', :now, :now)": {
+   "intent": "sale",
+   "first_name": "Insert",
+   "last_name": "Into",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    200
+   ],
+   "request": null
+  },
+  "INSERT INTO shops (name, created_at) VALUES ('Writer', :now)": {
+   "intent": "unknown",
+   "first_name": "Insert",
+   "last_name": "Into",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "IncompleteRead": {
+   "intent": "unknown",
+   "first_name": "Incompleteread",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "It's Customer": {
+   "intent": "unknown",
+   "first_name": "It's",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ivala sales entha?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Kamla": {
+   "intent": "unknown",
+   "first_name": "Kamla",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Kamla 300 diye": {
+   "intent": "repayment",
+   "first_name": "Kamla",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Kavya": {
+   "intent": "unknown",
+   "first_name": "Kavya",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Kavya took stuff 640 paid 640": {
+   "intent": "sale",
+   "first_name": "Kavya",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    64000,
+    64000
+   ],
+   "request": null
+  },
+  "Kiran": {
+   "intent": "unknown",
+   "first_name": "Kiran",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Kiran 450 groceries 200 now rest later": {
+   "intent": "sale",
+   "first_name": "Kiran",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    45000,
+    20000
+   ],
+   "request": null
+  },
+  "Kumar": {
+   "intent": "unknown",
+   "first_name": "Kumar",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Lakshmi": {
+   "intent": "unknown",
+   "first_name": "Lakshmi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Lakshmi ne ek hazaar paanch sau rupaye diye": {
+   "intent": "repayment",
+   "first_name": "Lakshmi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    150000
+   ],
+   "request": null
+  },
+  "Lakshmi paid 450 by UPI": {
+   "intent": "repayment",
+   "first_name": "Lakshmi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    45000
+   ],
+   "request": null
+  },
+  "Lakshmi paid back 250 in cash": {
+   "intent": "repayment",
+   "first_name": "Lakshmi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "Mahesh": {
+   "intent": "unknown",
+   "first_name": "Mahesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Mahesh 600 rice and dal, gave 100": {
+   "intent": "repayment",
+   "first_name": "Mahesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    60000,
+    10000
+   ],
+   "request": null
+  },
+  "Mahesh Babu": {
+   "intent": "unknown",
+   "first_name": "Mahesh",
+   "last_name": "Babu",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Mahesh Babu is also called Ravi": {
+   "intent": "unknown",
+   "first_name": "Mahesh",
+   "last_name": "Babu",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "Mahesh Babuu": {
+   "intent": "unknown",
+   "first_name": "Mahesh",
+   "last_name": "Babuu",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Mahesh ne 600 me se 100 chukaye": {
+   "intent": "repayment",
+   "first_name": "Mahesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    60000,
+    10000
+   ],
+   "request": null
+  },
+  "Mahesh paid 100": {
+   "intent": "repayment",
+   "first_name": "Mahesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "Mahesh took goods worth 200 on credit": {
+   "intent": "sale",
+   "first_name": "Mahesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Manoj": {
+   "intent": "unknown",
+   "first_name": "Manoj",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Manoj 2000 ka bill 2000 upi se": {
+   "intent": "sale",
+   "first_name": "Manoj",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200000,
+    200000
+   ],
+   "request": null
+  },
+  "Migration 0004 and the database rules that make confirmation safe.": {
+   "intent": "sale",
+   "first_name": "Migration",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "Milestone 2C request detection (pure, no database): questions, aliases and registration.": {
+   "intent": "sale",
+   "first_name": "Milestone",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "Naresh": {
+   "intent": "unknown",
+   "first_name": "Naresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Naresh gave 1000 to clear his khata": {
+   "intent": "repayment",
+   "first_name": "Naresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000
+   ],
+   "request": null
+  },
+  "No, not 500, it was 450": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    45000
+   ],
+   "request": null
+  },
+  "Nothing was saved": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ORDER BY id": {
+   "intent": "unknown",
+   "first_name": "Order",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Other": {
+   "intent": "unknown",
+   "first_name": "Other",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "PAID_EXCEEDS_TOTAL": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Pending-action confirmation: explicit, atomic, idempotent, concurrency-safe.": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Please check this sale": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Prasad": {
+   "intent": "unknown",
+   "first_name": "Prasad",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Prasad 900 sarukulu teesukunnadu, 500 nagadu": {
+   "intent": "sale",
+   "first_name": "Prasad",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    90000,
+    50000
+   ],
+   "request": null
+  },
+  "Priya": {
+   "intent": "unknown",
+   "first_name": "Priya",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Priya 1200 bill, 1200 paid by phonepe": {
+   "intent": "sale",
+   "first_name": "Priya",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    120000,
+    120000
+   ],
+   "request": null
+  },
+  "Raju": {
+   "intent": "unknown",
+   "first_name": "Raju",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Raju 800 ka maal, 300 diye baaki udhaar": {
+   "intent": "sale",
+   "first_name": "Raju",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000,
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh": {
+   "intent": "unknown",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ramesh 300 300": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000,
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh 500": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh 500 200": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh 500 fully paid": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh 500 paid by upi": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh 500 udhaar": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh Kumar": {
+   "intent": "unknown",
+   "first_name": "Ramesh",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ramesh Kumar (C-0001) has no outstanding balance": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "Ramesh Kumar (C-0001) owes you ₹1,250.50.": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    125050
+   ],
+   "request": null
+  },
+  "Ramesh Kumar bought goods for 500 all cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh Kumar paid 100 cash": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "Ramesh Kumar took goods worth 500 on credit": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh Kumar with verified Telugu and Hindi spellings.": {
+   "intent": "unknown",
+   "first_name": "Ramesh",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ramesh bought for 300, paid 100 by upi": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000,
+    10000
+   ],
+   "request": null
+  },
+  "Ramesh bought for 500 paid 600 by upi": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    60000
+   ],
+   "request": null
+  },
+  "Ramesh bought for 500 paid 600 cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    60000
+   ],
+   "request": null
+  },
+  "Ramesh bought for 500 via PhonePe": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh bought for 500, 200 cash, 100": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000,
+    10000
+   ],
+   "request": null
+  },
+  "Ramesh bought for 500, 300 udhaar": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh bought for 500, paid 200 by upi": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh bought goods for 500": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh bought goods for 500 all cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh bought goods for 500 fully paid": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh bought goods for 500, 200": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh bought goods for 500, paid 200 cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh bought goods for 500, paid cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh bought goods for 700 all cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    70000
+   ],
+   "request": null
+  },
+  "Ramesh bought rice": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ramesh bought rice 5 kg for 500 paid 200": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh bought rice 5 kg for 500, 200 cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh gave 300 cash": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh give 500 cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh ki 500 sarukulu ichanu motham appu": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh ki 500 sarukulu ichanu, motham appu": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh ko 500 ka saman diya": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh ko 500 ka saman diya, 200 nakad diye": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh ne 200 rupaye wapas kiye": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh ne 300 paytm se diye": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh ne 300 rupaye chukaye": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh ne 500 ka saman liya, cash diya": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh ne paanch sau ka saman liya, poore paise diye": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh ne udhaar ke 300 wapas kiye": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh paanch sau rupaye, do sau rupaye": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh paid 100 cash": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "Ramesh paid 200": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh paid 200 and 300": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000,
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh paid 200 by gpay": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh paid 200 cash": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh paid 200 cash and 300 cash": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000,
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh paid 200 cash for goods": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh paid 300": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh paid 50 cash": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    5000
+   ],
+   "request": null
+  },
+  "Ramesh paid 500 through UPI towards his pending balance": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh paid 800": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000
+   ],
+   "request": null
+  },
+  "Ramesh repaid 100": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "Ramesh repaid 150": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    15000
+   ],
+   "request": null
+  },
+  "Ramesh repaid 200 cash": {
+   "intent": "repayment",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh took goods worth 100 on credit": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "Ramesh took goods worth 500": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh took goods worth 500 on credit": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ramesh total 500 cash 200 upi 200 credit 200": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000,
+    20000,
+    20000
+   ],
+   "request": null
+  },
+  "Ramesh total 500 cash 300 upi 300": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    30000,
+    30000
+   ],
+   "request": null
+  },
+  "Ramesh: total 500 cash 200": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Rammesh bought goods for 500 all cash": {
+   "intent": "sale",
+   "first_name": "Rammesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Rani": {
+   "intent": "unknown",
+   "first_name": "Rani",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Rani 750, 250 cash, balance on credit": {
+   "intent": "sale",
+   "first_name": "Rani",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    75000,
+    25000
+   ],
+   "request": null
+  },
+  "Rao": {
+   "intent": "unknown",
+   "first_name": "Rao",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ravi": {
+   "intent": "unknown",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ravi 1000 tisukunnadu 400 upi lo 300 nagadu": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    40000,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi 500 200": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ravi 500 purana khata": {
+   "intent": "repayment",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ravi Kumar (C-0002)": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Kumar",
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "Ravi Teja": {
+   "intent": "unknown",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ravi Teja (C-0001) has no outstanding balance (₹0).": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    0
+   ],
+   "request": null
+  },
+  "Ravi Teja (C-0001) has no transactions yet. Balance ₹0.": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    0
+   ],
+   "request": null
+  },
+  "Ravi Teja (C-0001) owes you ₹300.": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi Teja (C-0001) के लेनदेन। अभी बकाया ₹300:": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi Teja (C-0001) पर ₹300 बकाया है।": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi Teja (C-0001) మీకు ₹300 బాకీ ఉన్నారు.": {
+   "intent": "sale",
+   "first_name": "మీ",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi Teja (C-0001) లావాదేవీలు. ఇప్పటి బకాయి ₹300:": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi Teja took goods worth 200 on credit": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ravi Teja with verified Telugu and Hindi spellings and an outstanding balance of ₹300.": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Ravi ani pilustam": {
+   "intent": "unknown",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "Ravi bhaiya bhi kehte hain": {
+   "intent": "unknown",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "Ravi bought goods for 1000, 400 cash, 300 udhaar": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    40000,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi bought goods for 300, paid 300 by UPI": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi bought goods for 500, 200 cash": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ravi bought goods for 500, 200 cash and 100 UPI": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000,
+    10000
+   ],
+   "request": null
+  },
+  "Ravi bought goods for 500, paid 200": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "Ravi bought goods worth 1,25,000 rupees, paid cash": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    12500000
+   ],
+   "request": null
+  },
+  "Ravi bought goods worth 1000, paid 400 through UPI and 300 cash. Keep 300 as credit.": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    40000,
+    30000,
+    30000
+   ],
+   "request": null
+  },
+  "Ravi ka udhaar kitna hai?": {
+   "intent": "query",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Ravi ki balance entha undi?": {
+   "intent": "query",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Ravi ne kitna udhaar liya?": {
+   "intent": "query",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Ravi paid 500": {
+   "intent": "repayment",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ravi paid 500 by UPI": {
+   "intent": "repayment",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ravi paid 500 cash": {
+   "intent": "repayment",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ravi paid 500 through UPI towards his pending balance": {
+   "intent": "repayment",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ravi paid 500 through UPI towards his pending balance.": {
+   "intent": "repayment",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Ravi paid back 1000 rupees in cash": {
+   "intent": "repayment",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000
+   ],
+   "request": null
+  },
+  "Ravi took goods worth 1000, paid 300 cash, 700 udhaar": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    30000,
+    70000
+   ],
+   "request": null
+  },
+  "Ravi took goods worth 200 on credit": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Ravi took goods worth 50 on credit": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    5000
+   ],
+   "request": null
+  },
+  "Ravi transactions chupinchu": {
+   "intent": "query",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Ravindra": {
+   "intent": "unknown",
+   "first_name": "Ravindra",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ravindra Rao": {
+   "intent": "unknown",
+   "first_name": "Ravindra",
+   "last_name": "Rao",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Ravindra Rao is also called Ravi": {
+   "intent": "unknown",
+   "first_name": "Ravindra",
+   "last_name": "Rao",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "Ravindra Rao ko Ravi bhaiya bhi kehte hain": {
+   "intent": "unknown",
+   "first_name": "Ravindra",
+   "last_name": "Rao",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "Ravindra Rao ko Ravi bhi kehte hain": {
+   "intent": "unknown",
+   "first_name": "Ravindra",
+   "last_name": "Rao",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "Ravindra took goods worth 100 on credit": {
+   "intent": "sale",
+   "first_name": "Ravindra",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "Ravindra took goods worth 70 on credit": {
+   "intent": "sale",
+   "first_name": "Ravindra",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    7000
+   ],
+   "request": null
+  },
+  "Record 250 cash and 150 UPI for Suresh": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000,
+    15000
+   ],
+   "request": null
+  },
+  "Record 250 cash and 150 UPI for Suresh.": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000,
+    15000
+   ],
+   "request": null
+  },
+  "Reddi": {
+   "intent": "unknown",
+   "first_name": "Reddi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Reddy": {
+   "intent": "unknown",
+   "first_name": "Reddy",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Rekha": {
+   "intent": "unknown",
+   "first_name": "Rekha",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Rekha 700 jama kiye": {
+   "intent": "repayment",
+   "first_name": "Rekha",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    70000
+   ],
+   "request": null
+  },
+  "Reversal #": {
+   "intent": "unknown",
+   "first_name": "Reversal",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Rs.500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "SELECT * FROM": {
+   "intent": "unknown",
+   "first_name": "Select",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "SELECT count(*) FROM pending_actions": {
+   "intent": "unknown",
+   "first_name": "Select",
+   "last_name": "Count",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "SELECT count(*) FROM transactions": {
+   "intent": "query",
+   "first_name": "Select",
+   "last_name": "Count",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "SELECT max(id) FROM conversations": {
+   "intent": "unknown",
+   "first_name": "Select",
+   "last_name": "Max",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "SELECT max(id) FROM pending_actions": {
+   "intent": "unknown",
+   "first_name": "Select",
+   "last_name": "Max",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "SELECT status FROM pending_actions WHERE id = :id": {
+   "intent": "unknown",
+   "first_name": "Select",
+   "last_name": "Status",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "SELECT status, transaction_id, error_code FROM pending_actions WHERE id = :id": {
+   "intent": "query",
+   "first_name": "Select",
+   "last_name": "Status",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "SELECTION_NOT_OFFERED": {
+   "intent": "unknown",
+   "first_name": "Selection",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "SELECTION_STALE": {
+   "intent": "unknown",
+   "first_name": "Selection",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Sale of 200 on credit": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "Sale ₹1,200 (cash ₹500, UPI ₹700, udhaar ₹0).": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    120000,
+    50000,
+    70000,
+    0
+   ],
+   "request": null
+  },
+  "Sanjay": {
+   "intent": "unknown",
+   "first_name": "Sanjay",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Sanjay 900 ka saman, 400 gpay se, 500 udhaar": {
+   "intent": "sale",
+   "first_name": "Sanjay",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    90000,
+    40000,
+    50000
+   ],
+   "request": null
+  },
+  "Satish": {
+   "intent": "unknown",
+   "first_name": "Satish",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Satish 350 ichadu": {
+   "intent": "repayment",
+   "first_name": "Satish",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    35000
+   ],
+   "request": null
+  },
+  "Saved the payment by UPI": {
+   "intent": "repayment",
+   "first_name": "Saved",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Saved the payment in cash": {
+   "intent": "repayment",
+   "first_name": "Saved",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Saved. Ramesh Kumar (C-0001) now owes ₹300.": {
+   "intent": "sale",
+   "first_name": "Saved",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "Saved. Ramesh Kumar's balance is now ₹300.": {
+   "intent": "sale",
+   "first_name": "Saved",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Say \"yes\" to save": {
+   "intent": "unknown",
+   "first_name": "Say",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Second shop": {
+   "intent": "unknown",
+   "first_name": "Second",
+   "last_name": "Shop",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Show Ravi's history": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Show Ravi's transaction history": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Show Suresh Reddy's transaction history": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Show me today's daily summary.": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Show transaction history": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Sold 350 worth to Gopal, nothing paid": {
+   "intent": "sale",
+   "first_name": "Gopal",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    35000
+   ],
+   "request": null
+  },
+  "Sooresh": {
+   "intent": "unknown",
+   "first_name": "Sooresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Sooresh took goods worth 300 on credit": {
+   "intent": "sale",
+   "first_name": "Sooresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "Sunil": {
+   "intent": "unknown",
+   "first_name": "Sunil",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Sunil 900 total 400 upi 500 udhaar": {
+   "intent": "sale",
+   "first_name": "Sunil",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    90000,
+    40000,
+    50000
+   ],
+   "request": null
+  },
+  "Sunita": {
+   "intent": "unknown",
+   "first_name": "Sunita",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Sunita ne paanch sau ka saman liya, poore paise diye": {
+   "intent": "sale",
+   "first_name": "Sunita",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Suresh": {
+   "intent": "unknown",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Suresh Reddi": {
+   "intent": "unknown",
+   "first_name": "Suresh",
+   "last_name": "Reddi",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Suresh Reddy": {
+   "intent": "unknown",
+   "first_name": "Suresh",
+   "last_name": "Reddy",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Suresh Reddy (C-0001, -)": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": "Reddy",
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "Suresh bought goods worth 800, paid 300 cash, rest on udhaar": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000,
+    30000
+   ],
+   "request": null
+  },
+  "Suresh ka total 1200, 700 UPI se, baaki udhaar": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    120000,
+    70000
+   ],
+   "request": null
+  },
+  "Suresh ki 500 sarukulu ichanu": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Suresh ki 500 sarukulu ichanu, motham appu": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Suresh took goods worth 250 on credit": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "Suresh took items worth 800 on credit": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000
+   ],
+   "request": null
+  },
+  "Suresh కి 500 సరుకులు": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "Synthetic data only: invented names and amounts, no real shop or customer. Used by scripts/evaluate_voice.py (manual, live) and checked for shape by tests/test_voice_eval.py.": {
+   "intent": "unknown",
+   "first_name": "Shape",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Teja": {
+   "intent": "unknown",
+   "first_name": "Teja",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Telugu and Hindi sale conversations end to end through the API (milestone 2B).": {
+   "intent": "sale",
+   "first_name": "End",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "The surname is Customer": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "There are 2 customers named Ramesh": {
+   "intent": "sale",
+   "first_name": "There",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "Today (28/11/2026):": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Today's summary": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Total outstanding ₹1,25,050.50 (12 customers).": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    12505050,
+    1200
+   ],
+   "request": null
+  },
+  "Transactions for Ravi Teja (C-0001). Balance now ₹300:": {
+   "intent": "sale",
+   "first_name": "Ravi",
+   "last_name": "Teja",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "UNEXPLAINED_AMOUNT": {
+   "intent": "unknown",
+   "first_name": "Unexplained",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "UPDATE customers SET is_active = 0 WHERE id = :id": {
+   "intent": "sale",
+   "first_name": "Update",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    0
+   ],
+   "request": null
+  },
+  "UPDATE pending_actions SET status = 'confirmed' WHERE idempotency_key = 'k1'": {
+   "intent": "sale",
+   "first_name": "Update",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "UPDATE pending_actions SET status = 'confirmed', transaction_id = :tx WHERE idempotency_key = 'k1' AND status = 'pending'": {
+   "intent": "sale",
+   "first_name": "Update",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "UPDATE pending_actions SET status = 'superseded' WHERE idempotency_key = 'a'": {
+   "intent": "unknown",
+   "first_name": "Update",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "UPI": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "UPI 200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "UPI payment": {
+   "intent": "repayment",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "UPI sale 300": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "UPI was 500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "UPI से": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "UPI से ₹700 मिले, bill update हो गया।": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    70000
+   ],
+   "request": null
+  },
+  "UPI ద్వారా ₹700 వచ్చాయి, bill update అయింది.": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    70000
+   ],
+   "request": null
+  },
+  "UPI_EXCEEDS_TOTAL": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ValueError": {
+   "intent": "unknown",
+   "first_name": "Valueerror",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Venkat": {
+   "intent": "unknown",
+   "first_name": "Venkat",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Venkat settled 700 of his udhaar": {
+   "intent": "repayment",
+   "first_name": "Venkat",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    70000
+   ],
+   "request": null
+  },
+  "Venu": {
+   "intent": "unknown",
+   "first_name": "Venu",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Venu 400 phonepe lo kattadu": {
+   "intent": "repayment",
+   "first_name": "Venu",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    40000
+   ],
+   "request": null
+  },
+  "Vijay": {
+   "intent": "unknown",
+   "first_name": "Vijay",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Vijay ka 1200 ka hisaab, 500 aaj diya": {
+   "intent": "repayment",
+   "first_name": "Vijay",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    120000,
+    50000
+   ],
+   "request": null
+  },
+  "We call her Lakshmi akka": {
+   "intent": "unknown",
+   "first_name": "Lakshmi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "What is Ravi's balance?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "What is the balance of 9000000001?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "What is the balance of 9876543210?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "What is the balance?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "Which": {
+   "intent": "unknown",
+   "first_name": "Which",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Who": {
+   "intent": "unknown",
+   "first_name": "Who",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Who is the customer?": {
+   "intent": "unknown",
+   "first_name": "Who",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "X-Shop-Id": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "Yes please": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "[Register customer]": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "[Remember this spelling]": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "a hundred": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "abc": {
+   "intent": "unknown",
+   "first_name": "Abc",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "actually 300": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "add a new customer": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "add new customer Suresh Reddy 9876543210": {
+   "intent": "unknown",
+   "first_name": "Suresh",
+   "last_name": "Reddy",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "aidondalu": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "aidu vandalu": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "alias": {
+   "intent": "unknown",
+   "first_name": "Alias",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "aliases": {
+   "intent": "unknown",
+   "first_name": "Aliases",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "all": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "all by upi": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "all on credit": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "already subtracted": {
+   "intent": "unknown",
+   "first_name": "Already",
+   "last_name": "Subtracted",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "amount correction": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "amounts": {
+   "intent": "unknown",
+   "first_name": "Amounts",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "answer": {
+   "intent": "unknown",
+   "first_name": "Answer",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ask": {
+   "intent": "unknown",
+   "first_name": "Ask",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "avunu": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "awaiting": {
+   "intent": "unknown",
+   "first_name": "Awaiting",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "baaki": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "balance": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "balance is now ₹500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "balance query": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "blah blah": {
+   "intent": "unknown",
+   "first_name": "Blah",
+   "last_name": "Blah",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "body": {
+   "intent": "unknown",
+   "first_name": "Body",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "bought goods for 500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "buy": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "by phonepe": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "can't be more than the total": {
+   "intent": "unknown",
+   "first_name": "Can't",
+   "last_name": "Be",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "can't be told apart by mobile": {
+   "intent": "unknown",
+   "first_name": "Can't",
+   "last_name": "Be",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cancel": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cancel this sale": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cancelled": {
+   "intent": "unknown",
+   "first_name": "Cancelled",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "candidate": {
+   "intent": "unknown",
+   "first_name": "Candidate",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cash": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cash + udhaar sale": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cash 100": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "cash 300": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "cash and UPI breakdown": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cash and udhaar": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cash and upi": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "cash sale": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [],
+   "request": null
+  },
+  "cash sale of 120": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "cash|credit": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "check": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "choice": {
+   "intent": "unknown",
+   "first_name": "Choice",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "code": {
+   "intent": "unknown",
+   "first_name": "Code",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "code-mixed hi+en": {
+   "intent": "unknown",
+   "first_name": "Code",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "code-mixed te+en": {
+   "intent": "unknown",
+   "first_name": "Code",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "collecting": {
+   "intent": "unknown",
+   "first_name": "Collecting",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "confirm": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "confirmed": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "conversation": {
+   "intent": "unknown",
+   "first_name": "Conversation",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "couldn't find a customer named Mahesh": {
+   "intent": "unknown",
+   "first_name": "Couldn't",
+   "last_name": "Find",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "couldn't find a customer named Rammesh": {
+   "intent": "unknown",
+   "first_name": "Couldn't",
+   "last_name": "Find",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "credit": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "credit|paid": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "customer": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "customers": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "daily summary": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "data": {
+   "intent": "unknown",
+   "first_name": "Data",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "date": {
+   "intent": "unknown",
+   "first_name": "Date",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "decision": {
+   "intent": "unknown",
+   "first_name": "Decision",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "decline": {
+   "intent": "unknown",
+   "first_name": "Decline",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "dedh sau": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    15000
+   ],
+   "request": null
+  },
+  "derived": {
+   "intent": "unknown",
+   "first_name": "Derived",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "devanagari": {
+   "intent": "unknown",
+   "first_name": "Devanagari",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "discount": {
+   "intent": "unknown",
+   "first_name": "Discount",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "do hazaar": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200000
+   ],
+   "request": null
+  },
+  "do it now": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "do sau": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "doesn't equal the total": {
+   "intent": "unknown",
+   "first_name": "Doesn't",
+   "last_name": "Equal",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "doesn't owe anything": {
+   "intent": "query",
+   "first_name": "Doesn't",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "down": {
+   "intent": "unknown",
+   "first_name": "Down",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ek kilo chawal": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "en": {
+   "intent": "unknown",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "en-1": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "en-2": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "en-3": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "en-4": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "en-5": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    500
+   ],
+   "request": null
+  },
+  "en-6": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    600
+   ],
+   "request": null
+  },
+  "en-7": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    700
+   ],
+   "request": null
+  },
+  "en-8": {
+   "intent": "sale",
+   "first_name": "En",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    800
+   ],
+   "request": null
+  },
+  "entries": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "error": {
+   "intent": "unknown",
+   "first_name": "Error",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "evidence": {
+   "intent": "unknown",
+   "first_name": "Evidence",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "expected": {
+   "intent": "unknown",
+   "first_name": "Expected",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "expired": {
+   "intent": "unknown",
+   "first_name": "Expired",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "explicit": {
+   "intent": "unknown",
+   "first_name": "Explicit",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "extract": {
+   "intent": "unknown",
+   "first_name": "Extract",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "failed": {
+   "intent": "unknown",
+   "first_name": "Failed",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "fake": {
+   "intent": "unknown",
+   "first_name": "Fake",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "first": {
+   "intent": "unknown",
+   "first_name": "First",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "five hundred": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "fixtures": {
+   "intent": "unknown",
+   "first_name": "Fixtures",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "flush-only-key": {
+   "intent": "unknown",
+   "first_name": "Flush",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "for": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "for 500, paid 200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "from \"bought goods for 500\"": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "full": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "gpay 300": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "greeting": {
+   "intent": "unknown",
+   "first_name": "Greeting",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "haan": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "haan ji save karo": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "head": {
+   "intent": "unknown",
+   "first_name": "Head",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "header": {
+   "intent": "unknown",
+   "first_name": "Header",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "held": {
+   "intent": "unknown",
+   "first_name": "Held",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "hello": {
+   "intent": "greeting",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "hello there": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "hi": {
+   "intent": "greeting",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "hi-1": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "hi-2": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "hi-3": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "hi-4": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "hi-5": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    500
+   ],
+   "request": null
+  },
+  "hi-6": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    600
+   ],
+   "request": null
+  },
+  "hi-7": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    700
+   ],
+   "request": null
+  },
+  "hi-8": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    800
+   ],
+   "request": null
+  },
+  "history": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "hmm": {
+   "intent": "unknown",
+   "first_name": "Hmm",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "hmm maybe": {
+   "intent": "unknown",
+   "first_name": "Hmm",
+   "last_name": "Maybe",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "id": {
+   "intent": "unknown",
+   "first_name": "Id",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "idle": {
+   "intent": "unknown",
+   "first_name": "Idle",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "in cash": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "in hand": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "inactive": {
+   "intent": "unknown",
+   "first_name": "Inactive",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "intent": {
+   "intent": "unknown",
+   "first_name": "Intent",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "it was UPI": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "k1": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "k2": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "k3": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "kind": {
+   "intent": "unknown",
+   "first_name": "Kind",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "kotha customer Suresh Reddy add cheyyi": {
+   "intent": "unknown",
+   "first_name": "Suresh",
+   "last_name": "Reddy",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "lakhs": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000000
+   ],
+   "request": null
+  },
+  "lang": {
+   "intent": "unknown",
+   "first_name": "Lang",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "language": {
+   "intent": "unknown",
+   "first_name": "Language",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "large amount": {
+   "intent": "unknown",
+   "first_name": "Large",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "last": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "maybe": {
+   "intent": "unknown",
+   "first_name": "Maybe",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "message": {
+   "intent": "unknown",
+   "first_name": "Message",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "method": {
+   "intent": "unknown",
+   "first_name": "Method",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "mobile": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "mobile 9876543210": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "model": {
+   "intent": "unknown",
+   "first_name": "Model",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "more than zero": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "must be paid in full": {
+   "intent": "sale",
+   "first_name": "Must",
+   "last_name": "Be",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "mx-1": {
+   "intent": "sale",
+   "first_name": "Mx",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "mx-2": {
+   "intent": "sale",
+   "first_name": "Mx",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "mx-3": {
+   "intent": "sale",
+   "first_name": "Mx",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "mx-4": {
+   "intent": "sale",
+   "first_name": "Mx",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "mx-5": {
+   "intent": "sale",
+   "first_name": "Mx",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    500
+   ],
+   "request": null
+  },
+  "mx-6": {
+   "intent": "sale",
+   "first_name": "Mx",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    600
+   ],
+   "request": null
+  },
+  "nahi": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "nakad": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "name": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "names": {
+   "intent": "unknown",
+   "first_name": "Names",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "naya grahak Suresh Reddy jodo": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "never mind": {
+   "intent": "unknown",
+   "first_name": "Never",
+   "last_name": "Mind",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "no": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "no idea": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "no wait, it was UPI": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "nope": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "not mentioned": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "not sure what ₹200 was for": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "not sure what ₹300 was for": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "not sure what ₹500 was for": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "note": {
+   "intent": "unknown",
+   "first_name": "Note",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "nothing": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "now": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "number words": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "offer": {
+   "intent": "unknown",
+   "first_name": "Offer",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ok": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ok save it": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "one lakh": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000000
+   ],
+   "request": null
+  },
+  "one two three": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "owe": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "owes only ₹500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "paanch sau": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "pachas rupaye": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    5000
+   ],
+   "request": null
+  },
+  "paid": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "paid 100": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "paid 200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "paid 200 by upi": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "paid 200 cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "paise": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "payment of 200 received": {
+   "intent": "repayment",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "pending": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "phone pe 100": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "preview": {
+   "intent": "unknown",
+   "first_name": "Preview",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "proposal": {
+   "intent": "unknown",
+   "first_name": "Proposal",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "provider-raises-KeyError": {
+   "intent": "unknown",
+   "first_name": "Provider",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "query": {
+   "intent": "unknown",
+   "first_name": "Query",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "r-en-1": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "r-en-2": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "r-en-3": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "r-en-4": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "r-en-5": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    500
+   ],
+   "request": null
+  },
+  "r-hi-1": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "r-hi-2": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "r-hi-3": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "r-hi-4": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "r-te-1": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "r-te-2": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "r-te-3": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "r-te-4": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "register Suresh Reddy": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "registering": {
+   "intent": "unknown",
+   "first_name": "Registering",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "registration": {
+   "intent": "unknown",
+   "first_name": "Registration",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "remainder": {
+   "intent": "unknown",
+   "first_name": "Remainder",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "remember Ravi as Ravindra Rao": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "remember this name": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "remember this spelling": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "rendu velu": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200000
+   ],
+   "request": null
+  },
+  "repayment": {
+   "intent": "repayment",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "replaced the previous preview": {
+   "intent": "unknown",
+   "first_name": "Replaced",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "replayed": {
+   "intent": "unknown",
+   "first_name": "Replayed",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "reply": {
+   "intent": "unknown",
+   "first_name": "Reply",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "result": {
+   "intent": "unknown",
+   "first_name": "Result",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "reversal": {
+   "intent": "unknown",
+   "first_name": "Reversal",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "role": {
+   "intent": "unknown",
+   "first_name": "Role",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "roles": {
+   "intent": "unknown",
+   "first_name": "Roles",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "rs 500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "rules": {
+   "intent": "unknown",
+   "first_name": "Rules",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "rules+llm": {
+   "intent": "unknown",
+   "first_name": "Rules",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "rupee amount": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "rupees": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "sale": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "sale saved": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "sale to Ramesh 500 all cash": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "sale to Ramesh 500 fully paid": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "sale to Ramesh for 0": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    0
+   ],
+   "request": null
+  },
+  "sale to ramesh 500 fully paid": {
+   "intent": "sale",
+   "first_name": "Ramesh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "same": {
+   "intent": "unknown",
+   "first_name": "Same",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "sava sau": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    12500
+   ],
+   "request": null
+  },
+  "saved": {
+   "intent": "unknown",
+   "first_name": "Saved",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "seconds": {
+   "intent": "unknown",
+   "first_name": "Seconds",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "selection": {
+   "intent": "unknown",
+   "first_name": "Selection",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "sh-1": {
+   "intent": "sale",
+   "first_name": "Sh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "sh-2": {
+   "intent": "sale",
+   "first_name": "Sh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "sh-3": {
+   "intent": "sale",
+   "first_name": "Sh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "shops": {
+   "intent": "unknown",
+   "first_name": "Shops",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "short follow-up": {
+   "intent": "unknown",
+   "first_name": "Short",
+   "last_name": "Follow",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "show history": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "simulated concurrent insert": {
+   "intent": "unknown",
+   "first_name": "Simulated",
+   "last_name": "Concurrent",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "sir": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "sold goods for 500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "sold goods for 500 all cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "sold goods to Lakshmi Devi for 300": {
+   "intent": "sale",
+   "first_name": "Lakshmi",
+   "last_name": "Devi",
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "source": {
+   "intent": "unknown",
+   "first_name": "Source",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "step": {
+   "intent": "unknown",
+   "first_name": "Step",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "structural": {
+   "intent": "unknown",
+   "first_name": "Structural",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "suggestion": {
+   "intent": "unknown",
+   "first_name": "Suggestion",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "summary": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "surname": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "surname Customer": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "surname Rao": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "surname Reddy": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "task": {
+   "intent": "unknown",
+   "first_name": "Task",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "te": {
+   "intent": "unknown",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "te-1": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100
+   ],
+   "request": null
+  },
+  "te-2": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200
+   ],
+   "request": null
+  },
+  "te-3": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    300
+   ],
+   "request": null
+  },
+  "te-4": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    400
+   ],
+   "request": null
+  },
+  "te-5": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    500
+   ],
+   "request": null
+  },
+  "te-6": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    600
+   ],
+   "request": null
+  },
+  "te-7": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    700
+   ],
+   "request": null
+  },
+  "te-8": {
+   "intent": "sale",
+   "first_name": "Te",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    800
+   ],
+   "request": null
+  },
+  "telugu": {
+   "intent": "unknown",
+   "first_name": "Telugu",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "text": {
+   "intent": "unknown",
+   "first_name": "Text",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "today": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "today Suresh has taken items worth 120": {
+   "intent": "sale",
+   "first_name": "Suresh",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "total": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "total 1000 cash 200 upi 200 credit 200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    20000,
+    20000,
+    20000
+   ],
+   "request": null
+  },
+  "total 500 cash 200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "total 500 cash 200 credit 200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000,
+    20000
+   ],
+   "request": null
+  },
+  "total 500 cash 300 upi 300": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    30000,
+    30000
+   ],
+   "request": null
+  },
+  "total 500 credit 600": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    60000
+   ],
+   "request": null
+  },
+  "total − cash": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "total − cash − UPI": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "total|cash": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "total|paid": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "total|upi": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "transaction": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "transactions": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "truncated": {
+   "intent": "unknown",
+   "first_name": "Truncated",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "turns": {
+   "intent": "unknown",
+   "first_name": "Turns",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "two thousand five hundred": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    250000
+   ],
+   "request": null
+  },
+  "tx": {
+   "intent": "unknown",
+   "first_name": "Tx",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "type": {
+   "intent": "unknown",
+   "first_name": "Type",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "udhaar": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "udhaar 500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "understood from \"500\"": {
+   "intent": "sale",
+   "first_name": "Understood",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "unexpected": {
+   "intent": "unknown",
+   "first_name": "Unexpected",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "unknown": {
+   "intent": "unknown",
+   "first_name": "Unknown",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "upi": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "user": {
+   "intent": "unknown",
+   "first_name": "User",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "utf-8": {
+   "intent": "sale",
+   "first_name": "Utf",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    800
+   ],
+   "request": null
+  },
+  "value": {
+   "intent": "unknown",
+   "first_name": "Value",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "verify the customer": {
+   "intent": "unknown",
+   "first_name": "Verify",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "verifying": {
+   "intent": "unknown",
+   "first_name": "Verifying",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "walk in": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [],
+   "request": null
+  },
+  "walk in 120": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "walk in customer 120 paid in cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "walk-in sale 120": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "walk-in sale 500 paid 200 cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "walkin 120 cash": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "we call him Ravi": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "we call him Ravi anna": {
+   "intent": "unknown",
+   "first_name": "Ravi",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "we call him Ravindra": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "we call him Teju": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "what is Ramesh's balance": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "what?": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "yabhai rupayalu": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    5000
+   ],
+   "request": null
+  },
+  "yeh spelling yaad rakho": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "yes": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "yes 500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "yes but change cash to 300": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "yes no": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "अमित": {
+   "intent": "unknown",
+   "first_name": "अमित",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "अमित 600 200": {
+   "intent": "sale",
+   "first_name": "अमित",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    60000,
+    20000
+   ],
+   "request": null
+  },
+  "आज (28/11/2026):": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "आज कितनी बिक्री हुई?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "इन्हें रवि भैया भी कहते हैं": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "उधार": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "एक लाख": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000000
+   ],
+   "request": null
+  },
+  "कस्टमर": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "का": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "किसलिए": {
+   "intent": "unknown",
+   "first_name": "किसलिए",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "कुछ नहीं": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "कुमार": {
+   "intent": "unknown",
+   "first_name": "कुमार",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "को": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "गणना: कुल − नकद": {
+   "intent": "unknown",
+   "first_name": "गणना",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ठीक है": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "डेढ़ सौ": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    15000
+   ],
+   "request": null
+  },
+  "डेढ़ हजार": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    150000
+   ],
+   "request": null
+  },
+  "डेमो": {
+   "intent": "unknown",
+   "first_name": "डेमो",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ढाई सौ": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "तेजा": {
+   "intent": "unknown",
+   "first_name": "तेजा",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "दिया": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "दो सौ पचास": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "दो हज़ार": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200000
+   ],
+   "request": null
+  },
+  "नकद": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "नकद बिक्री 120": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "नकद बिक्री 250": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "नमस्ते! बिक्री या ग्राहक के भुगतान के बारे में बताइए।": {
+   "intent": "repayment",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "नया ग्राहक डेमो जोड़ो": {
+   "intent": "unknown",
+   "first_name": "डेमो",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "नया ग्राहक सुरेश रेड्डी जोड़ो": {
+   "intent": "unknown",
+   "first_name": "सुरेश",
+   "last_name": "रेड्डी",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "नहीं": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "नहीं, 500 नहीं 450": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    45000
+   ],
+   "request": null
+  },
+  "पचास": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "पचास रुपये": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    5000
+   ],
+   "request": null
+  },
+  "पाँच सौ": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "पूजा": {
+   "intent": "unknown",
+   "first_name": "पूजा",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "पूजा ने डेढ़ सौ का सामान लिया, सवा सौ नकद दिए": {
+   "intent": "sale",
+   "first_name": "पूजा",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    15000,
+    12500
+   ],
+   "request": null
+  },
+  "पूरा": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "पूरा उधार": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "पौने दो सौ": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    17500
+   ],
+   "request": null
+  },
+  "भुगतान सेव हो गया": {
+   "intent": "repayment",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "मोहन": {
+   "intent": "unknown",
+   "first_name": "मोहन",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "मोहन ने 300 रुपये चुकाए": {
+   "intent": "repayment",
+   "first_name": "मोहन",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "रद्द करो": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "रमेश": {
+   "intent": "unknown",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "रमेश 500": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रमेश 500 200": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "रमेश का कितना बकाया है?": {
+   "intent": "query",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "रमेश कुमार (C-0001) पर ₹1,250.50 बकाया है।": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": "कुमार",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    125050
+   ],
+   "request": null
+  },
+  "रमेश कुमार ने 500 का सामान लिया": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": "कुमार",
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रमेश को 500 का सामान दिया": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रमेश को 500 का सामान दिया, पूरा उधार": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रमेश को 500 का सामान दिया।": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रमेश को सामान दे दो": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "रमेश ने 200 दिए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "रमेश ने 200 फोनपे से दिए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "रमेश ने 200 रुपये चुकाए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "रमेश ने 300 गूगल पे से दिए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "रमेश ने 300 फोनपे से दिए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "रमेश ने 300 रुपये चुकाए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "रमेश ने 300 रुपये नकद चुकाए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "रमेश ने 500 का सामान लिया": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रमेश ने 500 का सामान लिया, 200 नकद दिए": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "रमेश ने 500 का सामान लिया, 200 फोनपे से दिए": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "रमेश ने 500 का सामान लिया, 300 उधार": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    30000
+   ],
+   "request": null
+  },
+  "रमेश ने 500 का सामान लिया, 600 नकद दिए": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    60000
+   ],
+   "request": null
+  },
+  "रमेश ने 500 रुपये का सामान लिया, नकद दिए": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रमेश ने 800 रुपये चुकाए": {
+   "intent": "repayment",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000
+   ],
+   "request": null
+  },
+  "रमेश ने डेढ़ सौ का सामान लिया, पूरे पैसे दिए": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    15000
+   ],
+   "request": null
+  },
+  "रमेश ने साढ़े तीन सौ का सामान लिया, सवा सौ नकद दिए": {
+   "intent": "sale",
+   "first_name": "रमेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    35000,
+    12500
+   ],
+   "request": null
+  },
+  "रवि": {
+   "intent": "unknown",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "रवि का उधार कितना है?": {
+   "intent": "query",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "रवि का हिसाब दिखाओ": {
+   "intent": "query",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "रवि ने 1000 का सामान लिया, 400": {
+   "intent": "sale",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    40000
+   ],
+   "request": null
+  },
+  "रवि ने 1000 का सामान लिया, 400 UPI से दिए, 300 नकद दिए और बाकी उधार": {
+   "intent": "sale",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    40000,
+    30000
+   ],
+   "request": null
+  },
+  "रवि ने 1000 का सामान लिया, 400 UPI से दिए, 300 नकद दिए और बाकी उधार।": {
+   "intent": "sale",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    40000,
+    30000
+   ],
+   "request": null
+  },
+  "रवि ने 500 का सामान लिया, 200 दिए": {
+   "intent": "sale",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "रवि ने 500 चुकाए": {
+   "intent": "repayment",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रवि ने अपने पुराने उधार में से 500 UPI से दिए": {
+   "intent": "repayment",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रवि ने अपने पुराने उधार में से 500 UPI से दिए।": {
+   "intent": "repayment",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रवि ने पुराना उधार 1000 रुपये नकद चुकाया": {
+   "intent": "repayment",
+   "first_name": "रवि",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000
+   ],
+   "request": null
+  },
+  "राकेश": {
+   "intent": "unknown",
+   "first_name": "राकेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "राकेश 450 का सामान, कुछ नहीं दिया": {
+   "intent": "sale",
+   "first_name": "राकेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    45000
+   ],
+   "request": null
+  },
+  "रु. 500": {
+   "intent": "sale",
+   "first_name": "रु",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "रेड्डी": {
+   "intent": "unknown",
+   "first_name": "रेड्डी",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "लक्ष्मी ने 450 रुपये UPI से दिए": {
+   "intent": "repayment",
+   "first_name": "लक्ष्मी",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    45000
+   ],
+   "request": null
+  },
+  "सवा सौ": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    12500
+   ],
+   "request": null
+  },
+  "साढ़े चार हज़ार": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    450000
+   ],
+   "request": null
+  },
+  "साढ़े तीन सौ": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    35000
+   ],
+   "request": null
+  },
+  "सामान": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "सिर्फ़ ₹500 बकाया": {
+   "intent": "sale",
+   "first_name": "सिर्फ़",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "सुरेश": {
+   "intent": "unknown",
+   "first_name": "सुरेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "सुरेश को 700 का माल दिया, पूरा उधार": {
+   "intent": "sale",
+   "first_name": "सुरेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    70000
+   ],
+   "request": null
+  },
+  "सुरेश जी ने 300 चुकाए": {
+   "intent": "repayment",
+   "first_name": "सुरेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "सुरेश ने 300 का सामान लिया, पूरा उधार": {
+   "intent": "sale",
+   "first_name": "सुरेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "सुरेश ने 800 का सामान लिया, 300 नकद दिए, बाकी उधार": {
+   "intent": "sale",
+   "first_name": "सुरेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000,
+    30000
+   ],
+   "request": null
+  },
+  "सुरेश ने डेढ़ सौ का सामान लिया, पूरे पैसे दिए": {
+   "intent": "sale",
+   "first_name": "सुरेश",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    15000
+   ],
+   "request": null
+  },
+  "सुरेश रेड्डी": {
+   "intent": "unknown",
+   "first_name": "सुरेश",
+   "last_name": "रेड्डी",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "से ज़्यादा नहीं हो सकता": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "सेव हो गया": {
+   "intent": "unknown",
+   "first_name": "सेव",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "सेव हो गया। रमेश कुमार (C-0001) पर अब ₹300 बकाया है।": {
+   "intent": "sale",
+   "first_name": "सेव",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "सोनू": {
+   "intent": "unknown",
+   "first_name": "सोनू",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "सोनू 1000 ka saman le gaya, 600 nakad": {
+   "intent": "sale",
+   "first_name": "सोनू",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    60000
+   ],
+   "request": null
+  },
+  "हाँ": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "हाँ नहीं": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "हां जी": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "५००": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "అప్పు": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "అవునండి సేవ్ చేయండి": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "అవును": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "అవును 500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "ఈ పేరు గుర్తుపెట్టుకో": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "ఈరోజు (28/11/2026):": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ఈరోజు అమ్మకాలు ఎంత?": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "ఏమీ ఇవ్వలేదు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "ఐదు వందలు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "ఐదొందలు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "ఒక లక్ష": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000000
+   ],
+   "request": null
+  },
+  "కస్టమర్": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "కాదు": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "కాదు, 500 కాదు 450": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    45000
+   ],
+   "request": null
+  },
+  "కి": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "కిరణ్": {
+   "intent": "unknown",
+   "first_name": "కిరణ్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "కిరణ్ 600 200": {
+   "intent": "sale",
+   "first_name": "కిరణ్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    60000,
+    20000
+   ],
+   "request": null
+  },
+  "కుమార్": {
+   "intent": "unknown",
+   "first_name": "కుమార్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "కొత్త కస్టమర్ సురేష్ రెడ్డి": {
+   "intent": "unknown",
+   "first_name": "సురేష్",
+   "last_name": "రెడ్డి",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "కొత్త కస్టమర్ సురేష్ రెడ్డిని నమోదు చేయి": {
+   "intent": "unknown",
+   "first_name": "సురేష్",
+   "last_name": "రెడ్డిని",
+   "walk_in": false,
+   "money_paise": [],
+   "request": "RegisterRequest"
+  },
+  "గణేష్": {
+   "intent": "unknown",
+   "first_name": "గణేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "గణేష్ 300 ఫోన్ పే లో ఇచ్చాడు పాత బాకీకి": {
+   "intent": "repayment",
+   "first_name": "గణేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "చెల్లింపు సేవ్ అయింది": {
+   "intent": "unknown",
+   "first_name": "చెల్లింపు",
+   "last_name": "సేవ్",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "తేజ": {
+   "intent": "unknown",
+   "first_name": "తేజ",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "నగదు": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "నగదు అమ్మకం 120": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": true,
+   "money_paise": [
+    12000
+   ],
+   "request": null
+  },
+  "నమస్తే! అమ్మకం లేదా కస్టమర్ చెల్లింపు గురించి చెప్పండి.": {
+   "intent": "sale",
+   "first_name": "చెల్లింపు",
+   "last_name": "గురించి",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "బాలు": {
+   "intent": "unknown",
+   "first_name": "బాలు",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "బాలు 1500 సరుకులు 1500 గూగుల్ పే": {
+   "intent": "sale",
+   "first_name": "బాలు",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    150000,
+    150000
+   ],
+   "request": null
+  },
+  "మధు": {
+   "intent": "unknown",
+   "first_name": "మధు",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "మధు 1200 సరుకులు, 700 UPI ద్వారా, మిగతా అప్పు": {
+   "intent": "sale",
+   "first_name": "మధు",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    120000,
+    70000
+   ],
+   "request": null
+  },
+  "మొత్తం": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "మొత్తం అప్పు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "యాభై రూపాయలు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    5000
+   ],
+   "request": null
+  },
+  "యూపీఐ": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "రద్దు చేయండి": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "రమేష్": {
+   "intent": "unknown",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "రమేష్ 200 కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్ 200 ఫోన్ పే లో కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్ 250 తిరిగి ఇచ్చాడు": {
+   "intent": "repayment",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "రమేష్ 300 కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "రమేష్ 300 నగదు కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "రమేష్ 500": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 200": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 rupees items తీసుకున్నాడు, cash ఇచ్చాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 రూపాయల సరుకులు తీసుకున్నాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 రూపాయల సరుకులు తీసుకున్నాడు, 200 నగదు ఇచ్చాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 రూపాయల సరుకులు తీసుకున్నాడు, నగదు ఇచ్చాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 సరుకులు 200": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 సరుకులు తీసుకున్నాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 సరుకులు తీసుకున్నాడు, 200 ఫోన్ పే లో ఇచ్చాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్ 500 సరుకులు తీసుకున్నాడు, 300 అప్పు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    30000
+   ],
+   "request": null
+  },
+  "రమేష్ 800 కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000
+   ],
+   "request": null
+  },
+  "రమేష్ అప్పు 200 తీర్చాడు": {
+   "intent": "repayment",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్ ఎంత బాకీ ఉన్నాడు?": {
+   "intent": "query",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "రమేష్ ఐదొందలు సరుకులు తీసుకున్నాడు, పూర్తిగా ఇచ్చాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్ కుమార్ (C-0001) మీకు ₹1,250.50 బాకీ ఉన్నారు.": {
+   "intent": "sale",
+   "first_name": "మీ",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100,
+    125050
+   ],
+   "request": null
+  },
+  "రమేష్ కుమార్ 500 సరుకులు తీసుకున్నాడు, మొత్తం అప్పు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": "కుమార్",
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్కి 500 సరుకులు ఇచ్చాను": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్‌కి 500 సరుకులు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్‌కి 500 సరుకులు ఇచ్చాను": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రమేష్‌కి 500 సరుకులు ఇచ్చాను, 200 ఫోన్‌పే లో ఇచ్చాడు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు": {
+   "intent": "sale",
+   "first_name": "రమేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రవి": {
+   "intent": "unknown",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "రవి 1000 రూపాయల సరుకులు తీసుకున్నాడు. 400 UPI ద్వారా, 300 నగదు ఇచ్చాడు. మిగతాది బాకీగా పెట్టు.": {
+   "intent": "sale",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000,
+    40000,
+    30000
+   ],
+   "request": null
+  },
+  "రవి 200 సరుకులు తీసుకున్నాడు, మొత్తం అప్పు": {
+   "intent": "sale",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "రవి 500 కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రవి 500 సరుకులు తీసుకున్నాడు, 200 ఇచ్చాడు": {
+   "intent": "sale",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000,
+    20000
+   ],
+   "request": null
+  },
+  "రవి అన్న అని పిలుస్తాం": {
+   "intent": "unknown",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "AliasRequest"
+  },
+  "రవి పాత బాకీ 1000 రూపాయలు నగదుగా చెల్లించాడు": {
+   "intent": "repayment",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000
+   ],
+   "request": null
+  },
+  "రవి పాత బాకీలో 500 UPI ద్వారా చెల్లించాడు": {
+   "intent": "repayment",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రవి పాత బాకీలో 500 UPI ద్వారా చెల్లించాడు.": {
+   "intent": "repayment",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రవి బాకీ ఎంత?": {
+   "intent": "query",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "రవి లావాదేవీలు చూపించు": {
+   "intent": "query",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "రవికి బాకీ ఎంత?": {
+   "intent": "query",
+   "first_name": "రవి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "రాజు": {
+   "intent": "unknown",
+   "first_name": "రాజు",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "రాజు 250 తిరిగి ఇచ్చాడు": {
+   "intent": "repayment",
+   "first_name": "రాజు",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "రూ. 500": {
+   "intent": "sale",
+   "first_name": "రూ",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "రెండు కిలోలు బియ్యం": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "రెండు వందల యాభై": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    25000
+   ],
+   "request": null
+  },
+  "రెండు వేలు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    200000
+   ],
+   "request": null
+  },
+  "రెండున్నర వేలు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    250000
+   ],
+   "request": null
+  },
+  "రెడ్డి": {
+   "intent": "unknown",
+   "first_name": "రెడ్డి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "లక్ష్మి": {
+   "intent": "unknown",
+   "first_name": "లక్ష్మి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "లక్ష్మి 450 రూపాయలు UPI ద్వారా ఇచ్చింది": {
+   "intent": "repayment",
+   "first_name": "లక్ష్మి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    45000
+   ],
+   "request": null
+  },
+  "లక్ష్మి 800 సరుకులు, 300 ఇచ్చింది": {
+   "intent": "sale",
+   "first_name": "లక్ష్మి",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000,
+    30000
+   ],
+   "request": null
+  },
+  "లెక్క: మొత్తం − నగదు": {
+   "intent": "query",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": "QueryRequest"
+  },
+  "వద్దు": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "వెయ్యి": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    100000
+   ],
+   "request": null
+  },
+  "వెయ్యి ఐదొందలు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    150000
+   ],
+   "request": null
+  },
+  "శ్రీను": {
+   "intent": "unknown",
+   "first_name": "శ్రీను",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "శ్రీను అప్పు 200 తీర్చాడు": {
+   "intent": "repayment",
+   "first_name": "శ్రీను",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "సరుకులు": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "సరే": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "సునీత": {
+   "intent": "unknown",
+   "first_name": "సునీత",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "సునీత 700 సరుకులు తీసుకుంది, 200 నగదు, 500 అప్పు": {
+   "intent": "sale",
+   "first_name": "సునీత",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    70000,
+    20000,
+    50000
+   ],
+   "request": null
+  },
+  "సున్నా": {
+   "intent": "unknown",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "సురేష్": {
+   "intent": "unknown",
+   "first_name": "సురేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "సురేష్ 100 సరుకులు తీసుకున్నాడు, మొత్తం అప్పు": {
+   "intent": "sale",
+   "first_name": "సురేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    10000
+   ],
+   "request": null
+  },
+  "సురేష్ 1200 bill, 700 UPI లో ఇచ్చాడు, balance అప్పు": {
+   "intent": "sale",
+   "first_name": "సురేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    120000,
+    70000
+   ],
+   "request": null
+  },
+  "సురేష్ 300 కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "సురేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "సురేష్ 300 సరుకులు తీసుకున్నాడు, మొత్తం అప్పు": {
+   "intent": "sale",
+   "first_name": "సురేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "సురేష్ 800 రూపాయల సరుకులు తీసుకున్నాడు, 300 నగదు ఇచ్చాడు, మిగతా అప్పు": {
+   "intent": "sale",
+   "first_name": "సురేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    80000,
+    30000
+   ],
+   "request": null
+  },
+  "సురేష్ గారు 500 సరుకులు తీసుకున్నారు": {
+   "intent": "sale",
+   "first_name": "సురేష్",
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "సురేష్ రెడ్డి": {
+   "intent": "unknown",
+   "first_name": "సురేష్",
+   "last_name": "రెడ్డి",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "సురేష్ రెడ్డి 200 కట్టాడు": {
+   "intent": "repayment",
+   "first_name": "సురేష్",
+   "last_name": "రెడ్డి",
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "సురేష్ రెడ్డి అప్పు 200 తీర్చాడు": {
+   "intent": "repayment",
+   "first_name": "సురేష్",
+   "last_name": "రెడ్డి",
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "సేవ్ అయింది": {
+   "intent": "unknown",
+   "first_name": "సేవ్",
+   "last_name": "అయింది",
+   "walk_in": false,
+   "money_paise": [],
+   "request": null
+  },
+  "సేవ్ అయింది. రమేష్ కుమార్ (C-0001) ఇప్పుడు ₹300 బాకీ ఉన్నారు.": {
+   "intent": "sale",
+   "first_name": "సేవ్",
+   "last_name": "అయింది",
+   "walk_in": false,
+   "money_paise": [
+    100,
+    30000
+   ],
+   "request": null
+  },
+  "౫౦౦": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "₹200": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    20000
+   ],
+   "request": null
+  },
+  "₹300 UPI": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    30000
+   ],
+   "request": null
+  },
+  "₹500": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  },
+  "₹500 మాత్రమే": {
+   "intent": "sale",
+   "first_name": null,
+   "last_name": null,
+   "walk_in": false,
+   "money_paise": [
+    50000
+   ],
+   "request": null
+  }
+ }
+}

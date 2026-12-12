@@ -8,35 +8,45 @@ Every write is a two-step flow:
 """
 
 from datetime import datetime
-from typing import Literal, Self
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from app.core.confirmation import Confirmation as _Confirmation
+from app.core.limits import StrictDbId
 from app.core.money import Paise, PositivePaise
+from app.core.quantity import QuantityMilli
 from app.modules.customers.schemas import CustomerBrief
+from app.modules.products.schemas import ProductBrief
 
-IdempotencyKey = str
 PaymentMethodIn = Literal["cash", "upi"]
 
 
-class _Confirmation(BaseModel):
-    confirmed: StrictBool
-    idempotency_key: IdempotencyKey = Field(
-        min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
-    )
+class SaleLineIn(BaseModel):
+    """Round 3 Module 2: one product in a sale. Quantity in thousandths of the product's unit."""
 
-    @model_validator(mode="after")
-    def _must_be_confirmed(self) -> Self:
-        if self.confirmed is not True:
-            raise ValueError("confirmed must be true; use the preview endpoint to check first")
-        return self
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: StrictDbId
+    quantity_milli: QuantityMilli
+    line_total_paise: PositivePaise
+
+
+class SaleLineOut(BaseModel):
+    product: ProductBrief
+    quantity_milli: int
+    line_total_paise: int
+    track_stock: bool
+    stock_before_milli: int | None = None
+    stock_after_milli: int | None = None
+    movement_id: int | None = None
 
 
 class SaleInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # Optional: a walk-in cash sale has no customer. Credit always needs one.
-    customer_id: StrictInt | None = None
+    customer_id: StrictDbId | None = None
     total_paise: Paise
     cash_paise: Paise
     # Declared by the shopkeeper as paid by UPI (not verified). Optional for older clients.
@@ -47,6 +57,9 @@ class SaleInput(BaseModel):
     # Required when another customer has the same full name: the shopkeeper has checked
     # the code and mobile and confirmed this is the right customer.
     identity_confirmed: StrictBool = False
+    # Round 3 Module 2, optional: the products sold. Their totals must add up to total_paise.
+    # Left out (or null), the sale is exactly a Round 2 sale.
+    lines: list[SaleLineIn] | None = Field(default=None, min_length=1, max_length=50)
 
 
 class SaleCommit(SaleInput, _Confirmation):
@@ -56,10 +69,11 @@ class SaleCommit(SaleInput, _Confirmation):
 class RepaymentInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    customer_id: StrictInt
+    customer_id: StrictDbId
     amount_paise: PositivePaise
-    # How the customer paid. Optional for older clients, which only recorded cash.
-    method: PaymentMethodIn = "cash"
+    # How the customer paid: always stated by the shopkeeper. Never defaulted (QA D-01, Day 2);
+    # a request without it, or with any other value, is refused with 422.
+    method: PaymentMethodIn
     note: str | None = Field(default=None, max_length=200)
     identity_confirmed: StrictBool = False
 
@@ -111,6 +125,9 @@ class SalePreviewOut(BaseModel):
     note: str | None
     balance_before_paise: int | None
     balance_after_paise: int | None
+    # Round 3 Module 2: left out of the response entirely for a sale without lines, so a Round 2
+    # sale's preview is byte-for-byte what it was.
+    lines: list[SaleLineOut] | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class RepaymentPreviewOut(BaseModel):
@@ -133,6 +150,9 @@ class RecordResultOut(BaseModel):
     customer_balance_paise: int | None
     # True when this idempotency_key was already used and the original row is returned.
     replayed: bool
+    # Round 3 Module 2: the product lines of a sale that has them; left out otherwise, so Round 2
+    # responses are unchanged.
+    sale_lines: list[SaleLineOut] | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class CustomerLedgerOut(BaseModel):

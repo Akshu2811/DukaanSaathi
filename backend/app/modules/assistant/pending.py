@@ -143,11 +143,17 @@ def confirm(db: Session, shop_id: int, action_id: int, now: datetime) -> Confirm
     record = {"sale": ledger.record_sale, "repayment": ledger.record_repayment}.get(action.kind)
     if record is None:
         raise DomainError("ACTION_KIND_UNSUPPORTED", f"Cannot confirm a {action.kind}.")
+    payload = dict(action.payload)
+    if action.kind == "repayment" and "method" not in payload:
+        # Only a preview stored before UPI existed (2U) lacks the method in its payload. Use the
+        # method that preview showed the shopkeeper when they confirmed it; if it showed none,
+        # the ledger refuses (INVALID_PAYMENT_METHOD). Never filled in as cash (QA D-01).
+        payload["method"] = (action.preview or {}).get("method")
     try:
         result = record(
             db,
             shop_id,
-            **action.payload,
+            **payload,
             idempotency_key=action.idempotency_key,
             now=now,
             commit=False,

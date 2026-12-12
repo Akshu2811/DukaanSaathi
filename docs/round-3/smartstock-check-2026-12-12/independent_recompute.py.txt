@@ -1,0 +1,38 @@
+"""Independent SmartStock recomputation: no app imports. Units sold come from the LEDGER's sale_lines
+joined to un-reversed sale transactions (SmartStock uses stock_movements). Compares with API JSON."""
+import sqlite3, json, sys
+from fractions import Fraction as F
+from datetime import datetime, timedelta, date, UTC
+from zoneinfo import ZoneInfo
+from math import floor, ceil
+db, shop, api = sys.argv[1], int(sys.argv[2]), json.load(open(sys.argv[3], encoding='utf-8'))
+IST = ZoneInfo('Asia/Kolkata'); c = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
+day = lambda s: datetime.fromisoformat(s).replace(tzinfo=UTC).astimezone(IST).date()
+T = date.fromisoformat(api['as_of']); start = T - timedelta(days=29); bad = n = 0; names = []
+got = {p['product_id']: p for p in api['products']}
+for pid, name, thr, whole in c.execute('select id,name,low_stock_threshold_milli,whole_units_only from products where shop_id=? and is_active=1 and track_stock=1 order by id', (shop,)):
+    stock = c.execute('select coalesce(sum(quantity_delta_milli),0) from stock_movements where shop_id=? and product_id=?', (shop, pid)).fetchone()[0]
+    first = c.execute('select min(created_at) from stock_movements where shop_id=? and product_id=?', (shop, pid)).fetchone()[0]
+    since = max(start, day(first)) if first else None
+    days = (T - since).days + 1 if first else 0
+    sold = sum(q for q, t in c.execute("""select l.quantity_milli, t.created_at from sale_lines l join transactions t on t.id=l.transaction_id
+        where l.shop_id=? and l.product_id=? and t.kind='sale' and not exists (select 1 from transactions r where r.reverses_id=t.id)""", (shop, pid)) if since and since <= day(t) <= T)
+    avg = floor(F(sold, days) + F(1, 2)) if days >= 7 else None
+    if stock <= 0: st, rem, d = 'out_of_stock', 0, None
+    elif days < 7: st, rem, d = 'insufficient_history', None, None
+    elif sold == 0: st, rem, d = 'no_recent_sales', None, None
+    else: st = 'estimated'; rem = floor(F(stock) * days / sold); d = (T + timedelta(days=rem)).isoformat()
+    status = 'out_of_stock' if stock <= 0 else 'no_threshold' if thr is None else 'low_stock' if stock <= thr else 'above_threshold'
+    if thr is None: rs, rq = 'no_threshold', None
+    elif stock < thr: rs, rq = 'recommended', (ceil(F(thr - stock, 1000)) * 1000 if whole else thr - stock)
+    else: rs, rq = ('at_threshold' if stock == thr else 'not_needed'), 0
+    want = (stock, thr, status, days, sold, avg, st, rem, d, rs, rq); p = got.pop(pid)
+    have = (p['stock_milli'], p['low_stock_threshold_milli'], p['stock_status'], p['sales']['days_observed'], p['sales']['units_sold_milli'], p['sales']['average_daily_sales_milli'],
+            p['stockout']['state'], p['stockout']['days_remaining'], p['stockout']['estimated_date'], p['reorder']['state'], p['reorder']['quantity_milli'])
+    n += 1; ok = want == have; bad += not ok
+    print('OK ' if ok else 'BAD', f'{name:16}', have if ok else f'want {want}\n      have {have}')
+if got: bad += 1; print('BAD extra products', list(got))
+S, V = api['summary'], list(api['products'])
+calc = {'tracked_products': n, **{k: sum(p['stock_status'] == k for p in V) for k in ('low_stock','out_of_stock','no_threshold')},
+        'with_stockout_estimate': sum(p['stockout']['state']=='estimated' for p in V), 'reorder_recommended': sum(p['reorder']['state']=='recommended' for p in V)}
+print('summary', 'OK' if calc == S else f'BAD {calc}', S, '| as_of', T, '| empty_state', api['empty_state']); print('products', n, 'mismatches', bad + (calc != S)); sys.exit(bool(bad or calc != S))

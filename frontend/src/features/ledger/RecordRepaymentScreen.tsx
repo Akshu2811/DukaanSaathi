@@ -31,8 +31,9 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
   )
   const balance = customer && current.data?.id === customer.id ? current.data.balance_paise : null
   const [amount, setAmount] = useState('')
-  // Cash by default, as before UPI existed; the shopkeeper switches it to UPI when paid that way.
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  // Nothing chosen until the shopkeeper taps Cash or UPI: the method is never assumed (QA D-01).
+  const [method, setMethod] = useState<PaymentMethod | null>(null)
+  const [methodError, setMethodError] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [amountError, setAmountError] = useState<string | null>(null)
   const [customerError, setCustomerError] = useState<string | null>(null)
@@ -57,7 +58,8 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
     setNeedsVerification(false)
     setCustomer(null)
     setAmount('')
-    setMethod('cash')
+    setMethod(null)
+    setMethodError(null)
     setNote('')
     setAmountError(null)
     setCustomerError(null)
@@ -75,7 +77,8 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
     const amountPaise = parseRupeesToPaise(amount)
     setAmountError(amountPaise === null ? t.invalidAmount : null)
     setCustomerError(customer ? null : t.selectCustomerFirst)
-    if (amountPaise === null || !customer) return
+    setMethodError(method === null ? t.expenseMethodRequired : null)
+    if (amountPaise === null || !customer || method === null) return
 
     const request: RepaymentRequest = {
       customer_id: customer.id,
@@ -192,12 +195,16 @@ export function RecordRepaymentScreen({ initialCustomerId = null }: Props) {
                     value={value}
                     className="accent-orange-700"
                     checked={method === value}
-                    onChange={() => edit(setMethod)(value)}
+                    onChange={() => {
+                      edit(setMethod)(value)
+                      setMethodError(null)
+                    }}
                   />
                   {value === 'upi' ? t.methodUpi : t.methodCash}
                 </label>
               ))}
             </div>
+            {methodError && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{methodError}</p>}
           </fieldset>
           <Field
             label={`${t.note} (${t.optional})`}

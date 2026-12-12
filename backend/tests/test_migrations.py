@@ -8,6 +8,7 @@ from sqlalchemy import inspect, text
 
 from app.core.db import create_db_engine
 from app.main import create_app
+from tests.api import sign_in
 from tests.conftest import alembic_config, make_settings
 
 PHASE1_COLUMNS = (
@@ -62,6 +63,8 @@ def test_upgrade_from_phase_one_preserves_customers_and_ledger(tmp_path: Path) -
     engine.dispose()
 
     with TestClient(create_app(settings)) as client:
+
+        sign_in(client)
         assert client.get("/api/health").json()["status"] == "ok"
         assert client.get("/api/customers/1").json()["balance_paise"] == 30_000
         legacy = client.get("/api/customers/2").json()

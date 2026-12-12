@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.db import create_db_engine
 from app.main import create_app
+from tests.api import sign_in
 from tests.conftest import alembic_config, make_settings
 
 NOW = "2026-11-28 06:00:00"
@@ -84,7 +85,7 @@ def migrated(tmp_path: Path):  # type: ignore[no-untyped-def]
         "pending_actions": _rows(engine, "SELECT * FROM pending_actions ORDER BY id"),
         "customers": _rows(engine, "SELECT * FROM customers ORDER BY id"),
     }
-    command.upgrade(config, "head")
+    command.upgrade(config, "0005_upi_payments")
     yield settings, config, engine, before
     engine.dispose()
 
@@ -157,8 +158,10 @@ def test_new_constraints_hold(migrated) -> None:  # type: ignore[no-untyped-def]
 
 
 def test_app_reads_old_rows_correctly(migrated) -> None:  # type: ignore[no-untyped-def]
-    settings, _config, _engine, _before = migrated
+    settings, config, _engine, _before = migrated
+    command.upgrade(config, "head")  # the app needs every later migration too (0006 adds tables only)
     with TestClient(create_app(settings)) as client:
+        sign_in(client)
         assert client.get("/api/health").json()["status"] == "ok"
         assert client.get("/api/customers/1").json()["balance_paise"] == 30_000
         assert client.get("/api/customers/2").json()["balance_paise"] == 5_000
@@ -172,7 +175,7 @@ def test_app_reads_old_rows_correctly(migrated) -> None:  # type: ignore[no-unty
         # A replayed old idempotency key still returns the original row, not a new one.
         replay = client.post(
             "/api/ledger/repayments",
-            json={"customer_id": 2, "amount_paise": 2000, "note": "part", "confirmed": True,
+            json={"customer_id": 2, "amount_paise": 2000, "method": "cash", "note": "part", "confirmed": True,
                   "idempotency_key": "key-repay-7"},
         )
         assert replay.status_code == 200 and replay.json()["transaction"]["id"] == 7
@@ -184,19 +187,20 @@ def test_downgrade_without_upi_restores_the_old_table(migrated) -> None:  # type
     assert _rows(engine, "SELECT * FROM transactions ORDER BY id") == before["transactions"]
     assert _rows(engine, "PRAGMA foreign_key_check") == []
     assert {"trg_transactions_no_update", "trg_transactions_no_delete"} <= set(_schema(engine))
-    command.upgrade(config, "head")
+    command.upgrade(config, "0005_upi_payments")
     assert _rows(engine, f"SELECT {OLD_COLUMNS} FROM transactions ORDER BY id") == before["transactions"]
 
 
 def test_downgrade_is_refused_when_upi_exists(migrated) -> None:  # type: ignore[no-untyped-def]
-    settings, config, engine, _before = migrated
-    with TestClient(create_app(settings)) as client:
-        response = client.post(
-            "/api/ledger/sales",
-            json={"total_paise": 5000, "cash_paise": 0, "upi_paise": 5000, "confirmed": True,
-                  "idempotency_key": "key-upi-sale"},
-        )
-        assert response.status_code == 201, response.text
+    _settings, config, engine, _before = migrated
+    # A UPI sale saved at 0005. (Inserted directly: since Round 3 Module 4 the API needs the
+    # users table and later tables, which this 0005 database does not have yet.)
+    with engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO transactions (shop_id, customer_id, kind, total_paise, cash_paise, upi_paise, "
+            "credit_paise, repayment_paise, balance_delta_paise, idempotency_key, occurred_at, created_at) "
+            f"VALUES (1, NULL, 'sale', 5000, 0, 5000, 0, 0, 0, 'key-upi-sale', '{NOW}', '{NOW}')"
+        ))
     snapshot = _rows(engine, "SELECT * FROM transactions ORDER BY id")
     with pytest.raises(RuntimeError, match="UPI"):
         command.downgrade(config, "0004_assistant_conversations")
@@ -250,7 +254,7 @@ def test_upgrade_with_an_orphaned_reference_rolls_back_completely(tmp_path: Path
     assert before["version"] == [("0004_assistant_conversations",)]
 
     with pytest.raises(RuntimeError, match="rolled back"):
-        command.upgrade(config, "head")
+        command.upgrade(config, "0005_upi_payments")
 
     after = _snapshot(path)
     assert after == before  # version, tables, columns, indexes, triggers and every row

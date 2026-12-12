@@ -190,7 +190,7 @@ describe('RecordRepaymentScreen with UPI', () => {
     renderWithI18n(<RecordRepaymentScreen />)
     await selectRavi()
     await userEvent.type(screen.getByLabelText(en.amountReceived), '500')
-    expect((screen.getByRole('radio', { name: en.methodCash }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: en.methodCash }) as HTMLInputElement).checked).toBe(false)
     await userEvent.click(screen.getByRole('radio', { name: en.methodUpi }))
     await userEvent.click(screen.getByRole('button', { name: en.review }))
 
@@ -214,6 +214,7 @@ describe('RecordRepaymentScreen with UPI', () => {
     renderWithI18n(<RecordRepaymentScreen />)
     await selectRavi()
     await userEvent.type(screen.getByLabelText(en.amountReceived), '500')
+    await userEvent.click(screen.getByRole('radio', { name: en.methodCash }))
     await userEvent.click(screen.getByRole('button', { name: en.review }))
     await screen.findByTestId('repayment-preview')
     await userEvent.click(screen.getByRole('radio', { name: en.methodUpi }))

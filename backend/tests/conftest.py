@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.main import create_app
+from tests.api import TOKENS, sign_in
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -23,6 +24,8 @@ def make_settings(tmp_path: Path, **overrides: object) -> Settings:
         "tts_provider": "mock",
         "llm_provider": "mock",
         "sarvam_api_key": None,
+        # A low scrypt cost keeps tests fast; each hash stores its own cost (see auth/passwords.py).
+        "auth_scrypt_n": 2**10,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)  # type: ignore[arg-type]
@@ -70,8 +73,24 @@ def app(migrated_settings: Settings, clock: FakeClock) -> FastAPI:
     return application
 
 
+@pytest.fixture(autouse=True)
+def _forget_sessions() -> Iterator[None]:
+    TOKENS.clear()
+    yield
+    TOKENS.clear()
+
+
 @pytest.fixture
 def client(app: FastAPI) -> Iterator[TestClient]:
+    """A client signed in as shop 1's owner (every business endpoint needs a session since
+    Round 3 Module 4). Use `anonymous_client` for requests with no session."""
+    with TestClient(app) as test_client:
+        sign_in(test_client, 1)
+        yield test_client
+
+
+@pytest.fixture
+def anonymous_client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
 

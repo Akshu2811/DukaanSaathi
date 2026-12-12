@@ -4,6 +4,7 @@ from fastapi import APIRouter, Query, Response
 
 from app.core.clock import Now
 from app.core.db import DbSession
+from app.core.limits import DbId
 from app.modules.customers import service
 from app.modules.customers.schemas import (
     AliasCreate,
@@ -74,14 +75,14 @@ def identify_customer(body: IdentifyRequest, db: DbSession, shop_id: ShopId) -> 
 
 
 @router.get("/customers/{customer_id}", response_model=CustomerWithBalance)
-def get_customer(customer_id: int, db: DbSession, shop_id: ShopId) -> CustomerWithBalance:
+def get_customer(customer_id: DbId, db: DbSession, shop_id: ShopId) -> CustomerWithBalance:
     customer = service.get_customer(db, shop_id, customer_id)
     return _with_balance(customer, customer_balance(db, shop_id, customer.id))
 
 
 @router.patch("/customers/{customer_id}", response_model=CustomerWithBalance)
 def update_customer(
-    customer_id: int, body: CustomerUpdate, db: DbSession, shop_id: ShopId, now: Now
+    customer_id: DbId, body: CustomerUpdate, db: DbSession, shop_id: ShopId, now: Now
 ) -> CustomerWithBalance:
     customer = service.update_customer(db, shop_id, customer_id, body, now)
     return _with_balance(customer, customer_balance(db, shop_id, customer.id))
@@ -89,13 +90,13 @@ def update_customer(
 
 @router.post("/customers/{customer_id}/aliases", response_model=AliasOut, status_code=201)
 def add_alias(
-    customer_id: int, body: AliasCreate, db: DbSession, shop_id: ShopId, now: Now
+    customer_id: DbId, body: AliasCreate, db: DbSession, shop_id: ShopId, now: Now
 ) -> AliasOut:
     alias = service.add_alias(db, shop_id, customer_id, body.name_part, body.alias, now)
     return AliasOut.model_validate(alias)
 
 
 @router.delete("/customers/{customer_id}/aliases/{alias_id}", status_code=204)
-def delete_alias(customer_id: int, alias_id: int, db: DbSession, shop_id: ShopId) -> Response:
-    service.delete_alias(db, shop_id, customer_id, alias_id)
+def delete_alias(customer_id: DbId, alias_id: DbId, db: DbSession, shop_id: ShopId, now: Now) -> Response:
+    service.delete_alias(db, shop_id, customer_id, alias_id, now)
     return Response(status_code=204)

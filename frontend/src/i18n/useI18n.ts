@@ -19,8 +19,19 @@ export function useI18n(): I18n {
   return useContext(I18nContext)
 }
 
+/** Backend codes that mean "unexpected", not something the shopkeeper did: the general message. */
+const UNEXPECTED_CODES = new Set([
+  'INTERNAL_ERROR',
+  'ROUTE_NOT_FOUND',
+  'METHOD_NOT_ALLOWED',
+  'BAD_REQUEST',
+  'HTTP_ERROR',
+])
+
 /** Localized message for an error from the API (or anything else that was thrown). */
 export function errorMessage(t: UiStrings, error: unknown): string {
-  if (error instanceof ApiError) return t.errors[error.code] ?? error.message
+  if (error instanceof ApiError && !UNEXPECTED_CODES.has(error.code)) {
+    return t.errors[error.code] ?? error.message
+  }
   return t.errors.UNKNOWN
 }

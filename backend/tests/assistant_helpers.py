@@ -3,12 +3,13 @@
 from typing import Any
 
 from fastapi.testclient import TestClient
+from tests.api import headers as api_headers
 
 
 class Chat:
     def __init__(self, client: TestClient, shop: int | None = None) -> None:
         self.client = client
-        self.headers = {"X-Shop-Id": str(shop)} if shop is not None else {}
+        self.headers = api_headers(shop)
         response = client.post("/api/assistant/conversations", headers=self.headers)
         assert response.status_code == 201, response.text
         self.id = response.json()["id"]
@@ -120,11 +121,19 @@ def credit_sale(client: TestClient, customer_id: int, rupees: int) -> None:
 
 
 def ledger_count(client: TestClient, shop: int | None = None) -> int:
-    headers = {"X-Shop-Id": str(shop)} if shop is not None else {}
+    headers = api_headers(shop)
     return len(client.get("/api/ledger/transactions?limit=200", headers=headers).json())
 
 
-BUSINESS_TABLES = ("shops", "customers", "customer_aliases", "transactions", "pending_actions")
+BUSINESS_TABLES = (
+    "shops", "customers", "customer_aliases", "transactions", "pending_actions",
+    # Round 3 Module 1
+    "products", "product_aliases", "stock_movements", "audit_events",
+    # Round 3 Module 2 (and chat purchases, migration 0008)
+    "purchases", "purchase_lines", "sale_lines", "pending_purchases",
+    # Round 3 Module 3
+    "expenses", "pending_expenses",
+)  # fmt: skip
 
 
 def business_snapshot(db: Any) -> dict[str, list[tuple[Any, ...]]]:
@@ -137,5 +146,26 @@ def business_snapshot(db: Any) -> dict[str, list[tuple[Any, ...]]]:
             table: [tuple(row) for row in db.execute(text(f"SELECT * FROM {table} ORDER BY id"))]
             for table in BUSINESS_TABLES
         }
+    finally:
+        db.rollback()
+
+
+def legacy_product_alias(db: Any, product_id: int, alias: str, shop_id: int = 1) -> None:
+    """Insert a product alias straight into the database, as data saved before Day 2 could be:
+    since the Shop-specific Memory decision the alias API refuses an alias another product has,
+    but older databases may still hold two products with one alias. Ends the transaction."""
+    from datetime import UTC, datetime
+
+    from app.modules.customers.transliterate import LANGUAGE_FOR_SCRIPT, detect_script
+    from app.modules.products.models import ProductAlias
+    from app.modules.products.normalize import product_key
+
+    script = detect_script(alias)
+    try:
+        db.add(ProductAlias(
+            shop_id=shop_id, product_id=product_id, alias=alias, normalized=product_key(alias), script=script,
+            language=LANGUAGE_FOR_SCRIPT.get(script), created_at=datetime.now(UTC),
+        ))
+        db.commit()
     finally:
         db.rollback()

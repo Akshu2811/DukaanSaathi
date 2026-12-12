@@ -13,6 +13,8 @@ RUN pip install -r requirements.txt
 COPY alembic.ini .
 COPY alembic ./alembic
 COPY app ./app
+# Owner management (Round 3, Module 4): docker compose exec backend python scripts/manage_users.py ...
+COPY scripts/manage_users.py ./scripts/manage_users.py
 
 RUN mkdir -p /app/data
 EXPOSE 8000

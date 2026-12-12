@@ -20,15 +20,17 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
-from app.modules.assistant import pending
+from app.modules.assistant import pending, pending_expenses, pending_purchases
 from app.modules.assistant.dialogue import Selection, Turn, initial_state
-from app.modules.assistant.models import Conversation, ConversationTurn, PendingAction
+from app.modules.assistant.models import Conversation, ConversationTurn, PendingAction, PendingExpense, PendingPurchase
 from app.modules.assistant.nlu import language as lang
 from app.modules.assistant.nlu.llm import improve
 from app.modules.assistant.nlu.requests import understand
 from app.modules.assistant.nlu.rules import Parsed
 from app.modules.customers.models import Customer
 from app.modules.ledger.models import LedgerTransaction
+from app.modules.expenses.models import Expense
+from app.modules.purchases.models import Purchase
 from app.providers.base import LLMProvider
 
 MAX_ATTEMPTS = 3
@@ -49,6 +51,12 @@ class TurnResult:
     balance_paise: int | None
     replayed: bool
     result: dict | None = None  # a read-only answer (balance, history, today's summary)
+    # Round 3: a purchase saved (or replayed) by this turn; separate from `transaction`.
+    purchase: Purchase | None = None
+    purchase_replayed: bool = False
+    # Round 3 Module 3: an expense saved (or replayed) by this turn.
+    expense: Expense | None = None
+    expense_replayed: bool = False
 
 
 DEFAULT_TIMEZONE = "Asia/Kolkata"
@@ -120,6 +128,8 @@ def _run_turn(
     timezone: str = DEFAULT_TIMEZONE,
 ) -> TurnResult:
     failures: dict[int, DomainError] = {}
+    purchase_failures: dict[int, DomainError] = {}
+    expense_failures: dict[int, DomainError] = {}
     for _ in range(MAX_ATTEMPTS):
         try:
             conversation = get_conversation(db, shop_id, conversation_id)  # BEGIN IMMEDIATE
@@ -137,6 +147,8 @@ def _run_turn(
                 language=language,
                 timezone=timezone,
                 failures=failures,
+                purchase_failures=purchase_failures,
+                expense_failures=expense_failures,
             )
             apply(turn)
             db.add(
@@ -161,6 +173,14 @@ def _run_turn(
             db.rollback()
             failures[failed.action_id] = failed.error
             continue
+        except pending_purchases.PurchaseConfirmFailed as failed:
+            db.rollback()
+            purchase_failures[failed.action_id] = failed.error
+            continue
+        except pending_expenses.ExpenseConfirmFailed as failed:
+            db.rollback()
+            expense_failures[failed.action_id] = failed.error
+            continue
         except pending.RetryTurn:
             db.rollback()
             continue
@@ -175,6 +195,10 @@ def _run_turn(
             balance_paise=turn.balance_paise,
             replayed=turn.replayed,
             result=turn.result,
+            purchase=turn.purchase,
+            purchase_replayed=turn.purchase_replayed,
+            expense=turn.expense,
+            expense_replayed=turn.expense_replayed,
         )
     raise ConflictError(
         "CONVERSATION_CHANGED", "The conversation is busy. Please try again in a moment."
@@ -257,6 +281,74 @@ def handle_cancel(db: Session, shop_id: int, action_id: int, now: datetime, ttl_
     )
 
 
+def _conversation_of_purchase(db: Session, shop_id: int, action_id: int) -> int:
+    conversation_id = db.scalar(
+        select(PendingPurchase.conversation_id).where(
+            PendingPurchase.id == action_id, PendingPurchase.shop_id == shop_id
+        )
+    )
+    db.rollback()
+    if conversation_id is None:
+        raise NotFoundError("ACTION_NOT_FOUND", f"Pending purchase {action_id} was not found.")
+    return int(conversation_id)
+
+
+def handle_purchase_confirm(
+    db: Session, shop_id: int, action_id: int, now: datetime, ttl_seconds: int, timezone: str = DEFAULT_TIMEZONE
+) -> TurnResult:
+    """Round 3: the Confirm button on a purchase preview (pending_purchases ids only)."""
+    conversation_id = _conversation_of_purchase(db, shop_id, action_id)
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text="[Confirm]", source="button", apply=lambda t: t.on_purchase_confirm_button(action_id),
+        timezone=timezone,
+    )
+
+
+def handle_purchase_cancel(
+    db: Session, shop_id: int, action_id: int, now: datetime, ttl_seconds: int, timezone: str = DEFAULT_TIMEZONE
+) -> TurnResult:
+    conversation_id = _conversation_of_purchase(db, shop_id, action_id)
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text="[Cancel]", source="button", apply=lambda t: t.on_purchase_cancel_button(action_id),
+        timezone=timezone,
+    )
+
+
+def _conversation_of_expense(db: Session, shop_id: int, action_id: int) -> int:
+    conversation_id = db.scalar(
+        select(PendingExpense.conversation_id).where(PendingExpense.id == action_id, PendingExpense.shop_id == shop_id)
+    )
+    db.rollback()
+    if conversation_id is None:
+        raise NotFoundError("ACTION_NOT_FOUND", f"Pending expense {action_id} was not found.")
+    return int(conversation_id)
+
+
+def handle_expense_confirm(
+    db: Session, shop_id: int, action_id: int, now: datetime, ttl_seconds: int, timezone: str = DEFAULT_TIMEZONE
+) -> TurnResult:
+    """Round 3 Module 3: the Confirm button on an expense preview (pending_expenses ids only)."""
+    conversation_id = _conversation_of_expense(db, shop_id, action_id)
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text="[Confirm]", source="button", apply=lambda t: t.on_expense_confirm_button(action_id),
+        timezone=timezone,
+    )
+
+
+def handle_expense_cancel(
+    db: Session, shop_id: int, action_id: int, now: datetime, ttl_seconds: int, timezone: str = DEFAULT_TIMEZONE
+) -> TurnResult:
+    conversation_id = _conversation_of_expense(db, shop_id, action_id)
+    return _run_turn(
+        db, shop_id=shop_id, conversation_id=conversation_id, now=now, ttl_seconds=ttl_seconds,
+        user_text="[Cancel]", source="button", apply=lambda t: t.on_expense_cancel_button(action_id),
+        timezone=timezone,
+    )
+
+
 # --- Read model ----------------------------------------------------------------------------
 
 
@@ -278,6 +370,14 @@ def live_action(db: Session, conversation: Conversation) -> PendingAction | None
     return action if action is not None and action.status == "pending" else None
 
 
+def live_purchase(db: Session, conversation: Conversation) -> PendingPurchase | None:
+    action_id = (conversation.state or {}).get("pending_purchase_id")
+    if action_id is None:
+        return None
+    action = db.get(PendingPurchase, action_id)
+    return action if action is not None and action.status == "pending" else None
+
+
 def offered_customers(db: Session, shop_id: int, conversation: Conversation) -> list[Customer]:
     offer = (conversation.state or {}).get("offer")
     if not offer:
@@ -285,3 +385,11 @@ def offered_customers(db: Session, shop_id: int, conversation: Conversation) -> 
     ids = offer["customer_ids"]
     found = {c.id: c for c in db.scalars(select(Customer).where(Customer.shop_id == shop_id, Customer.id.in_(ids)))}
     return [found[i] for i in ids if i in found]
+
+
+def live_expense(db: Session, conversation: Conversation) -> PendingExpense | None:
+    action_id = (conversation.state or {}).get("pending_expense_id")
+    if action_id is None:
+        return None
+    action = db.get(PendingExpense, action_id)
+    return action if action is not None and action.status == "pending" else None

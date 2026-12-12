@@ -9,6 +9,16 @@
   "remember Ravi as Ravi Teja", or "remember this spelling" (after a suggestion tap).
 - RegisterRequest: "Add a new customer named Suresh Reddy", "naya grahak Suresh Reddy jodo",
   "కొత్త కస్టమర్ సురేష్ రెడ్డి".
+- Stock questions (Round 3 Module 1), also QueryRequest: "stock" for one product ("How many
+  Maggi packets are left?", "Maggi kitne bache hain?", "మ్యాగీ ఎన్ని మిగిలాయి?") or for every
+  product ("Show stock"), and "low_stock" ("Which products are running low?", "kaun sa saman kam
+  hai?", "ఏ సరుకులు తక్కువగా ఉన్నాయి?"). The product words are only words from the message; the
+  dialogue matches them exactly against product names and confirmed aliases.
+- Shop-specific Memory (Day 2), only in messages without an amount: ProductAliasRequest ("noodles
+  means Maggi", "noodles matlab Maggi", "నూడుల్స్ అంటే Maggi") and MemoryRequest, kind "list" ("What
+  do you remember?", "याद किए नाम दिखाओ", "గుర్తుంచుకున్న పేర్లు చూపించు") or "forget" ("forget
+  noodles", "noodles भूल जाओ", "నూడుల్స్ మర్చిపో"). The Round 2 phrasings "remember X as Y" and "Y is
+  also called X" stay AliasRequest; the dialogue may use them for a product when no customer matches.
 
 These only describe what was said. The dialogue decides, asks, and saves nothing without an
 explicit confirmation.
@@ -17,7 +27,10 @@ explicit confirmation.
 from dataclasses import dataclass, field
 from typing import Literal
 
+from app.modules.assistant.nlu import brain
 from app.modules.assistant.nlu import lexicon as lx
+from app.modules.assistant.nlu.numbers import _UNITS as UNIT_WORDS
+from app.modules.assistant.nlu.numbers import NUMBER_WORDS
 from app.modules.assistant.nlu.rules import (
     _KNOWN,
     Parsed,
@@ -29,7 +42,8 @@ from app.modules.assistant.nlu.rules import (
 )
 from app.modules.assistant.nlu.tokens import BOUNDARY_PUNCTUATION, Token
 
-QueryKind = Literal["balance", "history", "summary"]
+QueryKind = Literal["balance", "history", "summary", "stock", "low_stock", "brain"]
+STOCK_QUERIES = ("stock", "low_stock")
 
 
 @dataclass(frozen=True)
@@ -37,6 +51,12 @@ class QueryRequest:
     kind: QueryKind
     names: list[str] = field(default_factory=list)  # the customer's name as written (0-2 words)
     mobile: str | None = None
+    # Stock questions: the words that may name the product, as written (empty = every product).
+    product_words: list[str] = field(default_factory=list)
+    # Business Brain questions (Day 2, Phase 3; nlu/brain.py): the topic and "today" / "week"
+    # (None: no period applies, or the one asked is not supported).
+    topic: str | None = None
+    period: str | None = None
 
 
 @dataclass(frozen=True)
@@ -52,7 +72,22 @@ class RegisterRequest:
     mobile: str | None = None
 
 
-Request = QueryRequest | AliasRequest | RegisterRequest
+@dataclass(frozen=True)
+class ProductAliasRequest:
+    """"<alias> means <product>". The dialogue matches the product exactly; if only the alias side
+    names a product, the two sides are read the other way round. Nothing is saved without a yes."""
+
+    alias: str  # the new name as written
+    product_words: list[str] = field(default_factory=list)  # the words naming the existing product
+
+
+@dataclass(frozen=True)
+class MemoryRequest:
+    kind: Literal["list", "forget"]
+    words: list[str] = field(default_factory=list)  # forget: the alias as written
+
+
+Request = QueryRequest | AliasRequest | RegisterRequest | ProductAliasRequest | MemoryRequest
 
 
 def _display(raw: str, token: Token) -> str:
@@ -194,8 +229,102 @@ def _query_kind(p: Parsed, words: set[str], names: list[str]) -> QueryKind | Non
     return None
 
 
+# Words that make a message about customers, money or today's sales, never about stock.
+_NOT_STOCK = (
+    lx.BALANCE_WORDS | lx.HISTORY_WORDS | lx.SUMMARY_WORDS | lx.SALES_TOPIC_WORDS | lx.TODAY_WORDS
+    | lx.CUSTOMER_WORDS | lx.REGISTER_WORDS | lx.PAY_WORDS | lx.REPAYMENT_WORDS | lx.ZERO_WORDS
+    | lx.YES | lx.NO | lx.CANCEL
+)
+# Words in a stock question that never name a product.
+_NOT_PRODUCT = (
+    (_KNOWN - lx.GROCERY_WORDS) | lx.STOCK_FILLER | lx.STOCK_WORDS | lx.LOW_WORDS | lx.PRODUCT_WORDS
+    | UNIT_WORDS
+)
+
+
+def _stock_request(p: Parsed, words: set[str]) -> QueryRequest | None:
+    if words & _NOT_STOCK:
+        return None
+    low = bool(words & lx.LOW_WORDS) or ("out" in words and bool(words & {"stock", "running"}))
+    if not low and not words & lx.STOCK_WORDS:
+        return None
+    product: list[str] = []
+    last = -1  # token index of the last product word
+    tokens = p.tokens
+    for i, t in enumerate(tokens):
+        if t.is_word and last == i - 2 and tokens[i - 1].text == "-":
+            product[-1] = f"{product[-1]}-{p.raw[t.start : t.end]}"  # "Parle-G" stays one name
+            last = i
+        elif t.is_word and t.text not in _NOT_PRODUCT and not t.text[0].isdigit() and len(t.text) >= 2:
+            product.append(_display(p.raw, t))
+            last = i
+    if product:
+        return QueryRequest(kind="stock", product_words=product)
+    return QueryRequest(kind="low_stock" if low else "stock")
+
+
+# --- Day 2: Shop-specific Memory ----------------------------------------------------------------
+
+MAX_MEMORY_WORDS = 4  # an alias or a product name; a longer run is a sentence, not a name
+
+
+def _span(p: Parsed, start: int, stop: int) -> list[str]:
+    """The words in tokens[start:stop] as typed, without filler; "Parle-G" stays one word."""
+    out: list[str] = []
+    last = -2
+    for i in range(start, stop):
+        t = p.tokens[i]
+        if t.is_word and out and last == i - 2 and p.tokens[i - 1].text == "-":
+            out[-1] = f"{out[-1]}-{p.raw[t.start : t.end]}"
+            last = i
+        elif (t.is_word or t.is_number) and t.text not in lx.MEMORY_FILLER:
+            out.append(_display(p.raw, t))
+            last = i
+    return out
+
+
+def _memory_request(p: Parsed, words: set[str]) -> ProductAliasRequest | MemoryRequest | None:
+    tokens = p.tokens
+    if words & lx.MEMORY_WORDS and words & lx.MEMORY_SHOW_WORDS:
+        return MemoryRequest(kind="list")
+    forget = next((i for i, t in enumerate(tokens) if t.text in lx.FORGET_BEFORE), None)
+    if forget is not None:
+        alias = _span(p, forget + 1, len(tokens))
+        return MemoryRequest(kind="forget", words=alias) if 0 < len(alias) <= MAX_MEMORY_WORDS else None
+    for start, _end, _ in _match_phrases(tokens, lx.FORGET_AFTER, set()):
+        alias = _span(p, 0, start)
+        return MemoryRequest(kind="forget", words=alias) if 0 < len(alias) <= MAX_MEMORY_WORDS else None
+    means = next((i for i, t in enumerate(tokens) if t.text in lx.MEANS_WORDS), None)
+    if means is not None and not p.raw.rstrip().endswith("?") and not words & lx.QUESTION_WORDS:
+        alias, product = _span(p, 0, means), _span(p, means + 1, len(tokens))
+        if 0 < len(alias) <= MAX_MEMORY_WORDS and 0 < len(product) <= MAX_MEMORY_WORDS:
+            return ProductAliasRequest(alias=" ".join(alias), product_words=product)
+    return None
+
+
+# Words a product alias may never contain: the chat would read them as a command or an amount.
+_COMMAND_WORDS = (
+    lx.YES | lx.NO | lx.CANCEL | lx.SALE_WORDS | lx.REPAYMENT_WORDS | lx.PAY_WORDS | lx.ZERO_WORDS
+    | lx.ALL_WORDS | lx.MEANS_WORDS | lx.MEMORY_WORDS | lx.FORGET_BEFORE | NUMBER_WORDS
+    | {"cash", "upi", "udhaar", "udhar", "credit", "nagadu", "naqad"}
+)
+
+
+def is_command_alias(text: str) -> bool:
+    """Would the chat read this alias as yes / no / cancel, a payment method, an amount or a
+    number? Such a word can never become a product's name."""
+    p = parse(text)
+    if p.mentions or p.modes or p.upi or p.cash_said:
+        return True
+    return any(t.is_number or t.text in _COMMAND_WORDS for t in p.tokens)
+
+
 def detect(p: Parsed) -> Request | None:
     words = set(p.words)
+    if not p.money:
+        remembered = _memory_request(p, words)
+        if remembered is not None:
+            return remembered
     alias = _alias_request(p, words)
     if alias is not None:
         return alias
@@ -203,6 +332,9 @@ def detect(p: Parsed) -> Request | None:
         return None  # an amount means a sale or a payment, never a question or a record
     if _is_registration(words):
         return RegisterRequest(names=name_run(p.raw, p.tokens), mobile=p.phone)
+    stock = _stock_request(p, words)
+    if stock is not None:
+        return stock
     names = name_run(p.raw, p.tokens)
     kind = _query_kind(p, words, names)
     if kind is not None:
@@ -214,6 +346,16 @@ def understand(text: str) -> Parsed:
     """parse() plus the 2C request. A question becomes intent "query" even if it uses a sale
     word ("How much did I sell today?")."""
     parsed = parse(text)
+    question = brain.detect(parsed)  # Day 2, Phase 3: whole-shop questions, never with an amount
+    if question is not None:
+        if question.topic == "sales" and question.period == "today":
+            parsed.request = QueryRequest(kind="summary")  # the Round 2 daily summary answers
+        else:
+            parsed.request = QueryRequest(kind="brain", topic=question.topic, period=question.period)
+        parsed.intent = "query"
+        return parsed
+    if parsed.intent in ("purchase", "expense", "ambiguous"):
+        return parsed  # Round 3 Module 2: explicit purchase or expense language is never a question
     parsed.request = detect(parsed)
     if isinstance(parsed.request, QueryRequest):
         parsed.intent = "query"

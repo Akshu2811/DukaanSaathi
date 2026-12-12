@@ -136,6 +136,8 @@ def needs_model(parsed: Parsed) -> bool:
     read. Short answers ("yes", "500", "cash", a surname) and 2C requests never go to it."""
     if parsed.request is not None or not parsed.money or classify(parsed.raw) is not None:
         return False
+    if parsed.intent in ("purchase", "expense", "ambiguous"):
+        return False  # Round 3 Module 2: decided by explicit words; the LLM never reinterprets them
     if len(parsed.tokens) < 3:  # "500", "200 cash": an answer to a question
         return False
     roles = assign_roles(parsed)

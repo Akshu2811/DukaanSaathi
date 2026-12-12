@@ -1,10 +1,13 @@
 from datetime import datetime
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.core.limits import StrictDbId
 from app.modules.customers.schemas import CustomerBrief
 from app.modules.ledger.schemas import TransactionOut
+from app.modules.expenses.schemas import ExpenseOut
+from app.modules.purchases.schemas import PurchaseOut
 
 
 CUSTOMER_SELECTIONS = ("candidate", "suggestion", "verify_namesake", "remember_alias")
@@ -20,7 +23,7 @@ class SelectionIn(BaseModel):
     type: Literal[
         "candidate", "suggestion", "verify_namesake", "remember_alias", "confirm_registration", "decline"
     ]
-    customer_id: StrictInt | None = None
+    customer_id: StrictDbId | None = None
 
     @model_validator(mode="after")
     def _customer_when_needed(self) -> Self:
@@ -70,6 +73,38 @@ class PendingActionOut(BaseModel):
     expires_at: datetime
 
 
+class PendingPurchaseOut(BaseModel):
+    """Round 3: a purchase preview waiting for yes (pending_purchases; its own id space)."""
+
+    id: int
+    status: str
+    preview: dict[str, Any]
+    expires_at: datetime
+
+
+class PurchaseResultOut(BaseModel):
+    """Round 3: the purchase saved (or replayed) by this turn."""
+
+    purchase: PurchaseOut
+    replayed: bool = False
+
+
+class PendingExpenseOut(BaseModel):
+    """Round 3 Module 3: an expense preview waiting for yes (pending_expenses; its own id space)."""
+
+    id: int
+    status: str
+    preview: dict[str, Any]
+    expires_at: datetime
+
+
+class ExpenseResultOut(BaseModel):
+    """Round 3 Module 3: the expense saved (or replayed) by this turn."""
+
+    expense: ExpenseOut
+    replayed: bool = False
+
+
 class OfferOut(BaseModel):
     offer_id: str
     type: Literal["candidate", "suggestion", "verify_namesake", "remember_alias", "confirm_registration"]
@@ -108,6 +143,9 @@ class ConversationOut(BaseModel):
     pending_action: PendingActionOut | None
     offer: OfferOut | None
     proposal: ProposalOut | None = None
+    # Round 3: left out of the response when there is none, so Round 2 responses are unchanged.
+    pending_purchase: PendingPurchaseOut | None = Field(default=None, exclude_if=lambda v: v is None)
+    pending_expense: PendingExpenseOut | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class AssistantReply(BaseModel):
@@ -118,3 +156,7 @@ class AssistantReply(BaseModel):
     replayed: bool = False
     # A read-only answer: {"type": "balance" | "history" | "summary", ...}, amounts in paise.
     result: dict[str, Any] | None = None
+    # Round 3: the purchase saved by this turn; left out when there is none.
+    purchase_result: PurchaseResultOut | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Round 3 Module 3: the expense saved by this turn; left out when there is none.
+    expense_result: ExpenseResultOut | None = Field(default=None, exclude_if=lambda v: v is None)

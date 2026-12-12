@@ -4,6 +4,7 @@ from fastapi import APIRouter, Query, Response
 
 from app.core.clock import Now
 from app.core.db import DbSession
+from app.core.limits import DbId
 from app.modules.customers.schemas import CustomerBrief
 from app.modules.ledger import service
 from app.modules.ledger.models import LedgerTransaction, TransactionKind
@@ -19,9 +20,14 @@ from app.modules.ledger.schemas import (
     ReversalPreviewOut,
     SaleCommit,
     SaleInput,
+    SaleLineOut,
     SalePreviewOut,
     TransactionOut,
 )
+from app.modules.inventory.lines import LineSpec, PlannedLine
+from app.modules.products.models import Product
+from app.modules.products.schemas import ProductBrief
+from app.modules.sales import service as sale_lines
 from app.modules.shops.deps import ShopId
 
 router = APIRouter(tags=["ledger"])
@@ -56,13 +62,50 @@ def _brief(customer: object | None) -> CustomerBrief | None:
     return CustomerBrief.model_validate(customer) if customer is not None else None
 
 
-def _result(result: service.RecordResult, response: Response) -> RecordResultOut:
+def _specs(body: SaleInput) -> list[LineSpec] | None:
+    if body.lines is None:
+        return None
+    return [LineSpec(x.product_id, x.quantity_milli, x.line_total_paise) for x in body.lines]
+
+
+def planned_line_out(line: PlannedLine) -> SaleLineOut:
+    return SaleLineOut(
+        product=ProductBrief.model_validate(line.product),
+        quantity_milli=line.quantity_milli,
+        line_total_paise=line.line_total_paise,
+        track_stock=line.tracked,
+        stock_before_milli=line.stock_before_milli,
+        stock_after_milli=line.stock_after_milli,
+    )
+
+
+def saved_lines_out(db: DbSession, shop_id: int, transaction_id: int) -> list[SaleLineOut] | None:
+    """The saved product lines of a sale, or None for a sale without lines (Round 2)."""
+    rows = sale_lines.lines_of(db, shop_id, transaction_id)
+    if not rows:
+        return None
+    return [
+        SaleLineOut(
+            product=ProductBrief.model_validate(db.get(Product, x.product_id)),
+            quantity_milli=x.quantity_milli,
+            line_total_paise=x.line_total_paise,
+            track_stock=x.movement_id is not None,
+            movement_id=x.movement_id,
+        )
+        for x in rows
+    ]
+
+
+def _result(
+    result: service.RecordResult, response: Response, sale_lines_out: list[SaleLineOut] | None = None
+) -> RecordResultOut:
     # 201 when a row was created; 200 when an idempotent retry returns the existing row.
     response.status_code = 200 if result.replayed else 201
     return RecordResultOut(
         transaction=_out(result.transaction, {}),
         customer_balance_paise=result.customer_balance_paise,
         replayed=result.replayed,
+        sale_lines=sale_lines_out,
     )
 
 
@@ -81,6 +124,7 @@ def preview_sale(body: SaleInput, db: DbSession, shop_id: ShopId) -> SalePreview
         credit_paise=body.credit_paise,
         note=body.note,
         identity_confirmed=body.identity_confirmed,
+        lines=_specs(body),
     )
     return SalePreviewOut(
         customer=_brief(plan.customer),
@@ -91,6 +135,7 @@ def preview_sale(body: SaleInput, db: DbSession, shop_id: ShopId) -> SalePreview
         note=plan.note,
         balance_before_paise=plan.balance_before_paise,
         balance_after_paise=plan.balance_after_paise,
+        lines=[planned_line_out(x) for x in plan.lines] if plan.lines else None,
     )
 
 
@@ -110,8 +155,11 @@ def record_sale(
         idempotency_key=body.idempotency_key,
         now=now,
         identity_confirmed=body.identity_confirmed,
+        lines=_specs(body),
     )
-    return _result(result, response)
+    # A sale without lines never reads sale_lines (its replay matched a sale without lines too).
+    lines_out = saved_lines_out(db, shop_id, result.transaction.id) if body.lines else None
+    return _result(result, response, lines_out)
 
 
 # --- Repayments --------------------------------------------------------------------------
@@ -163,7 +211,7 @@ def record_repayment(
     "/ledger/transactions/{transaction_id}/reversal/preview", response_model=ReversalPreviewOut
 )
 def preview_reversal(
-    transaction_id: int, body: ReversalInput, db: DbSession, shop_id: ShopId
+    transaction_id: DbId, body: ReversalInput, db: DbSession, shop_id: ShopId
 ) -> ReversalPreviewOut:
     plan = service.plan_reversal(db, shop_id, transaction_id=transaction_id, reason=body.reason)
     return ReversalPreviewOut(
@@ -179,7 +227,7 @@ def preview_reversal(
     status_code=201,
 )
 def record_reversal(
-    transaction_id: int,
+    transaction_id: DbId,
     body: ReversalCommit,
     db: DbSession,
     shop_id: ShopId,
@@ -204,9 +252,9 @@ def record_reversal(
 def list_transactions(
     db: DbSession,
     shop_id: ShopId,
-    customer_id: int | None = None,
+    customer_id: DbId | None = None,
     kind: TransactionKind | None = None,
-    before_id: int | None = None,
+    before_id: DbId | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[TransactionOut]:
     rows = service.list_transactions(
@@ -217,13 +265,13 @@ def list_transactions(
 
 
 @router.get("/ledger/transactions/{transaction_id}", response_model=TransactionOut)
-def get_transaction(transaction_id: int, db: DbSession, shop_id: ShopId) -> TransactionOut:
+def get_transaction(transaction_id: DbId, db: DbSession, shop_id: ShopId) -> TransactionOut:
     tx = service.get_transaction(db, shop_id, transaction_id)
     return _out(tx, service.reversal_ids_for(db, shop_id, [tx.id]))
 
 
 @router.get("/customers/{customer_id}/ledger", response_model=CustomerLedgerOut)
-def customer_ledger(customer_id: int, db: DbSession, shop_id: ShopId) -> CustomerLedgerOut:
+def customer_ledger(customer_id: DbId, db: DbSession, shop_id: ShopId) -> CustomerLedgerOut:
     customer, balance, entries = service.customer_ledger(db, shop_id, customer_id)
     reversed_by = service.reversal_ids_for(db, shop_id, [tx.id for tx, _ in entries])
     return CustomerLedgerOut(

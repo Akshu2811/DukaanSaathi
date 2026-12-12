@@ -1,0 +1,61 @@
+import sys,pathlib,collections,json; sys.path.insert(0,'.')
+from datetime import datetime,UTC
+from fastapi.testclient import TestClient
+from alembic import command
+from tests.conftest import make_settings,alembic_config,FakeClock
+from tests.api import *
+from app.main import create_app
+import logging; logging.disable(logging.CRITICAL)
+s=make_settings(pathlib.Path(sys.argv[1])); command.upgrade(alembic_config(s.database_url),'head')
+a=create_app(s); a.state.clock=FakeClock(datetime.now(UTC))
+def shape(r):
+    if r.status_code<400: return 'ok'
+    try: j=r.json()
+    except Exception: return 'NOT JSON: '+r.text[:50]
+    return 'error.code='+j['error']['code'] if isinstance(j.get('error'),dict) else 'detail:'+type(j.get('detail')).__name__
+paths=a.openapi()['paths']; BIG='99999999999999999999'
+with TestClient(a,raise_server_exceptions=False) as c:
+    sign_in(c,1); p=create_product(c,'Maggi'); opening_stock(c,p['id'],5000); cu=register(c,'Ramesh','Kumar')
+    out=collections.defaultdict(list)
+    for path,ms in paths.items():
+        if 'logout' in path: continue
+        for m,o in ms.items():
+            for label,idv in (('id=999',  '999'),('id=huge',BIG),('id=abc','abc')):
+                if '{' not in path and label!='id=999': continue
+                u=path
+                for x in o.get('parameters',[]):
+                    if x['in']=='path': u=u.replace('{%s}'%x['name'],idv)
+                r=c.request(m.upper(),u,**({'json':{}} if 'requestBody' in o else {}))
+                out[(label if '{' in path else 'no id',r.status_code,shape(r))].append(m.upper()+' '+path)
+    for k,v in sorted(out.items(),key=str):
+        print(k,len(v), '' if k[1]<400 else v if (k[1]>=500 or len(v)<4) else v[:2])
+    print('--- extra')
+    H=2**70
+    L=lambda **k: {'total_paise':100,'cash_paise':100,'confirmed':True,'idempotency_key':new_key(),**k}
+    cases=[('GET','/api/nope',None),('DELETE','/api/customers',None),
+     ('GET',f'/api/ledger/transactions?before_id={BIG}',None),('GET',f'/api/ledger/transactions?customer_id={BIG}',None),
+     ('GET',f'/api/purchases?before_id={BIG}',None),('GET',f'/api/expenses?before_id={BIG}',None),('GET',f'/api/audit-events?before_id={BIG}&entity_type=product&entity_id={BIG}',None),
+     ('GET','/api/reports/daily?date=0001-01-01',None),('GET','/api/reports/daily?date=9999-12-31',None),
+     ('GET','/api/reports/finances?from=0001-01-01&to=9999-12-31',None),('GET','/api/reports/finances?from=2026-12-12&to=2026-12-01',None),('GET','/api/reports/finances?from=9999-12-31&to=9999-12-31',None),
+     ('GET','/api/business-brain/summary?period=day&date=0001-01-01',None),('GET','/api/business-brain/summary?period=week&date=9999-12-31',None),
+     ('GET','/api/business-brain/best-sellers?from=0001-01-01&to=9999-12-31',None),
+     ('POST','/api/ledger/sales',L(total_paise=H,cash_paise=H)),('POST','/api/ledger/sales',L(customer_id=H,cash_paise=0)),
+     ('POST','/api/ledger/sales',L(lines=[{'product_id':H,'quantity_milli':1000,'line_total_paise':100}])),
+     ('POST','/api/ledger/sales',L(lines=[{'product_id':p['id'],'quantity_milli':H,'line_total_paise':100}])),
+     ('POST','/api/ledger/sales',L(total_paise=2**62,cash_paise=2**62)),
+     ('POST','/api/ledger/repayments',{'customer_id':H,'amount_paise':100,'method':'cash','confirmed':True,'idempotency_key':new_key()}),
+     ('POST','/api/inventory/adjustments',{'product_id':H,'kind':'opening','quantity_milli':1000,'confirmed':True,'idempotency_key':new_key()}),
+     ('POST','/api/inventory/adjustments',{'product_id':p['id'],'kind':'adjustment','delta_milli':H,'reason':'x','confirmed':True,'idempotency_key':new_key()}),
+     ('POST','/api/purchases',{'lines':[{'product_id':H,'quantity_milli':1000,'line_total_paise':100}],'paid_paise':0,'confirmed':True,'idempotency_key':new_key()}),
+     ('POST','/api/purchases',{'lines':[{'product_id':p['id'],'quantity_milli':1000,'line_total_paise':H}],'paid_paise':0,'confirmed':True,'idempotency_key':new_key()}),
+     ('POST','/api/expenses/preview',{'category':'transport','amount_paise':H,'method':'cash'}),
+     ('POST','/api/products',{'name':'Big','unit':'packet','low_stock_threshold_milli':H}),
+     ('POST','/api/customers/identify',{'first_name':'Ramesh','customer_id':H}),
+     ('PATCH',f"/api/products/{p['id']}",{'name':None}),('PATCH',f"/api/products/{p['id']}",{'is_active':None}),('PATCH',f"/api/products/{p['id']}",{}),
+     ('PATCH',f"/api/customers/{cu['id']}",{'first_name':None}),('PATCH',f"/api/customers/{cu['id']}",{'is_active':None}),('PATCH',f"/api/customers/{cu['id']}",{}),
+     ('POST','/api/voice/speech',{'turn_id':H}),('POST','/api/products',{'name':'a\x00b','unit':'packet'}),('POST','/api/customers',{'first_name':'\ud83d\ude00','last_name':'X'}),
+    ]
+    for m,u,b in cases:
+        r=c.request(m,u,**({'content':json.dumps(b),'headers':{'Content-Type':'application/json'}} if b is not None else {}))
+        print(r.status_code,shape(r),m,u[:75],(str(b)[:90] if b else ''))
+    r=c.post('/api/products',content=b'{bad',headers={'Content-Type':'application/json'}); print('bad json',r.status_code,shape(r),r.text[:200])

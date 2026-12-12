@@ -114,6 +114,11 @@ def saved_payment(rupees: Rupees, full: str, balance: int | None, method: str | 
 
 
 ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
+    # Round 3 Module 2 text below needs a native speaker's review.
+    "STOCK_INSUFFICIENT": lambda r, d: f"{d.get('product_name', 'ఈ సరుకు')} స్టాక్ {d.get('stock_text', '')} మాత్రమే ఉంది, అందుకే ఈ అమ్మకం సేవ్ కాలేదు. పరిమాణం చూడండి లేదా ముందు స్టాక్ అప్‌డేట్ చేయండి.",
+    "QUANTITY_NOT_WHOLE": lambda r, d: "ఈ సరుకు పూర్తి యూనిట్లలో మాత్రమే లెక్కిస్తారు. దయచేసి పరిమాణం మళ్ళీ చెప్పండి. ఏదీ సేవ్ కాలేదు.",
+    "QUANTITY_TOO_LARGE": lambda r, d: "ఈ పరిమాణం చాలా ఎక్కువ. ఒక ఎంట్రీలో గానీ, స్టాక్‌లో గానీ గరిష్ఠంగా 10,00,000 యూనిట్లు మాత్రమే ఉండవచ్చు. ఏదీ సేవ్ కాలేదు.",
+    "QUANTITY_NOT_POSITIVE": lambda r, d: "పరిమాణం సున్నా కంటే ఎక్కువ ఉండాలి. ఏదీ సేవ్ కాలేదు.",
     "CASH_EXCEEDS_TOTAL": lambda r, d: (
         f"ఇచ్చిన నగదు ({r(d.get('cash_paise', 0))}) మొత్తం ({r(d.get('total_paise', 0))}) కంటే ఎక్కువ ఉండకూడదు. "
         "దయచేసి అమ్మకాన్ని మళ్ళీ చెప్పండి."
@@ -293,3 +298,280 @@ def ask_remainder(rupees: Rupees, amount: int) -> str:
 
 def ask_method(rupees: Rupees, amount: int) -> str:
     return f'{rupees(amount)} నగదుగా ఇచ్చారా, UPI ద్వారానా? "నగదు" లేదా "UPI" అని చెప్పండి.'
+
+
+# --- Round 3 Module 1: stock questions (read-only) ---------------------------------------
+# Needs a native speaker's review.
+
+UNIT = {
+    "piece": ("ముక్క", "ముక్కలు"), "packet": ("ప్యాకెట్", "ప్యాకెట్లు"), "kg": ("కిలో", "కిలోలు"),
+    "g": ("గ్రాము", "గ్రాములు"), "litre": ("లీటరు", "లీటర్లు"), "ml": ("మి.లీ.", "మి.లీ."),
+    "dozen": ("డజను", "డజన్లు"), "bag": ("బస్తా", "బస్తాలు"), "bottle": ("సీసా", "సీసాలు"),
+    "box": ("డబ్బా", "డబ్బాలు"),
+}  # fmt: skip
+STOCK_NONE_TRACKED = "ఇంకా ఏ సరుకుకూ స్టాక్ లెక్క లేదు. ముందు సరుకులు, వాటి ప్రారంభ స్టాక్ చేర్చండి."
+LOW_STOCK_NONE = "ఏ సరుకూ తక్కువగా లేదు."
+
+
+def stock_line(name: str, qty: str, unit: str, status: str) -> str:
+    if status == "untracked":
+        return f"{name}: స్టాక్ లెక్క ఉంచడం లేదు."
+    if status == "out":
+        return f"{name}: స్టాక్ అయిపోయింది."
+    label = UNIT[unit][0] if qty == "1" else UNIT[unit][1]
+    return f"{name}: {qty} {label} మిగిలాయి" + (" (తక్కువ)." if status == "low" else ".")
+
+
+def stock_header(count: int) -> str:
+    return f"{count} సరుకుల స్టాక్:"
+
+
+def low_stock_header(count: int) -> str:
+    return f"{count} సరుకులు తక్కువగా ఉన్నాయి లేదా అయిపోయాయి:"
+
+
+def stock_ambiguous(text: str) -> str:
+    return f'"{text}" పేరుతో ఒకటి కంటే ఎక్కువ సరుకులు ఉన్నాయి:'
+
+
+def stock_not_found(text: str, suggestions: list[str]) -> str:
+    line = f'"{text}" అనే సరుకు దొరకలేదు.'
+    if suggestions:
+        line += " మీ ఉద్దేశం ఇదేనా: " + ", ".join(suggestions) + "?"
+    return line
+
+
+# --- Round 3 Module 2: purchases, expenses and ambiguous entries (L2) -------------------
+# Needs a native speaker's review.
+
+AMBIGUOUS_ENTRY = (
+    "ఇది కస్టమర్‌కి అమ్మకమా, మీరు కొన్న సరుకా, లేక ఖర్చా అని అర్థం కాలేదు, కాబట్టి ఏదీ సేవ్ కాలేదు. "
+    "దయచేసి మళ్ళీ చెప్పండి, ఉదా: \"రమేష్ 500 సరుకులు తీసుకున్నాడు\" (అమ్మకం) లేదా "
+    "\"సప్లయర్ నుండి 24 మ్యాగీ ప్యాకెట్లు 300 కి కొన్నాను\" (కొనుగోలు)."
+)
+
+
+# --- Round 3 Module 2: purchases in the chat and product lines on sales ----------------------
+# Needs a native speaker's review.
+ITEM = "సరుకు"
+STOCK_AFTER = "తర్వాత స్టాక్"
+CHECK_PURCHASE = "దయచేసి ఈ కొనుగోలును సరిచూడండి:"
+SUPPLIER = "సరఫరాదారు"
+PURCHASE_TOTAL = "మొత్తం"
+PAID_NOW = "ఇప్పుడు చెల్లించింది"
+STILL_TO_PAY = "ఇంకా చెల్లించాల్సింది"
+PURCHASE_ASK_PRODUCT = "ఏ సరుకు కొన్నారు? మీ సరుకుల జాబితాలో ఉన్నట్టే పేరు చెప్పండి."
+PURCHASE_ASK_QUANTITY = "ఎంత కొన్నారు? పరిమాణం చెప్పండి, ఉదా: \"10 కిలోలు\" లేదా \"24\"."
+PURCHASE_ASK_TOTAL = "ఈ కొనుగోలు మొత్తం ధర ఎంత?"
+PURCHASE_ASK_PAID = "సరఫరాదారుకు ఇప్పుడు ఎంత చెల్లించారు? ఇంకా చెల్లించకపోతే \"ఏమీ లేదు\" అనండి."
+CONFIRM_REASK_PURCHASE = 'ఈ కొనుగోలును సేవ్ చేయడానికి "అవును" అనండి, రద్దు చేయడానికి "వద్దు" అనండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.'
+
+
+def purchase_ask_method(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} నగదుగా చెల్లించారా, UPI ద్వారానా? "నగదు" లేదా "UPI" అని చెప్పండి.'
+
+
+def purchase_product_not_found(words: str) -> str:
+    return f'"{words}" మీ సరుకుల జాబితాలో దొరకలేదు. సరుకు పేరు సరిగ్గా చెప్పండి, లేదా ముందు Products స్క్రీన్‌లో జోడించండి.'
+
+
+def purchase_saved(rupees: Rupees, total: int, outstanding: int) -> str:
+    text = f"{rupees(total)} కొనుగోలు సేవ్ అయింది. స్టాక్ జోడించబడింది."
+    return text + (f" సరఫరాదారుకు ఇంకా {rupees(outstanding)} చెల్లించాలి." if outstanding else "")
+
+
+ERRORS["PURCHASE_PAID_EXCEEDS_TOTAL"] = lambda r, d: (
+    f"చెల్లించిన మొత్తం ({r(d.get('paid_paise', 0))}) కొనుగోలు మొత్తం ({r(d.get('total_paise', 0))}) కంటే ఎక్కువ ఉండకూడదు. "
+    "దయచేసి చెల్లించిన మొత్తాన్ని మళ్ళీ చెప్పండి."
+)
+ERRORS["PRODUCT_INACTIVE"] = lambda r, d: "ఈ సరుకు ఇప్పుడు యాక్టివ్‌గా లేదు, అందుకే ఏదీ సేవ్ కాలేదు."
+
+
+# --- Round 3 Module 3: expenses in the chat ---------------------------------------------------
+# Needs a native speaker's review.
+CHECK_EXPENSE = "దయచేసి ఈ ఖర్చును సరిచూడండి:"
+CATEGORY = "దేనికి"
+AMOUNT_PAID = "చెల్లించిన మొత్తం"
+EXPENSE_DATE = "తేదీ"
+EXPENSE_CATEGORIES = {
+    "rent": "అద్దె", "electricity": "కరెంటు", "salary": "జీతం", "transport": "రవాణా",
+    "maintenance": "రిపేర్", "supplies": "షాప్ సామాగ్రి", "other": "ఇతర",
+}  # fmt: skip
+EXPENSE_ASK_CATEGORY = "ఈ ఖర్చు దేనికి? చెప్పండి: అద్దె, కరెంటు, జీతం, రవాణా, రిపేర్, ప్యాకింగ్ లేదా ఇతర."
+EXPENSE_ASK_AMOUNT = "ఈ ఖర్చుకు ఎంత చెల్లించారు?"
+CONFIRM_REASK_EXPENSE = 'ఈ ఖర్చును సేవ్ చేయడానికి "అవును" అనండి, రద్దు చేయడానికి "వద్దు" అనండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.'
+
+
+def expense_ask_method(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} నగదుగా చెల్లించారా, UPI ద్వారానా? "నగదు" లేదా "UPI" అని చెప్పండి.'
+
+
+def expense_saved(rupees: Rupees, amount: int, category: str) -> str:
+    return f"ఖర్చు సేవ్ అయింది: {category}, {rupees(amount)}."
+
+
+# --- Day 2 (D-03): "ట్రాన్స్‌పోర్ట్ కి 200 ఇచ్చారు" -----------------------------------------------
+
+
+def expense_or_payment(rupees: Rupees, amount: int | None, category: str) -> str:
+    what = " ".join(x for x in (f"{category} కోసం" if category else "", rupees(amount) if amount else "") if x)
+    return (
+        f"{what + ' — ' if what else ''}ఇది అమ్మకమా (కస్టమర్ సరుకు కొన్నారు), బాకీ చెల్లింపా (కస్టమర్ బాకీ తీర్చారు), "
+        "లేక షాపు ఖర్చా (మీరు షాపు కోసం ఖర్చు పెట్టారు)? "
+        '"అమ్మకం", "బాకీ" లేదా "ఖర్చు" అని చెప్పండి. ఇంకా ఏదీ సేవ్ కాలేదు.'
+    )
+
+
+CORRECTION_HINT_EXPENSE = 'ఒకసారి ఒక మార్పు చెప్పండి, ఉదా: "300", "UPI" లేదా "రవాణా", లేదా రద్దు చేయడానికి "వద్దు" అని చెప్పండి.'
+
+
+# --- Business Brain (Day 2, Phase 3). Needs a native speaker's review. --------------------------
+BRAIN_PERIOD_UNSUPPORTED = "దీనికి నేను ఈరోజు లేదా ఈ వారం గురించి మాత్రమే చెప్పగలను. ఏదీ సేవ్ కాలేదు."
+BRAIN_OUTSTANDING_NONE = "ప్రస్తుతం ఏ కస్టమర్ మీకు బాకీ లేరు."
+BRAIN_PROFIT_REASONS = {
+    "no_costing_method": "అమ్మిన సరుకుల ఖర్చు లెక్కించే పద్ధతి ఏదీ నిర్ణయించలేదు",
+    "no_sales": "ఈ కాలంలో నిర్ధారించిన అమ్మకాలు లేవు",
+    "sales_without_product_lines": "{count} అమ్మకాలు సరుకులు లేకుండా నమోదయ్యాయి",
+    "stock_without_recorded_cost": "అమ్మిన {count} సరుకుల స్టాక్‌కు ఖర్చు నమోదు కాలేదు",
+}
+
+
+def brain_period(kind: str, start: str, end: str) -> str:
+    return f"ఈరోజు ({end})" if kind == "day" else f"ఈ వారం ({start} – {end})"
+
+
+def brain_sales_reply(rupees: Rupees, label: str, d: dict) -> str:
+    lines = [
+        f"{label} అమ్మకాలు {rupees(d['net_sales_paise'])} ({d['sale_count']} అమ్మకాలు): నగదు "
+        f"{rupees(d['net_cash_sales_paise'])}, UPI {rupees(d['net_upi_sales_paise'])}, అప్పు "
+        f"{rupees(d['net_credit_given_paise'])}",
+        f"వచ్చిన చెల్లింపులు {rupees(d['net_repayments_paise'])}.",
+    ]
+    if d["reversal_count"]:
+        lines.append(f"{d['reversal_count']} రివర్సల్‌లు ఇప్పటికే తీసివేయబడ్డాయి.")
+    return "\n".join(lines)
+
+
+def brain_expenses_reply(rupees: Rupees, label: str, d: dict, categories: list[tuple[str, int]]) -> str:
+    if not d["total_expenses_paise"] and not d["expense_count"]:
+        lines = [f"{label} ఖర్చులు ఏవీ నమోదు కాలేదు."]
+    else:
+        lines = [f"{label} ఖర్చులు {rupees(d['total_expenses_paise'])} ({d['expense_count']}): నగదు "
+                 f"{rupees(d['cash_expenses_paise'])}, UPI {rupees(d['upi_expenses_paise'])}"]
+        if categories:
+            lines.append("విభాగాల వారీగా: " + ", ".join(f"{name} {rupees(v)}" for name, v in categories))
+    if d["total_paid_to_suppliers_paise"]:
+        lines.append(f"కొనుగోలు సమయంలో సరఫరాదారులకు చెల్లించింది {rupees(d['total_paid_to_suppliers_paise'])}: "
+                     "ఇది సరుకు కొనుగోలు, ఖర్చుగా లెక్కించలేదు.")
+    return "\n".join(lines)
+
+
+def brain_money_reply(rupees: Rupees, label: str, d: dict) -> str:
+    return "\n".join([
+        f"{label}: వసూలైన నగదు {rupees(d['cash_collected_paise'])}, UPI {rupees(d['upi_collected_paise'])} "
+        f"(మొత్తం {rupees(d['total_collected_paise'])})",
+        f"ఖర్చులు {rupees(d['total_expenses_paise'])}, సరఫరాదారులకు {rupees(d['total_paid_to_suppliers_paise'])}",
+        f"నమోదైన నికర కదలిక {rupees(d['net_total_movement_paise'])}. ఇది చేతిలో ఉన్న నగదు కాదు.",
+    ])
+
+
+def _without(n: int) -> str:
+    return f"\n{n} అమ్మకాలు సరుకులు లేకుండా నమోదయ్యాయి, అవి ఇందులో లేవు." if n else ""
+
+
+def brain_best_reply(rupees: Rupees, label: str, top: list[tuple[str, int, str]], without: int) -> str:
+    items = ", ".join(f"{name} {rupees(v)} ({qty})" for name, v, qty in top)
+    head = f"{label} ఎక్కువగా అమ్ముడైనవి (సమానం, అమ్మకం విలువ ప్రకారం): " if len(top) > 1 else f"{label} ఎక్కువగా అమ్ముడైనది (అమ్మకం విలువ ప్రకారం): "
+    return head + items + _without(without)
+
+
+def brain_best_none(label: str, without: int) -> str:
+    return f"{label} సరుకులతో నిర్ధారించిన అమ్మకాలు లేవు, కాబట్టి ఏది ఎక్కువగా అమ్ముడైందో చెప్పలేను." + _without(without)
+
+
+def brain_outstanding_reply(rupees: Rupees, total: int, count: int, top: list[tuple[str, int]]) -> str:
+    owed = ", ".join(f"{name} {rupees(v)}" for name, v in top)
+    return f"కస్టమర్లు మీకు మొత్తం {rupees(total)} బాకీ ఉన్నారు ({count} కస్టమర్లు). ఎక్కువ: {owed}"
+
+
+def brain_profit_reply(label: str, reasons: list[tuple[str, int | None]]) -> str:
+    why = "; ".join(BRAIN_PROFIT_REASONS[code].format(count=n) for code, n in reasons)
+    return (f"{label} లాభం నేను లెక్కించలేను: అమ్మిన సరుకుల ఖర్చు నమ్మదగిన విధంగా నమోదు కాలేదు ({why}). "
+            "కొనుగోళ్లు సరుకు కొనడం మాత్రమే, అమ్మిన సరుకుల ఖర్చు కాదు, కాబట్టి వాటిని లాభం కోసం వాడను.")
+
+
+# --- Day 2: Shop-specific Memory (product aliases, what I remember, forget) ---------------------
+# Native speaker's review needed.
+MEMORY_NOT_SAVED = "సరే, దాన్ని గుర్తుంచుకోను. ఏదీ సేవ్ కాలేదు."
+MEMORY_REASK = 'గుర్తుంచుకోవడానికి "అవును" అనండి, వదిలేయడానికి "వద్దు" అనండి. మీరు నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.'
+MEMORY_ALIAS_INVALID = "దాన్ని సరుకు పేరుగా సేవ్ చేయలేను. దయచేసి మళ్ళీ చెప్పండి."
+MEMORY_PRODUCT_GONE = "ఆ సరుకు ఇప్పుడు యాక్టివ్‌గా లేదు, కాబట్టి ఏదీ సేవ్ కాలేదు."
+MEMORY_NONE = 'నాకు ఇంకా ఏ పేర్లూ గుర్తులేవు. నేర్పండి, ఉదాహరణకు "noodles అంటే Maggi".'
+FORGET_KEPT = "సరే, గుర్తుంచుకుంటాను. ఏదీ తీసివేయలేదు."
+FORGET_REASK = 'మర్చిపోవడానికి "అవును" అనండి, ఉంచడానికి "వద్దు" అనండి. మీరు నిర్ధారించే వరకు ఏదీ తీసివేయను.'
+
+
+def ask_memory_alias(alias: str, product: str, code: str) -> str:
+    return (f'"{alias}" ని {product} ({code}) పేరుగా గుర్తుంచుకోనా? '
+            'సేవ్ చేయడానికి "అవును", వదిలేయడానికి "వద్దు" అనండి. "అవును" అనే వరకు ఏదీ సేవ్ కాదు.')
+
+
+def memory_alias_taken(alias: str, other: str) -> str:
+    return (f'"{alias}" ఇప్పటికే వేరే సరుకు ({other}) పేరు, కాబట్టి దీనికి వాడలేను: '
+            "ఒక పేరుతో ఒకే సరుకు దొరకాలి. ఏదీ సేవ్ కాలేదు.")
+
+
+def memory_alias_saved(alias: str, product: str) -> str:
+    return f'సేవ్ అయింది. "{alias}" అంటే {product} అని గుర్తుంచుకుంటాను.'
+
+
+def memory_alias_exists(alias: str, product: str) -> str:
+    return f'"{alias}" ని ఇప్పటికే {product} గా గుర్తుంచుకున్నాను. మార్చడానికి ఏమీ లేదు.'
+
+
+def memory_alias_is_product(alias: str, product: str) -> str:
+    return f'"{alias}" వేరే సరుకు ({product}) పేరు, కాబట్టి దీనికి వాడలేను. ఏదీ సేవ్ కాలేదు.'
+
+
+def memory_alias_command(alias: str) -> str:
+    return f'"{alias}" సమాధానాలు, చెల్లింపులు లేదా మొత్తాల పదం, కాబట్టి అది సరుకు పేరు కాలేదు. ఏదీ సేవ్ కాలేదు.'
+
+
+def memory_product_not_found(text: str, suggestions: list[str]) -> str:
+    line = f'"{text}" అనే సరుకు దొరకలేదు, కాబట్టి ఏదీ సేవ్ కాలేదు.'
+    if suggestions:
+        line += " మీ ఉద్దేశం ఇదేనా: " + ", ".join(suggestions) + "? సరైన పేరుతో మళ్ళీ చెప్పండి."
+    return line
+
+
+def memory_product_ambiguous(text: str, names: str) -> str:
+    return f'"{text}" అనే పేరుతో ఒకటి కంటే ఎక్కువ సరుకులు ఉన్నాయి: {names}. సరైన పేరుతో మళ్ళీ చెప్పండి. ఏదీ సేవ్ కాలేదు.'
+
+
+def memory_header(products: int, customers: int) -> str:
+    return f"నాకు {products} సరుకు పేర్లు, {customers} కస్టమర్ స్పెల్లింగ్‌లు గుర్తున్నాయి:"
+
+
+def memory_product_line(alias: str, product: str, code: str) -> str:
+    return f'"{alias}" → {product} ({code})'
+
+
+def memory_customer_line(alias: str, full: str, code: str) -> str:
+    return f'"{alias}" → {full} ({code}), కస్టమర్'
+
+
+def memory_more(count: int) -> str:
+    return f"…ఇంకా {count}."
+
+
+def ask_forget(alias: str, owners: str) -> str:
+    return (f'"{alias}" ({owners}) ని మర్చిపోనా? మర్చిపోవడానికి "అవును", ఉంచడానికి "వద్దు" అనండి. '
+            '"అవును" అనే వరకు ఏదీ తీసివేయను.')
+
+
+def forget_none(alias: str) -> str:
+    return f'"{alias}" అనే పేరు నాకు గుర్తులేదు. మర్చిపోవడానికి ఏమీ లేదు.'
+
+
+def forgot(alias: str) -> str:
+    return f'అయింది. "{alias}" ని మర్చిపోయాను.'

@@ -201,8 +201,8 @@ export interface SalePreview {
 export interface RepaymentRequest {
   customer_id: number
   amount_paise: number
-  /** Omitted by older clients: cash. */
-  method?: PaymentMethod
+  /** Required: the shopkeeper always says cash or UPI; the backend refuses a missing one (QA D-01). */
+  method: PaymentMethod
   note: string | null
   identity_confirmed?: boolean
 }
@@ -303,6 +303,8 @@ export interface AssistantSalePreview {
   credit_paise: number
   balance_before_paise: number | null
   balance_after_paise: number | null
+  /** Round 3 Module 2: present only when the sale names one known product and a quantity. */
+  lines?: LinePreview[]
 }
 
 export interface AssistantRepaymentPreview {
@@ -381,6 +383,18 @@ export interface AssistantHistoryItem {
   reversed_by_id: number | null
 }
 
+/** One product's stock in a read-only stock answer (Round 3 Module 1). Quantities are integer thousandths. */
+export interface AssistantStockItem {
+  id: number
+  code: string
+  name: string
+  unit: string
+  track_stock: boolean
+  stock_milli: number | null
+  stock_status: 'ok' | 'low' | 'out' | 'untracked'
+  low_stock_threshold_milli: number | null
+}
+
 /** A read-only answer computed by the backend from the ledger (milestone 2C). */
 export type AssistantResult =
   | { type: 'balance'; customer: CustomerBrief; balance_paise: number }
@@ -410,6 +424,16 @@ export type AssistantResult =
       current_outstanding_paise: number
       customers_with_outstanding: number
     }
+  | {
+      type: 'stock'
+      /** The product words the backend searched for; null = every stock-tracked product. */
+      query: string | null
+      total_count: number
+      products: AssistantStockItem[]
+      /** Similar names only: never chosen for the shopkeeper. */
+      suggestions: { id: number; code: string; name: string; unit: string }[]
+    }
+  | { type: 'low_stock'; total_count: number; products: AssistantStockItem[] }
 
 export interface AssistantConversation {
   id: number
@@ -421,6 +445,26 @@ export interface AssistantConversation {
   pending_action: AssistantPendingAction | null
   offer: AssistantOffer | null
   proposal?: AssistantProposal | null
+  /** Round 3: a purchase waiting for confirmation (its own ids; absent when there is none). */
+  pending_purchase?: AssistantPendingPurchase | null
+  /** Round 3 Module 3: an expense waiting for confirmation (its own ids; absent when there is none). */
+  pending_expense?: AssistantPendingExpense | null
+}
+
+/** An expense proposed in the chat, exactly as it will be saved (built by the backend). */
+export interface AssistantPendingExpense {
+  id: number
+  status: string
+  preview: ExpensePreview
+  expires_at: string
+}
+
+/** A purchase proposed in the chat, exactly as it will be saved (built by the backend). */
+export interface AssistantPendingPurchase {
+  id: number
+  status: string
+  preview: Omit<PurchasePreview, 'note'>
+  expires_at: string
 }
 
 export interface AssistantReply {
@@ -430,6 +474,10 @@ export interface AssistantReply {
   replayed: boolean
   /** A read-only answer (milestone 2C); computed by the backend, never by the screen. */
   result?: AssistantResult | null
+  /** Round 3: the purchase saved (or replayed) by this turn; absent when there is none. */
+  purchase_result?: { purchase: Purchase; replayed: boolean } | null
+  /** Round 3 Module 3: the expense saved (or replayed) by this turn; absent when there is none. */
+  expense_result?: ExpenseResult | null
 }
 
 export type AssistantSelectionType = AssistantOffer['type'] | 'decline'
@@ -452,4 +500,156 @@ export interface TranscriptionResponse {
   language: LanguageCode | null
   /** Sarvam's confidence in the detected LANGUAGE (0 to 1), not in the words. */
   language_probability: number | null
+}
+
+// --- Round 3 Module 2: purchases and product lines on sales ---------------------------------
+
+export interface ProductBrief {
+  id: number
+  code: string
+  name: string
+  unit: string
+}
+
+/** A product as listed by GET /api/products (only the fields the screens use). */
+export interface ProductListItem extends ProductBrief {
+  is_active: boolean
+  track_stock: boolean
+  whole_units_only: boolean
+  stock_milli: number | null
+}
+
+/** One product line in a preview. Stock is computed by the backend (integer thousandths). */
+export interface LinePreview {
+  product: ProductBrief
+  quantity_milli: number
+  line_total_paise: number
+  track_stock: boolean
+  stock_before_milli: number | null
+  stock_after_milli: number | null
+}
+
+export interface PurchaseLineRequest {
+  product_id: number
+  quantity_milli: number
+  line_total_paise: number
+}
+
+export type PurchasePaymentStatus = 'paid' | 'partial' | 'unpaid'
+
+export interface PurchaseRequest {
+  lines: PurchaseLineRequest[]
+  paid_paise: number
+  /** Required when something was paid; never assumed. UPI is declared, not verified. */
+  paid_method: PaymentMethod | null
+  supplier_name: string | null
+  purchased_on: string | null
+  note: string | null
+}
+
+export interface PurchasePreview {
+  supplier_name: string | null
+  purchased_on: string
+  total_paise: number
+  paid_paise: number
+  paid_method: PaymentMethod | null
+  payment_status: PurchasePaymentStatus
+  outstanding_paise: number
+  note: string | null
+  lines: LinePreview[]
+}
+
+export interface Purchase {
+  id: number
+  kind: 'purchase' | 'reversal'
+  supplier_name: string | null
+  purchased_on: string
+  total_paise: number
+  paid_paise: number
+  paid_method: PaymentMethod | null
+  payment_status: string
+  outstanding_paise: number
+  note: string | null
+  reverses_id: number | null
+  reversed_by_id: number | null
+  reason: string | null
+  created_at: string
+  lines: { id: number; product: ProductBrief; quantity_milli: number; line_total_paise: number; movement_id: number | null }[]
+}
+
+export interface PurchaseResult {
+  purchase: Purchase
+  replayed: boolean
+}
+
+// --- Round 3 Module 3: expenses and the finances report ----------------------------------------
+
+export const EXPENSE_CATEGORIES = ['rent', 'electricity', 'salary', 'transport', 'maintenance', 'supplies', 'other'] as const
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
+
+export interface ExpenseRequest {
+  category: ExpenseCategory
+  amount_paise: number
+  /** Always required: an expense is money already paid, and the method is never assumed. */
+  paid_method: PaymentMethod
+  spent_on: string | null
+  note: string | null
+}
+
+export interface ExpensePreview {
+  category: ExpenseCategory
+  amount_paise: number
+  paid_method: PaymentMethod
+  spent_on: string
+  note: string | null
+}
+
+export interface Expense extends ExpensePreview {
+  id: number
+  kind: 'expense' | 'reversal'
+  reverses_id: number | null
+  reversed_by_id: number | null
+  reason: string | null
+  created_at: string
+}
+
+export interface ExpenseResult {
+  expense: Expense
+  replayed: boolean
+}
+
+/** GET /reports/finances. Net movement is recorded movement only: never cash in hand, never profit. */
+export interface Finances {
+  from: string
+  to: string
+  timezone: string
+  cash_collected_paise: number
+  upi_collected_paise: number
+  total_collected_paise: number
+  credit_given_paise: number
+  cash_expenses_paise: number
+  upi_expenses_paise: number
+  total_expenses_paise: number
+  expense_count: number
+  expenses_by_category: Record<ExpenseCategory, number>
+  cash_paid_to_suppliers_paise: number
+  upi_paid_to_suppliers_paise: number
+  total_paid_to_suppliers_paise: number
+  purchases_total_paise: number
+  purchases_unpaid_paise: number
+  purchase_count: number
+  net_cash_movement_paise: number
+  net_upi_movement_paise: number
+  net_total_movement_paise: number
+  customers_owe_paise: number
+  customers_with_outstanding: number
+  owed_to_suppliers_paise: number
+}
+
+/** GET /api/auth/me and POST /api/auth/login (Round 3, Module 4). Never contains a password or token. */
+export interface SignedInUser {
+  user_id: number
+  username: string
+  shop_id: number
+  shop_name: string
 }

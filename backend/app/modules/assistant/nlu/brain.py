@@ -1,0 +1,101 @@
+"""Business Brain questions (Day 2, Phase 3). Pure: no database.
+
+A small, explicit set of read-only questions about the whole shop, in English, Hindi and
+Telugu. Each becomes `QueryRequest(kind="brain", topic=..., period=...)`; the dialogue answers
+it from the existing reports (assistant/brain_answers.py) and never saves anything.
+
+Topics and what starts them (the message must have NO money amount):
+- "profit": a profit / loss word ("Did I make a profit this week?", "मुनाफा", "లాభం").
+- "best_sellers": a "most / best / top" word with a sold or product word ("Which product sold the
+  most?", "सबसे ज्यादा कौन सा सामान बिका?", "ఏ సరుకు ఎక్కువగా అమ్ముడైంది?").
+- "outstanding": an owe / udhaar word with an all-customers word, and no customer name left
+  ("How much do customers owe me?", "ग्राहकों का कुल कितना उधार है?"). "How much does Ravi owe
+  me?" stays the Round 2 balance question.
+- "expenses": an expense / spend word in a question ("What were my expenses this week?"). An
+  expense entry ("rent expense 8000 cash", "I spent 200 on transport") has an amount and is
+  never a question.
+- "money": an income / money-in-out word in a question or with a period.
+- "sales": a sales word with "this week" in a question or with a summary word. With "today"
+  (or no period) the Round 2 daily summary answers instead (`kind="summary"`), so "How much
+  did my shop sell today?" gets exactly the Round 2 reply.
+
+Period: "today" words → "today"; week words → "week" (Monday to today); another period ("last
+month", "tomorrow") → None, which the dialogue answers with "today or this week only". With no
+period word: profit and best sellers default to the week, expenses and money to today;
+outstanding has no period (balances right now).
+"""
+
+from dataclasses import dataclass
+from typing import Literal
+
+from app.modules.assistant.nlu import lexicon as lx
+from app.modules.assistant.nlu.rules import Parsed
+
+Topic = Literal["profit", "best_sellers", "outstanding", "expenses", "money", "sales"]
+Period = Literal["today", "week"]
+DEFAULT_PERIOD: dict[str, Period | None] = {
+    "profit": "week", "best_sellers": "week", "expenses": "today", "money": "today", "sales": "today",
+    "outstanding": None,
+}
+
+_NOT_A_NAME = (
+    lx.ALL_CUSTOMER_WORDS | lx.BALANCE_WORDS | lx.QUESTION_WORDS | lx.QUERY_FILLER | lx.WEEK_WORDS
+    | lx.TODAY_WORDS | {"total", "कुल", "मొత్తం", "మొత్తం", "kul", "motham", "ఉన్నారు", "है", "hai", "me", "my"}
+)  # fmt: skip
+
+
+@dataclass(frozen=True)
+class BrainQuestion:
+    topic: Topic
+    period: Period | None  # None: no period applies (outstanding) or the one asked is unsupported
+    unsupported_period: bool = False
+
+
+def _period(words: set[str], topic: Topic) -> tuple[Period | None, bool]:
+    if topic == "outstanding":
+        return None, False
+    if words & lx.OTHER_PERIOD_WORDS:  # "last week", "next month", "yesterday": not answered here
+        return None, True
+    if words & lx.WEEK_WORDS:
+        return "week", False
+    if words & lx.TODAY_WORDS:
+        return "today", False
+    return DEFAULT_PERIOD[topic], False
+
+
+def _topic(p: Parsed, words: set[str]) -> Topic | None:
+    from app.modules.assistant.nlu.requests import name_run  # requests imports this module
+
+    asked = bool(words & lx.QUESTION_WORDS) or p.raw.rstrip().endswith("?")
+    if words & lx.PROFIT_WORDS:
+        return "profit"
+    if words & lx.MOST_WORDS and words & (lx.SALES_TOPIC_WORDS | lx.SOLD_FORM_WORDS | lx.PRODUCT_WORDS):
+        return "best_sellers"
+    if words & lx.BALANCE_WORDS and words & lx.ALL_CUSTOMER_WORDS:
+        names = [n for n in name_run(p.raw, p.tokens) if n.lower() not in _NOT_A_NAME]
+        return "outstanding" if not names else None
+    if words & (lx.HISTORY_WORDS | lx.BALANCE_WORDS | lx.CUSTOMER_WORDS | lx.REGISTER_WORDS | lx.STOCK_WORDS):
+        return None  # about one customer, an entry to make or stock: not a shop-wide question
+    if words & lx.BRAIN_EXPENSE_WORDS and asked:
+        return "expenses"
+    money_words = bool(words & lx.MONEY_FLOW_WORDS) or ("money" in words and bool(words & {"in", "out", "came", "went"}))
+    if money_words and (asked or words & (lx.WEEK_WORDS | lx.TODAY_WORDS)):
+        return "money"
+    if words & lx.SALES_TOPIC_WORDS and not words & lx.COUNT_WORDS and (asked or words & lx.SUMMARY_WORDS):
+        return "sales"
+    if words & lx.SUMMARY_WORDS and words & lx.WEEK_WORDS:
+        return "sales"
+    return None
+
+
+def detect(p: Parsed) -> BrainQuestion | None:
+    if p.money:
+        return None  # an amount means an entry, never a question
+    words = set(p.words)
+    topic = _topic(p, words)
+    if topic is None:
+        return None
+    period, unsupported = _period(words, topic)
+    if topic == "sales" and unsupported:
+        return None  # "How much did I sell yesterday?" keeps its Round 2 reading (known issue, not changed)
+    return BrainQuestion(topic=topic, period=period, unsupported_period=unsupported)

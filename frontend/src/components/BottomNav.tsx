@@ -5,6 +5,7 @@ const ITEMS = [
   { path: '/', icon: '🏠', key: 'navHome' },
   { path: '/sale', icon: '🧾', key: 'navSale' },
   { path: '/repayment', icon: '💵', key: 'navRepayment' },
+  { path: '/purchases', icon: '📦', key: 'navPurchases' },
   { path: '/customers', icon: '👥', key: 'navCustomers' },
   { path: '/history', icon: '📜', key: 'navHistory' },
 ] as const
@@ -17,7 +18,7 @@ export function BottomNav({ currentPath }: { currentPath: string }) {
   const { t } = useI18n()
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-200 bg-white/95 backdrop-blur dark:border-stone-800 dark:bg-stone-950/95">
-      <ul className="mx-auto grid max-w-3xl grid-cols-5">
+      <ul className="mx-auto grid max-w-3xl grid-cols-6">
         {ITEMS.map((item) => {
           const active = isActive(currentPath, item.path)
           return (

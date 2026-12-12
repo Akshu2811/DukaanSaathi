@@ -59,7 +59,9 @@ describe('RecordRepaymentScreen', () => {
     expect(await screen.findByText('₹400')).toBeTruthy() // current balance, from GET /customers/7
 
     await userEvent.type(screen.getByLabelText(en.amountReceived), '150')
+    await userEvent.click(screen.getByRole('radio', { name: en.methodCash }))
     await userEvent.click(screen.getByRole('button', { name: en.review }))
+    expect(api.to('POST /ledger/repayments/preview')[0].body).toMatchObject({ method: 'cash' })
     const card = await screen.findByTestId('repayment-preview')
     expect(within(card).getByText('₹250')).toBeTruthy()
     expect(api.to('POST /ledger/repayments')).toHaveLength(0)
@@ -68,6 +70,7 @@ describe('RecordRepaymentScreen', () => {
     expect(api.to('POST /ledger/repayments')[0].body).toMatchObject({
       customer_id: 7,
       amount_paise: 15_000,
+      method: 'cash',
       confirmed: true,
     })
     expect(await screen.findByText(en.repaymentSaved)).toBeTruthy()
@@ -85,6 +88,7 @@ describe('RecordRepaymentScreen', () => {
     renderWithI18n(<RecordRepaymentScreen />)
     await selectLakshmi()
     await userEvent.type(screen.getByLabelText(en.amountReceived), '500')
+    await userEvent.click(screen.getByRole('radio', { name: en.methodCash }))
     await userEvent.click(screen.getByRole('button', { name: en.review }))
 
     const alert = await screen.findByRole('alert')
@@ -101,5 +105,49 @@ describe('RecordRepaymentScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: en.review }))
     expect(screen.getByText(en.selectCustomerFirst)).toBeTruthy()
     expect(api.calls).toHaveLength(0)
+  })
+
+  describe('payment method is never assumed (QA D-01)', () => {
+    it('starts with neither Cash nor UPI selected', async () => {
+      mockApi(baseRoutes)
+      renderWithI18n(<RecordRepaymentScreen />)
+      expect((screen.getByRole('radio', { name: en.methodCash }) as HTMLInputElement).checked).toBe(false)
+      expect((screen.getByRole('radio', { name: en.methodUpi }) as HTMLInputElement).checked).toBe(false)
+    })
+
+    it('refuses to review until a method is chosen, and sends nothing', async () => {
+      const api = mockApi(baseRoutes)
+      renderWithI18n(<RecordRepaymentScreen />)
+      await selectLakshmi()
+      await userEvent.type(screen.getByLabelText(en.amountReceived), '150')
+      await userEvent.click(screen.getByRole('button', { name: en.review }))
+      expect(await screen.findByText(en.expenseMethodRequired)).toBeTruthy()
+      expect(api.to('POST /ledger/repayments/preview')).toHaveLength(0)
+      expect(api.to('POST /ledger/repayments')).toHaveLength(0)
+    })
+
+    it('clears the message once a method is chosen and sends exactly that method', async () => {
+      const api = mockApi({
+        ...baseRoutes,
+        'POST /ledger/repayments/preview': (body) => ({
+          body: {
+            customer: brief, amount_paise: 15_000, method: (body as { method: string }).method, note: null,
+            balance_before_paise: 40_000, balance_after_paise: 25_000,
+          },
+        }),
+      })
+      renderWithI18n(<RecordRepaymentScreen />)
+      await selectLakshmi()
+      await userEvent.type(screen.getByLabelText(en.amountReceived), '150')
+      await userEvent.click(screen.getByRole('button', { name: en.review }))
+      await screen.findByText(en.expenseMethodRequired)
+      await userEvent.click(screen.getByRole('radio', { name: en.methodUpi }))
+      expect(screen.queryByText(en.expenseMethodRequired)).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: en.review }))
+      await screen.findByTestId('repayment-preview')
+      const sent = api.to('POST /ledger/repayments/preview')
+      expect(sent).toHaveLength(1)
+      expect(sent[0].body).toMatchObject({ amount_paise: 15_000, method: 'upi' })
+    })
   })
 })

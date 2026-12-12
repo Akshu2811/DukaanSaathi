@@ -1,6 +1,7 @@
 import type { AmountEvidence, AssistantPendingAction } from '../../api/types.ts'
 import { Button, Card, Money, Row } from '../../components/ui.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
+import { formatQuantity } from '../../lib/quantity.ts'
 
 interface Props {
   action: AssistantPendingAction
@@ -46,6 +47,16 @@ export function PendingActionCard({ action, busy, onConfirm, onCancel }: Props) 
             {line(t.cashPaid, action.evidence.cash)}
             {action.evidence.upi && line(t.upiPaid, action.evidence.upi)}
             {line(t.credit, action.evidence.credit, true)}
+            {(action.preview.lines ?? []).map((item) => (
+              <Row key={item.product.id} label={t.purchaseItem}>
+                {item.product.name} {formatQuantity(item.quantity_milli)} {item.product.unit}
+                {item.stock_after_milli !== null && (
+                  <span className="block text-xs font-normal text-stone-500">
+                    {t.stockAfter}: {formatQuantity(item.stock_after_milli)} {item.product.unit}
+                  </span>
+                )}
+              </Row>
+            ))}
           </>
         ) : (
           line(action.preview.method === 'upi' ? t.receivedByUpi : t.receivedInCash, action.evidence.repayment, true)

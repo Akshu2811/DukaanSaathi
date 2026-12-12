@@ -2,9 +2,10 @@
 
 Every write follows the same pattern:
 - validate ("plan") without writing,
-- write one new row,
+- write one new row and its audit event (Round 3 Module 4), in the same transaction,
 - commit.
-A rule violation raises DomainError before anything is written.
+A rule violation raises DomainError before anything is written. A replayed request writes
+nothing, so it adds no audit event.
 """
 
 from collections.abc import Callable
@@ -16,8 +17,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
+from app.modules.audit import service as audit
 from app.modules.customers.models import Customer
+from app.modules.inventory.lines import LineSpec, PlannedLine
 from app.modules.ledger.models import LedgerTransaction, PaymentMethod, TransactionKind
+from app.modules.sales import service as sale_lines
 
 _T = LedgerTransaction
 
@@ -98,6 +102,13 @@ class SalePlan:
     note: str | None
     balance_before_paise: int | None
     balance_after_paise: int | None
+    # Round 3 Module 2: product lines, when the sale names them. Empty for a Round 2 sale.
+    lines: tuple[PlannedLine, ...] = ()
+
+
+def _specs(lines: list[LineSpec] | list[dict] | None) -> list[LineSpec]:
+    """Lines from the API (LineSpec) or from a stored assistant payload (plain dicts)."""
+    return [x if isinstance(x, LineSpec) else LineSpec(**x) for x in lines or []]
 
 
 def plan_sale(
@@ -111,6 +122,7 @@ def plan_sale(
     note: str | None = None,
     identity_confirmed: bool = False,
     upi_paise: int = 0,
+    lines: list[LineSpec] | None = None,
 ) -> SalePlan:
     """Cash + UPI + credit = total. Credit is derived from the others (and cross-checked when
     given). UPI is the amount the shopkeeper declares was paid by UPI; it is not verified."""
@@ -158,6 +170,7 @@ def plan_sale(
             details={"credit_paise": credit},
         )
 
+    planned = tuple(sale_lines.plan(db, shop_id, _specs(lines), total_paise)) if lines else ()
     before = customer_balance(db, shop_id, customer.id) if customer else None
     return SalePlan(
         customer=customer,
@@ -168,6 +181,7 @@ def plan_sale(
         note=_clean_note(note),
         balance_before_paise=before,
         balance_after_paise=None if before is None else before + credit,
+        lines=planned,
     )
 
 
@@ -192,7 +206,7 @@ def plan_repayment(
     amount_paise: int,
     note: str | None = None,
     identity_confirmed: bool = False,
-    method: str = PaymentMethod.CASH,
+    method: str,  # "cash" or "upi", as stated; never defaulted (QA D-01)
 ) -> RepaymentPlan:
     if method not in (PaymentMethod.CASH, PaymentMethod.UPI):
         raise DomainError(
@@ -314,8 +328,56 @@ def _replayed(db: Session, shop_id: int, tx: LedgerTransaction) -> RecordResult:
     return RecordResult(tx, balance, replayed=True)
 
 
-def _insert(db: Session, tx: LedgerTransaction, *, commit: bool = True) -> None:
+_AUDIT_ACTION = {
+    TransactionKind.SALE: "ledger.sale_recorded",
+    TransactionKind.REPAYMENT: "ledger.repayment_recorded",
+    TransactionKind.REVERSAL: "ledger.reversal_recorded",
+}
+
+
+def _audit(db: Session, tx: LedgerTransaction, now: datetime) -> None:
+    """The audit event for a new ledger row, in the same transaction (Round 3 Module 4).
+    Holds the row's money fields as saved; never a secret."""
+    fields = {
+        "customer_id": tx.customer_id,
+        "total_paise": tx.total_paise,
+        "cash_paise": tx.cash_paise,
+        "upi_paise": tx.upi_paise,
+        "credit_paise": tx.credit_paise,
+        "repayment_paise": tx.repayment_paise,
+        "repayment_method": tx.repayment_method,
+        "balance_delta_paise": tx.balance_delta_paise,
+        "reverses_id": tx.reverses_id,
+        "reason": tx.reason,
+    }
+    after = {k: v for k, v in fields.items() if v not in (None, 0)} | {"kind": str(tx.kind)}
+    audit.record(db, shop_id=tx.shop_id, action=_AUDIT_ACTION[TransactionKind(tx.kind)], entity_type="transaction",
+                 entity_id=tx.id, now=now, after=after)
+
+
+def _flush(db: Session, *, commit: bool) -> None:
+    """Flush for the new row's id, mapping a conflict exactly as `_finish` does."""
+    if not commit:
+        db.flush()
+        return
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ConflictError(
+            "TRANSACTION_CONFLICT",
+            "The transaction conflicts with one saved at the same time. Please check and retry.",
+        ) from exc
+
+
+def _insert(db: Session, tx: LedgerTransaction, *, now: datetime, commit: bool = True) -> None:
     db.add(tx)
+    _flush(db, commit=commit)
+    _audit(db, tx, now)
+    _finish(db, commit=commit)
+
+
+def _finish(db: Session, *, commit: bool) -> None:
     if not commit:
         # The caller owns the database transaction (for example, confirming an assistant
         # pending action atomically). Flush to get the id; an IntegrityError propagates so the
@@ -346,6 +408,7 @@ def record_sale(
     identity_confirmed: bool = False,
     commit: bool = True,
     upi_paise: int = 0,
+    lines: list[LineSpec] | None = None,
 ) -> RecordResult:
     clean = _clean_note(note)
     replay = _find_replay(
@@ -357,7 +420,8 @@ def record_sale(
         and t.total_paise == total_paise
         and t.cash_paise == cash_paise
         and t.upi_paise == upi_paise
-        and t.note == clean,
+        and t.note == clean
+        and sale_lines.line_key(sale_lines.lines_of(db, shop_id, t.id)) == sale_lines.line_key(_specs(lines)),
     )
     if replay is not None:
         return _replayed(db, shop_id, replay)
@@ -372,6 +436,7 @@ def record_sale(
         note=note,
         identity_confirmed=identity_confirmed,
         upi_paise=upi_paise,
+        lines=lines,
     )
     tx = LedgerTransaction(
         shop_id=shop_id,
@@ -388,7 +453,14 @@ def record_sale(
         occurred_at=now,
         created_at=now,
     )
-    _insert(db, tx, commit=commit)
+    if not plan.lines:
+        _insert(db, tx, now=now, commit=commit)  # a Round 2 sale (now audited)
+        return RecordResult(tx, plan.balance_after_paise, replayed=False)
+    db.add(tx)
+    _flush(db, commit=commit)
+    sale_lines.write(db, shop_id, tx.id, list(plan.lines), now=now)
+    _audit(db, tx, now)
+    _finish(db, commit=commit)
     return RecordResult(tx, plan.balance_after_paise, replayed=False)
 
 
@@ -403,7 +475,7 @@ def record_repayment(
     now: datetime,
     identity_confirmed: bool = False,
     commit: bool = True,
-    method: str = PaymentMethod.CASH,
+    method: str,  # "cash" or "upi", as stated; never defaulted (QA D-01)
 ) -> RecordResult:
     clean = _clean_note(note)
     replay = _find_replay(
@@ -444,7 +516,7 @@ def record_repayment(
         occurred_at=now,
         created_at=now,
     )
-    _insert(db, tx, commit=commit)
+    _insert(db, tx, now=now, commit=commit)
     return RecordResult(tx, plan.balance_after_paise, replayed=False)
 
 
@@ -487,7 +559,15 @@ def record_reversal(
         occurred_at=now,
         created_at=now,
     )
-    _insert(db, tx, commit=commit)
+    if original.kind != TransactionKind.SALE:
+        _insert(db, tx, now=now, commit=commit)
+        return RecordResult(tx, plan.balance_after_paise, replayed=False)
+    db.add(tx)
+    _flush(db, commit=commit)
+    # Round 3 Module 2: a sale with product lines gets its stock back (no-op for a Round 2 sale).
+    sale_lines.restore_stock(db, shop_id, original.id, tx.id, reason=plan.reason, now=now)
+    _audit(db, tx, now)
+    _finish(db, commit=commit)
     return RecordResult(tx, plan.balance_after_paise, replayed=False)
 
 

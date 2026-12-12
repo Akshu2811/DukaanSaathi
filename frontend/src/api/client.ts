@@ -27,7 +27,35 @@ import type {
   NamePart,
   TranscriptionResponse,
   UpdateCustomerRequest,
+  ProductListItem,
+  Purchase,
+  PurchasePreview,
+  PurchaseRequest,
+  PurchaseResult,
+  Expense,
+  ExpensePreview,
+  ExpenseRequest,
+  ExpenseResult,
+  Finances,
+  SignedInUser,
 } from './types.ts'
+
+// --- Session (Round 3, Module 4) ------------------------------------------------------------
+
+const sessionEvents = new EventTarget()
+
+/**
+ * Called when any business request answers 401: the session expired, was revoked or never
+ * existed. The app then shows the sign-in screen. Returns a function that stops listening.
+ */
+export function onSignedOut(listener: () => void): () => void {
+  sessionEvents.addEventListener('signed-out', listener)
+  return () => sessionEvents.removeEventListener('signed-out', listener)
+}
+
+function noteStatus(status: number, path: string): void {
+  if (status === 401 && !path.startsWith('/auth/')) sessionEvents.dispatchEvent(new Event('signed-out'))
+}
 
 /** A failed API call. `code` is the backend's stable error code (for example CASH_EXCEEDS_TOTAL). */
 export class ApiError extends Error {
@@ -80,6 +108,7 @@ async function request<T>(method: string, path: string, options: RequestOptions 
     throw new ApiError(0, 'NETWORK_ERROR', error instanceof Error ? error.message : String(error))
   }
   const data: unknown = response.status === 204 ? null : await response.json().catch(() => null)
+  noteStatus(response.status, path)
   if (!response.ok && !acceptStatuses.includes(response.status)) throw toApiError(response.status, data)
   return data as T
 }
@@ -94,6 +123,15 @@ export const getHealth = (signal?: AbortSignal) =>
   request<HealthResponse>('GET', '/health', { signal, acceptStatuses: [503] })
 
 export const getCapabilities = (signal?: AbortSignal) => get<CapabilitiesResponse>('/capabilities', signal)
+
+// --- Sign-in (Round 3, Module 4). The session lives in an HttpOnly cookie the page cannot read.
+
+export const getMe = (signal?: AbortSignal) => get<SignedInUser>('/auth/me', signal)
+
+export const signIn = (username: string, password: string) =>
+  post<SignedInUser>('/auth/login', { username, password })
+
+export const signOut = () => request<null>('POST', '/auth/logout')
 
 // --- Customers ---------------------------------------------------------------------------
 
@@ -178,6 +216,20 @@ export const confirmAssistantAction = (actionId: number) =>
 export const cancelAssistantAction = (actionId: number) =>
   post<AssistantReply>(`/assistant/actions/${actionId}/cancel`, {})
 
+/** Round 3: purchase previews have their own endpoints (ids are not pending-action ids). */
+export const confirmAssistantPurchase = (actionId: number) =>
+  post<AssistantReply>(`/assistant/purchase-actions/${actionId}/confirm`, {})
+
+export const cancelAssistantPurchase = (actionId: number) =>
+  post<AssistantReply>(`/assistant/purchase-actions/${actionId}/cancel`, {})
+
+/** Round 3 Module 3: expense previews have their own endpoints (ids are not pending-action ids). */
+export const confirmAssistantExpense = (actionId: number) =>
+  post<AssistantReply>(`/assistant/expense-actions/${actionId}/confirm`, {})
+
+export const cancelAssistantExpense = (actionId: number) =>
+  post<AssistantReply>(`/assistant/expense-actions/${actionId}/cancel`, {})
+
 // --- Voice (milestone 2E) ------------------------------------------------------------------
 
 /**
@@ -204,6 +256,7 @@ export async function transcribeAudio(
     throw new ApiError(0, 'NETWORK_ERROR', error instanceof Error ? error.message : String(error))
   }
   const data: unknown = await response.json().catch(() => null)
+  noteStatus(response.status, '/voice/transcriptions')
   if (!response.ok) throw toApiError(response.status, data)
   return data as TranscriptionResponse
 }
@@ -226,6 +279,7 @@ export async function synthesizeSpeech(turnId: number, signal?: AbortSignal): Pr
     if (signal?.aborted) throw error
     throw new ApiError(0, 'NETWORK_ERROR', error instanceof Error ? error.message : String(error))
   }
+  noteStatus(response.status, '/voice/speech')
   if (!response.ok) throw toApiError(response.status, await response.json().catch(() => null))
   const type = (response.headers.get('Content-Type') ?? '').split(';', 1)[0].trim().toLowerCase()
   const audio = await response.blob()
@@ -233,4 +287,26 @@ export async function synthesizeSpeech(turnId: number, signal?: AbortSignal): Pr
     throw new ApiError(response.status, 'INVALID_AUDIO', 'The server did not return playable audio')
   }
   return audio
+}
+
+// --- Round 3 Module 2: purchases ---------------------------------------------------------------
+
+export const listProducts = (signal?: AbortSignal) => get<ProductListItem[]>('/products', signal)
+export const previewPurchase = (body: PurchaseRequest) => post<PurchasePreview>('/purchases/preview', body)
+export const recordPurchase = (body: PurchaseRequest & Confirmation) => post<PurchaseResult>('/purchases', body)
+export const listPurchases = (signal?: AbortSignal) => get<Purchase[]>('/purchases?limit=20', signal)
+
+// --- Round 3 Module 3: expenses and the finances report ----------------------------------------
+
+export const previewExpense = (body: ExpenseRequest) => post<ExpensePreview>('/expenses/preview', body)
+export const recordExpense = (body: ExpenseRequest & Confirmation) => post<ExpenseResult>('/expenses', body)
+export const listExpenses = (signal?: AbortSignal) => get<Expense[]>('/expenses?limit=20', signal)
+
+/** Without dates: today (the backend's business day). */
+export function getFinances(range: { from?: string; to?: string }, signal?: AbortSignal) {
+  const params = new URLSearchParams()
+  if (range.from) params.set('from', range.from)
+  if (range.to) params.set('to', range.to)
+  const query = params.toString()
+  return get<Finances>(`/reports/finances${query ? `?${query}` : ''}`, signal)
 }

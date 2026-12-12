@@ -8,6 +8,7 @@ from tests.api import (
     error_code,
     headers,
     new_key,
+    new_shop,
     post_repayment,
     post_reversal,
     post_sale,
@@ -19,9 +20,7 @@ from tests.api import (
 
 @pytest.fixture
 def other_shop(client: TestClient) -> int:
-    response = client.post("/api/shops", json={"name": "Second Shop"})
-    assert response.status_code == 201
-    return response.json()["id"]
+    return new_shop(client, "Second Shop")
 
 
 def test_default_shop_exists(client: TestClient) -> None:
@@ -41,6 +40,7 @@ def test_customers_are_invisible_across_shops(client: TestClient, other_shop: in
 def test_same_name_and_mobile_allowed_in_different_shops(
     client: TestClient, other_shop: int
 ) -> None:
+
     register(client, "Ramesh", "Kumar", "9876543210")
     theirs = register(client, "Ramesh", "Kumar", "9876543210", shop=other_shop)
     assert theirs["mobile"] == "9876543210"
@@ -82,6 +82,8 @@ def test_idempotency_keys_are_scoped_per_shop(client: TestClient, other_shop: in
 
 
 def test_unknown_shop_is_rejected(client: TestClient) -> None:
+    # Since Round 3 Module 4 the session decides the shop: naming any other shop, existing or
+    # not, is refused before anything is looked up (previously 404 SHOP_NOT_FOUND).
     response = client.get("/api/customers", headers=headers(42))
-    assert response.status_code == 404
-    assert error_code(response) == "SHOP_NOT_FOUND"
+    assert response.status_code == 403
+    assert error_code(response) == "SHOP_ACCESS_DENIED"

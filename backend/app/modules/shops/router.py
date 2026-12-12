@@ -1,19 +1,16 @@
+"""Shops. Since Round 3 Module 4 shops are created only by `scripts/manage_users.py` (with their
+owner); the API lists only the signed-in user's own shop and has no way to create one (L5)."""
+
 from datetime import datetime
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from pydantic import BaseModel, ConfigDict
 
-from app.core.clock import Now
 from app.core.db import DbSession
-from app.core.errors import DomainError
+from app.modules.shops.deps import ShopId
 from app.modules.shops.models import Shop
 
 router = APIRouter(tags=["shops"])
-
-
-class ShopCreate(BaseModel):
-    name: str = Field(max_length=100)
 
 
 class ShopOut(BaseModel):
@@ -25,16 +22,8 @@ class ShopOut(BaseModel):
 
 
 @router.get("/shops", response_model=list[ShopOut])
-def list_shops(db: DbSession) -> list[Shop]:
-    return list(db.scalars(select(Shop).order_by(Shop.id)))
-
-
-@router.post("/shops", response_model=ShopOut, status_code=201)
-def create_shop(body: ShopCreate, db: DbSession, now: Now) -> Shop:
-    name = " ".join(body.name.split())
-    if not name:
-        raise DomainError("SHOP_NAME_REQUIRED", "Shop name is required.")
-    shop = Shop(name=name, created_at=now)
-    db.add(shop)
-    db.commit()
-    return shop
+def list_shops(db: DbSession, shop_id: ShopId) -> list[Shop]:
+    """The signed-in user's shop (a list, as before Module 4, so the response shape is unchanged)."""
+    shop = db.get(Shop, shop_id)
+    db.rollback()
+    return [shop] if shop is not None else []

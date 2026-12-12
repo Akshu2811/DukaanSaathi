@@ -24,7 +24,9 @@ from app.modules.customers.transliterate import detect_script
 # cash / upi: how the money was paid. paid: that it was paid, method not said (asked, 2U).
 Role = Literal["total", "cash", "upi", "credit", "paid"]
 Mode = Literal["fully_paid", "fully_cash", "fully_upi", "all_credit"]
-Intent = Literal["sale", "repayment", "query", "greeting", "unknown"]
+# Round 3 Module 2 (L2): "purchase" (stock the shop bought), "expense" (Module 3; answered as
+# not supported yet) and "ambiguous" (mixed signals: the assistant asks, nothing is started).
+Intent = Literal["sale", "repayment", "query", "greeting", "unknown", "purchase", "expense", "ambiguous"]
 
 # Kept for roles.py / grounding.py.
 ROLE_CUES = lx.ROLE_CUES
@@ -68,6 +70,19 @@ _KNOWN = (
     | lx.SPELLING_WORDS
     | lx.HONORIFICS
     | lx.QUERY_FILLER
+    # Round 3 Module 1: stock-question words
+    | lx.STOCK_WORDS
+    | lx.LOW_WORDS
+    | lx.PRODUCT_WORDS
+    # Round 3 Module 2: purchase, supplier and expense words
+    | lx.FIRST_PERSON
+    | lx.BUY_VERBS
+    | lx.PURCHASE_WORDS
+    | lx.SUPPLIER_WORDS
+    | lx.SUPPLIER_BEFORE
+    | lx.SUPPLIER_AFTER
+    | lx.EXPENSE_WORDS
+    | lx.STRONG_SALE_WORDS
     | frozenset(w for p in (*lx.ALIAS_BEFORE, *lx.ALIAS_AFTER) for w in p)
     | frozenset(w for group in (*lx.ROLE_CUES.values(), *lx.MODE_CUES.values(), lx.WALK_IN) for p in group for w in p)
 )
@@ -92,6 +107,8 @@ class Parsed:
     first_name: str | None = None
     last_name: str | None = None
     walk_in: bool = False
+    # Round 3 Module 2: the supplier named in a purchase ("from Sharma Traders"), as written.
+    supplier_name: str | None = None
     modes: set[str] = field(default_factory=set)
     upi: bool = False
     # A read-only question, an alias statement or a registration request (nlu/requests.py).
@@ -101,6 +118,13 @@ class Parsed:
     # and grounded by nlu/llm.py; empty when the LLM was not used.
     model_roles: dict[int, str] = field(default_factory=dict)
     extractor: str = "rules"  # "rules" or "rules+llm"
+    # Day 2 (D-03): why an "ambiguous" message is ambiguous, when the chat can ask a pointed
+    # question. "expense_or_payment": a payment word with an expense category and no person.
+    clarify: str | None = None
+    # Day 2 (D-03): the name the parser set aside in an "expense_or_payment" message because it is
+    # made only of category words ("Auto paid 200"). The dialogue checks it against registered
+    # customers (exact match) before asking; the parser never reads the database.
+    clarify_name: str | None = None
 
     @property
     def money(self) -> list[Mention]:
@@ -220,6 +244,108 @@ def extract_name(tokens: list[Token]) -> list[str]:
     return _names_after(tokens, 0)
 
 
+# English first-person words must come shortly before the buy verb ("I bought", "we have just
+# purchased"); Hindi "मैंने" and Telugu verbs carry the person, so word order does not matter.
+_ENGLISH_FIRST_PERSON = frozenset({"i", "i've", "ive", "we", "we've", "weve"})
+_FIRST_PERSON_WINDOW = 3
+
+
+def purchase_signal(tokens: list[Token], words: set[str]) -> bool:
+    """Explicit buying language from the shop's side (L2). A product name and an amount are
+    never enough, and Round 2 sale words ("Ramesh bought", "खरीदा") stay sale words."""
+    if words & lx.PURCHASE_WORDS:
+        return True
+    if words & (lx.FIRST_PERSON - _ENGLISH_FIRST_PERSON) and words & lx.BUY_VERBS:
+        return True
+    for i, t in enumerate(tokens):
+        if t.text in lx.BUY_VERBS and any(
+            tokens[j].text in _ENGLISH_FIRST_PERSON for j in range(max(0, i - _FIRST_PERSON_WINDOW), i)
+        ):
+            return True
+    return bool(words & lx.SUPPLIER_WORDS) and bool(words & lx.BUY_VERBS)
+
+
+def extract_supplier(tokens: list[Token]) -> str | None:
+    """"from Sharma Traders", "शर्मा जी से", "శర్మ నుండి". None when no supplier is named."""
+    for i, t in enumerate(tokens):
+        if t.text in lx.SUPPLIER_AFTER:
+            names = []
+            j = i + 1
+            while j < len(tokens) and len(names) < 3 and _name_word(tokens[j]):
+                names.append(tokens[j].text)
+                j += 1
+            if names:
+                return capitalize(" ".join(names))
+        if t.text in lx.SUPPLIER_BEFORE:
+            k = i
+            while k > 0 and tokens[k - 1].text in lx.HONORIFICS:  # "शर्मा जी से"
+                k -= 1
+            names = _names_before(tokens, k)
+            if names:
+                return capitalize(" ".join(names))
+    return None
+
+
+def category_forms(raw: str, tokens: list[Token]) -> set[str]:
+    """The message's words as category words are compared (Day 2, D-03 / D-09): every token,
+    each pair of neighbouring words joined (normalisation splits "ట్రాన్స్‌పోర్ట్" at its zero-width
+    non-joiner), and each Telugu word without a case suffix ("ఎలక్ట్రిసిటీకి" → "ఎలక్ట్రిసిటీ").
+    Used for expense and category words only; customer names keep the Round 2 rules."""
+    forms = {t.text for t in tokens}
+    words = [t for t in tokens if t.is_word]
+    forms |= {a.text + b.text for a, b in zip(words, words[1:]) if a.end == b.start or raw[a.end:b.start].isspace()}
+    for word in [t.text for t in words]:
+        for suffix in lx.NAME_SUFFIXES:
+            if word.endswith(suffix) and len(word) > len(suffix) + 1:
+                forms.add(word[: -len(suffix)])
+    return forms
+
+
+# Day 2 (final correction): words after which a name is "for / to <it>", not the one who paid
+# ("Paid 200 for transport", "ఆటో కి 200 ఇచ్చారు", "ट्रांसपोर्ट के लिए 200 दिए").
+_FOR_WORDS = frozenset({"for", "to", "on", "ki", "ko", "ke", "kosam", "को", "के", "की", "कि", "लिए", "కి", "కు", "కోసం"})
+
+
+def _subject_name(tokens: list[Token], name: list[str]) -> bool:
+    """Whether the name opens the message as the one who paid ("Transport paid 200"), not as
+    what was paid for. Only such a name is checked against registered customers (D-03)."""
+    if not name or [t.text for t in tokens[: len(name)]] != name:
+        return False
+    return len(tokens) == len(name) or tokens[len(name)].text not in _FOR_WORDS
+
+
+def _first_person_before(tokens: list[Token], verbs: frozenset[str]) -> bool:
+    """An English first-person word shortly before one of the verbs ("I paid", "we have spent")."""
+    return any(
+        t.text in verbs
+        and any(tokens[j].text in _ENGLISH_FIRST_PERSON for j in range(max(0, i - _FIRST_PERSON_WINDOW), i))
+        for i, t in enumerate(tokens)
+    )
+
+
+def shop_paid(tokens: list[Token], words: set[str]) -> bool:
+    """The speaker says the shop paid or spent: "I paid", "we spent", "मैंने … दिया", "ఇచ్చాను".
+    Never a customer's repayment (D-03)."""
+    if words & lx.SHOP_PAY_WORDS:
+        return True
+    if words & (lx.FIRST_PERSON - _ENGLISH_FIRST_PERSON) and words & (lx.PAY_WORDS | lx.SPEND_VERBS):
+        return True
+    return _first_person_before(tokens, lx.PAY_WORDS | lx.SPEND_VERBS)
+
+
+def _intent_l2(tokens: list[Token], words: set[str], walk_in: bool, forms: set[str] | None = None) -> Intent | None:
+    """Purchase, expense or ambiguous; None leaves the Round 2 intent rules in charge."""
+    purchase = purchase_signal(tokens, words)
+    supplier_only = bool(words & lx.SUPPLIER_WORDS) and not purchase
+    expense = bool((forms if forms is not None else words) & lx.EXPENSE_WORDS)
+    if not (purchase or expense or supplier_only):
+        return None
+    selling = bool(words & (lx.STRONG_SALE_WORDS | lx.REPAYMENT_WORDS)) or walk_in
+    if supplier_only or (purchase and expense) or selling:
+        return "ambiguous"
+    return "expense" if expense else "purchase"
+
+
 def capitalize(name: str) -> str:
     return " ".join(part[:1].upper() + part[1:] for part in name.split())
 
@@ -241,7 +367,22 @@ def parse(text: str) -> Parsed:
     cues.sort(key=lambda c: c.start)
 
     words = {t.text for t in tokens if t.is_word}
-    name = extract_name(tokens)
+    forms = category_forms(raw, tokens)
+    # Day 2 (final correction): "spent" / "spend" are never part of a customer's name
+    # ("spent 200 on transport" was a sale to "Spent"; "Ramesh spent 500" had the surname "Spent").
+    name = [w for w in extract_name(tokens) if w not in lx.SPEND_VERBS]
+    # Day 2 (D-03 / D-09), narrowed after review: which of the name's words are category words.
+    # A name with any other word ("Auto Ramesh", "Power Ravi") is a customer's name, and its
+    # category word does not count as the speaker naming a category. A name made only of category
+    # words ("transport", "auto") may still be a customer ("auto 200" stays a sale to "Auto").
+    category_vocabulary = lx.ALL_CATEGORY_WORDS | lx.EXPENSE_WORDS
+    name_category = [bool(category_forms(w, tokenize(w)) & category_vocabulary) for w in name]
+    name_has_category = any(name_category) or "".join(name) in category_vocabulary
+    # A Telugu name split at its zero-width non-joiner ("ట్రాన్స్ పోర్ట్") is one category word.
+    name_all_category = bool(name) and (all(name_category) or "".join(name) in category_vocabulary)
+    joined_name = " ".join(name)
+    name_forms = category_forms(joined_name, tokenize(joined_name)) if name_has_category else set()
+    category_said = bool(forms & lx.ALL_CATEGORY_WORDS - (set() if name_all_category else name_forms))
     money_mentions = money(mentions)
     modes = {c.value for c in cues if c.kind == "mode"}
     upi = any(c.value in ("upi", "fully_upi") for c in cues)
@@ -249,8 +390,41 @@ def parse(text: str) -> Parsed:
         walk_in = False  # a named customer is never a walk-in
 
     sale_cue = bool(words & lx.SALE_WORDS) or bool(modes) or walk_in
-    if words & lx.REPAYMENT_WORDS or (not sale_cue and words & lx.PAY_WORDS and name):
-        intent: Intent = "repayment"
+    supplier_name = None
+    clarify = None
+    l2 = _intent_l2(tokens, words, walk_in, forms)
+    if l2 is None and words & lx.SPEND_VERBS:
+        if shop_paid(tokens, words):
+            l2 = "expense"  # "I spent 200 on transport" (D-03)
+        elif not name and not words & (lx.SALE_WORDS | lx.STRONG_SALE_WORDS | lx.REPAYMENT_WORDS):
+            # "spent 200 on transport": no speaker and no customer. The shop's expense, or a
+            # customer's? Asked, like "Paid 200 for transport". "Ramesh spent 500" keeps Round 2.
+            l2, clarify = "ambiguous", "expense_or_payment"
+
+    if l2 is None and category_said and not (words & (lx.SALE_WORDS | lx.STRONG_SALE_WORDS | lx.REPAYMENT_WORDS)):
+        if shop_paid(tokens, words):
+            l2 = "expense"  # "I paid 200 for transport", "ఆటో కి 200 ఇచ్చాను"
+        elif words & lx.PAY_WORDS:
+            # "Paid 200 for transport": the shop's expense, or a customer's payment? Asked (D-03).
+            l2, clarify = "ambiguous", "expense_or_payment"
+    clarify_name = None
+    if l2 == "expense" and name_has_category:
+        name = []  # D-09 / Module 3: in an expense, "ఎలక్ట్రిసిటీ బిల్", "transport" name the expense
+    elif clarify is not None and name_all_category:
+        # D-03: set aside, never a customer here. Only a name that opens the message as the one who
+        # paid ("Auto paid 200", "Transport paid 200") is checked against registered customers (exact
+        # match) by the dialogue; after "for / to" ("Paid 200 for transport") it is always asked,
+        # even when a customer has that name.
+        clarify_name = capitalize(" ".join(name)) if _subject_name(tokens, name) else None
+        name = []
+    if l2 is not None:
+        intent: Intent = l2
+        if l2 == "purchase":
+            # A name in a purchase is the supplier's, never a customer's.
+            supplier_name = extract_supplier(tokens) or (capitalize(" ".join(name)) if name else None)
+            name, walk_in = [], False
+    elif words & lx.REPAYMENT_WORDS or (not sale_cue and words & lx.PAY_WORDS and name):
+        intent = "repayment"
     elif sale_cue or money_mentions:
         intent = "sale"
     elif words & lx.QUERY_WORDS:
@@ -270,6 +444,9 @@ def parse(text: str) -> Parsed:
         first_name=capitalize(name[0]) if name else None,
         last_name=capitalize(name[1]) if len(name) > 1 else None,
         walk_in=walk_in,
+        supplier_name=supplier_name,
         modes=modes,
         upi=upi,
+        clarify=clarify,
+        clarify_name=clarify_name,
     )

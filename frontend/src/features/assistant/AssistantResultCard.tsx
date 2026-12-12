@@ -1,6 +1,7 @@
-import type { AssistantHistoryItem, AssistantResult, CustomerBrief } from '../../api/types.ts'
+import type { AssistantHistoryItem, AssistantResult, AssistantStockItem, CustomerBrief } from '../../api/types.ts'
 import { Card, Money, Row } from '../../components/ui.tsx'
 import { formatPaise } from '../../lib/money.ts'
+import { formatQuantity } from '../../lib/quantity.ts'
 import { useI18n } from '../../i18n/useI18n.ts'
 
 /** "2026-11-28" → "28/11/2026", the same format as the chat message. */
@@ -49,8 +50,45 @@ function HistoryRow({ item }: { item: AssistantHistoryItem }) {
   )
 }
 
+function StockRow({ item }: { item: AssistantStockItem }) {
+  const { t } = useI18n()
+  const warn = item.stock_status === 'low' || item.stock_status === 'out'
+  return (
+    <li className="flex items-center justify-between gap-3 py-2">
+      <div className="min-w-0">
+        <p className="font-medium">{item.name}</p>
+        <p className="text-xs text-stone-500">{item.code}</p>
+      </div>
+      <div className="shrink-0 text-right">
+        {item.stock_milli !== null && (
+          <span className="block font-semibold">
+            {formatQuantity(item.stock_milli)} {item.unit}
+          </span>
+        )}
+        <span className={`text-xs ${warn ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-stone-500'}`}>
+          {t.stockStatus[item.stock_status]}
+        </span>
+      </div>
+    </li>
+  )
+}
+
+function StockList({ items, total }: { items: AssistantStockItem[]; total: number }) {
+  const { t } = useI18n()
+  return (
+    <>
+      {total > items.length && <p className="mt-2 text-xs text-stone-500">{t.stockShown(items.length, total)}</p>}
+      <ol className="divide-y divide-stone-200 dark:divide-stone-800" data-testid="assistant-stock">
+        {items.map((item) => (
+          <StockRow key={item.id} item={item} />
+        ))}
+      </ol>
+    </>
+  )
+}
+
 /**
- * A read-only answer (balance, history, today's summary). Every number comes from the backend's
+ * A read-only answer (balance, history, today's summary, stock). Every number comes from the backend's
  * response; the screen calculates nothing.
  */
 export function AssistantResultCard({ result }: { result: AssistantResult }) {
@@ -101,6 +139,37 @@ function ResultBody({ result }: { result: AssistantResult }) {
               ))}
             </ol>
           </>
+        )}
+      </Card>
+    )
+  }
+
+  if (result.type === 'low_stock') {
+    return (
+      <Card>
+        <h3 className="font-semibold">{t.lowStockTitle}</h3>
+        {result.products.length === 0 ? (
+          <p className="mt-2 text-sm text-stone-500">{t.stockNoneLow}</p>
+        ) : (
+          <StockList items={result.products} total={result.total_count} />
+        )}
+      </Card>
+    )
+  }
+
+  if (result.type === 'stock') {
+    return (
+      <Card>
+        <h3 className="font-semibold">{t.stockTitle}</h3>
+        {result.products.length > 0 ? (
+          <StockList items={result.products} total={result.total_count} />
+        ) : (
+          <p className="mt-2 text-sm text-stone-500">{result.query === null ? t.stockNoneTracked : t.stockNoMatch}</p>
+        )}
+        {result.suggestions.length > 0 && (
+          <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+            {t.stockSuggestions} {result.suggestions.map((s) => s.name).join(', ')}
+          </p>
         )}
       </Card>
     )

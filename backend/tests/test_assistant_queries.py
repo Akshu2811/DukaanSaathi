@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.modules.assistant.locales import en, hi, te
+from tests.api import new_shop
 from tests.api import post_reversal, repay, sale
 from tests.assistant_helpers import Chat, business_snapshot, credit_sale, ledger_count, register_with_aliases
 
@@ -164,7 +165,7 @@ def test_sale_customer_by_mobile_number(client: TestClient, ravi: dict) -> None:
 
 
 def test_mobile_lookup_is_shop_scoped(client: TestClient, ravi: dict) -> None:
-    shop = client.post("/api/shops", json={"name": "Second shop"}).json()["id"]
+    shop = new_shop(client, "Second shop")
     chat = Chat(client, shop=shop)
     body = chat.send("What is the balance of 9876543210?")
     assert body["result"] is None
@@ -330,7 +331,7 @@ def test_summary_uses_the_business_day(client: TestClient, clock: Any, ravi: dic
 
 
 def test_summary_is_shop_scoped(client: TestClient, ravi: dict) -> None:
-    shop = client.post("/api/shops", json={"name": "Second shop"}).json()["id"]
+    shop = new_shop(client, "Second shop")
     chat = Chat(client, shop=shop)
     body = chat.send("How much did I sell today?")
     assert body["result"]["sales_paise"] == 0 and body["result"]["current_outstanding_paise"] == 0

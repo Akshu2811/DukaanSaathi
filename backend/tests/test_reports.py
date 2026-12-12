@@ -41,7 +41,7 @@ def test_daily_summary_categories(client: TestClient) -> None:
         "credit_given_paise": 60_000,
         "sale_count": 3,
         "repayments_paise": 15_000,
-        "cash_repayments_paise": 15_000,  # no method sent: cash, as before 2U
+        "cash_repayments_paise": 15_000,  # method "cash" sent by the helper
         "upi_repayments_paise": 0,
         "repayment_count": 1,
         **ZERO_REVERSALS,

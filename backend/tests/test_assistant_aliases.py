@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 from app.modules.assistant.locales import en, hi, te
 from tests.api import error_code
 from tests.assistant_helpers import Chat, business_snapshot, ledger_count, register_with_aliases
+from tests.api import new_shop
+from tests.api import headers as api_headers
 
 
 @pytest.fixture
@@ -21,7 +23,7 @@ def ravindra(client: TestClient) -> dict[str, Any]:
 
 
 def aliases_of(client: TestClient, customer_id: int, shop: int | None = None) -> list[tuple[str, str]]:
-    headers = {"X-Shop-Id": str(shop)} if shop else {}
+    headers = api_headers(shop)
     body = client.get(f"/api/customers/{customer_id}", headers=headers).json()
     return [(a["name_part"], a["alias"]) for a in body["aliases"]]
 
@@ -202,7 +204,7 @@ def test_alias_without_a_known_customer_asks_who(client: TestClient, db: Session
 
 
 def test_alias_target_is_shop_scoped(client: TestClient, ravindra: dict) -> None:
-    shop = client.post("/api/shops", json={"name": "Second shop"}).json()["id"]
+    shop = new_shop(client, "Second shop")
     chat = Chat(client, shop=shop)
     chat.send("Ravindra Rao is also called Ravi")
     assert chat.reply == en.ALIAS_WHO

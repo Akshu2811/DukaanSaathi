@@ -58,7 +58,7 @@ def test_overpayment_is_rejected_with_details(client: TestClient, customer: dict
 def test_overpayment_preview_is_also_rejected(client: TestClient, customer: dict[str, Any]) -> None:
     response = client.post(
         "/api/ledger/repayments/preview",
-        json={"customer_id": customer["id"], "amount_paise": 50_000},
+        json={"customer_id": customer["id"], "amount_paise": 50_000, "method": "cash"},
     )
     assert error_code(response) == "REPAYMENT_EXCEEDS_BALANCE"
 
@@ -116,7 +116,7 @@ def test_repayment_preview_shows_balance_change(
 ) -> None:
     response = client.post(
         "/api/ledger/repayments/preview",
-        json={"customer_id": customer["id"], "amount_paise": 10_000, "note": "  UPI  "},
+        json={"customer_id": customer["id"], "amount_paise": 10_000, "method": "upi", "note": "  UPI  "},
     )
     body = response.json()
     assert body["balance_before_paise"] == 40_000

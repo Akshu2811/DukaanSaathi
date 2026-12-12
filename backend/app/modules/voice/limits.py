@@ -1,8 +1,8 @@
 """An in-memory request limit per shop (2E-1).
 
-A DEMO-LEVEL guard on provider credits, not security: the key is the X-Shop-Id header,
-which any client can choose, and the counts live in one backend process (they reset on
-restart and are not shared between processes).
+A DEMO-LEVEL guard on provider credits. Since Round 3 Module 4 the key is the signed-in
+session's shop (before that it was the X-Shop-Id header, which any client could choose). The
+counts live in one backend process: they reset on restart and are not shared between processes.
 """
 
 import math

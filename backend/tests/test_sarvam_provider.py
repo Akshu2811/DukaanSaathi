@@ -26,6 +26,7 @@ from app.providers.sarvam import (
     SarvamLLM,
     _read_until,
 )
+from tests.api import sign_in
 from tests.conftest import alembic_config, make_settings
 
 KEY = "sk_test_never_logged_123"
@@ -161,6 +162,7 @@ def test_capabilities_report_the_llm_without_the_key(tmp_path: Path) -> None:
     settings = make_settings(tmp_path, llm_provider="sarvam", sarvam_api_key=KEY)
     command.upgrade(alembic_config(settings.database_url), "head")
     with TestClient(create_app(settings)) as client:
+        sign_in(client)
         body = client.get("/api/capabilities").text
     assert KEY not in body
     llm = next(p for p in json.loads(body)["providers"] if p["kind"] == "llm")

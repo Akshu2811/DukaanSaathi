@@ -114,6 +114,11 @@ def saved_payment(rupees: Rupees, full: str, balance: int | None, method: str | 
 
 
 ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
+    # Round 3 Module 2 text below needs a native speaker's review.
+    "STOCK_INSUFFICIENT": lambda r, d: f"{d.get('product_name', 'इस सामान')} का स्टॉक सिर्फ़ {d.get('stock_text', '')} है, इसलिए यह बिक्री सेव नहीं हुई। मात्रा जाँचें या पहले स्टॉक अपडेट करें।",
+    "QUANTITY_NOT_WHOLE": lambda r, d: "यह सामान सिर्फ़ पूरी इकाइयों में गिना जाता है। कृपया मात्रा फिर से बताइए। कुछ भी सेव नहीं हुआ।",
+    "QUANTITY_TOO_LARGE": lambda r, d: "यह मात्रा बहुत ज़्यादा है। एक एंट्री में और स्टॉक में ज़्यादा से ज़्यादा 10,00,000 इकाइयाँ हो सकती हैं। कुछ भी सेव नहीं हुआ।",
+    "QUANTITY_NOT_POSITIVE": lambda r, d: "मात्रा शून्य से ज़्यादा होनी चाहिए। कुछ भी सेव नहीं हुआ।",
     "CASH_EXCEEDS_TOTAL": lambda r, d: (
         f"मिला नकद ({r(d.get('cash_paise', 0))}) कुल रकम ({r(d.get('total_paise', 0))}) से ज़्यादा नहीं हो सकता। "
         "कृपया बिक्री फिर से बताइए।"
@@ -293,3 +298,280 @@ def ask_remainder(rupees: Rupees, amount: int) -> str:
 
 def ask_method(rupees: Rupees, amount: int) -> str:
     return f'{rupees(amount)} नकद मिले या UPI से? "नकद" या "UPI" कहिए।'
+
+
+# --- Round 3 Module 1: stock questions (read-only) ---------------------------------------
+# Needs a native speaker's review.
+
+UNIT = {
+    "piece": ("पीस", "पीस"), "packet": ("पैकेट", "पैकेट"), "kg": ("किलो", "किलो"),
+    "g": ("ग्राम", "ग्राम"), "litre": ("लीटर", "लीटर"), "ml": ("मि.ली.", "मि.ली."),
+    "dozen": ("दर्जन", "दर्जन"), "bag": ("बोरी", "बोरी"), "bottle": ("बोतल", "बोतल"),
+    "box": ("डिब्बा", "डिब्बे"),
+}  # fmt: skip
+STOCK_NONE_TRACKED = "अभी किसी सामान का स्टॉक नहीं रखा जा रहा है। पहले सामान और उसका शुरुआती स्टॉक जोड़ें।"
+LOW_STOCK_NONE = "कोई भी सामान कम नहीं है।"
+
+
+def stock_line(name: str, qty: str, unit: str, status: str) -> str:
+    if status == "untracked":
+        return f"{name}: स्टॉक नहीं रखा जाता।"
+    if status == "out":
+        return f"{name}: स्टॉक खत्म है।"
+    label = UNIT[unit][0] if qty == "1" else UNIT[unit][1]
+    return f"{name}: {qty} {label} बचे हैं" + (" (कम)।" if status == "low" else "।")
+
+
+def stock_header(count: int) -> str:
+    return f"{count} सामान का स्टॉक:"
+
+
+def low_stock_header(count: int) -> str:
+    return f"{count} सामान कम हैं या खत्म हैं:"
+
+
+def stock_ambiguous(text: str) -> str:
+    return f'"{text}" नाम के एक से ज़्यादा सामान हैं:'
+
+
+def stock_not_found(text: str, suggestions: list[str]) -> str:
+    line = f'"{text}" नाम का कोई सामान नहीं मिला।'
+    if suggestions:
+        line += " क्या आपका मतलब है: " + ", ".join(suggestions) + "?"
+    return line
+
+
+# --- Round 3 Module 2: purchases, expenses and ambiguous entries (L2) -------------------
+# Needs a native speaker's review.
+
+AMBIGUOUS_ENTRY = (
+    "समझ नहीं आया कि यह ग्राहक को बिक्री है, आपकी खरीदारी है या खर्च, इसलिए कुछ भी सेव नहीं हुआ। "
+    "कृपया फिर से कहिए, जैसे: \"रमेश ने 500 का सामान लिया\" (बिक्री) या "
+    "\"मैंने सप्लायर से 24 मैगी पैकेट 300 में खरीदे\" (खरीद)।"
+)
+
+
+# --- Round 3 Module 2: purchases in the chat and product lines on sales ----------------------
+# Needs a native speaker's review.
+ITEM = "सामान"
+STOCK_AFTER = "बाद में स्टॉक"
+CHECK_PURCHASE = "कृपया यह खरीद जाँच लीजिए:"
+SUPPLIER = "सप्लायर"
+PURCHASE_TOTAL = "कुल"
+PAID_NOW = "अभी दिया"
+STILL_TO_PAY = "बाकी देना है"
+PURCHASE_ASK_PRODUCT = "कौन सा सामान खरीदा? उसका नाम वैसे बताइए जैसा आपकी सामान सूची में है।"
+PURCHASE_ASK_QUANTITY = "कितना खरीदा? मात्रा बताइए, जैसे \"10 किलो\" या \"24\"।"
+PURCHASE_ASK_TOTAL = "इस खरीद का कुल दाम कितना था?"
+PURCHASE_ASK_PAID = "सप्लायर को अभी कितना दिया? अगर अभी नहीं दिया तो \"कुछ नहीं\" कहिए।"
+CONFIRM_REASK_PURCHASE = 'यह खरीद सेव करने के लिए "हाँ" कहिए, रद्द करने के लिए "नहीं"। पक्का करने तक कुछ भी सेव नहीं होगा।'
+
+
+def purchase_ask_method(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} नकद दिए या UPI से? "नकद" या "UPI" कहिए।'
+
+
+def purchase_product_not_found(words: str) -> str:
+    return f'"{words}" आपकी सामान सूची में नहीं मिला। सामान का नाम ठीक वैसे बताइए, या पहले Products स्क्रीन पर जोड़िए।'
+
+
+def purchase_saved(rupees: Rupees, total: int, outstanding: int) -> str:
+    text = f"{rupees(total)} की खरीद सेव हो गई। स्टॉक जोड़ दिया गया।"
+    return text + (f" सप्लायर को अभी {rupees(outstanding)} देना बाकी है।" if outstanding else "")
+
+
+ERRORS["PURCHASE_PAID_EXCEEDS_TOTAL"] = lambda r, d: (
+    f"दी गई रकम ({r(d.get('paid_paise', 0))}) खरीद के कुल ({r(d.get('total_paise', 0))}) से ज़्यादा नहीं हो सकती। "
+    "कृपया दी गई रकम फिर से बताइए।"
+)
+ERRORS["PRODUCT_INACTIVE"] = lambda r, d: "यह सामान अब चालू नहीं है, इसलिए कुछ भी सेव नहीं हुआ।"
+
+
+# --- Round 3 Module 3: expenses in the chat ---------------------------------------------------
+# Needs a native speaker's review.
+CHECK_EXPENSE = "कृपया यह खर्च जाँच लीजिए:"
+CATEGORY = "किस चीज़ का"
+AMOUNT_PAID = "दी गई रकम"
+EXPENSE_DATE = "तारीख"
+EXPENSE_CATEGORIES = {
+    "rent": "किराया", "electricity": "बिजली", "salary": "तनख्वाह", "transport": "ट्रांसपोर्ट",
+    "maintenance": "मरम्मत", "supplies": "दुकान का सामान", "other": "अन्य",
+}  # fmt: skip
+EXPENSE_ASK_CATEGORY = "यह खर्च किस चीज़ का था? कहिए: किराया, बिजली, तनख्वाह, ट्रांसपोर्ट, मरम्मत, पैकिंग या अन्य।"
+EXPENSE_ASK_AMOUNT = "इस खर्च के लिए कितने रुपये दिए?"
+CONFIRM_REASK_EXPENSE = 'यह खर्च सेव करने के लिए "हाँ" कहिए, रद्द करने के लिए "नहीं"। पक्का करने तक कुछ भी सेव नहीं होगा।'
+
+
+def expense_ask_method(rupees: Rupees, amount: int) -> str:
+    return f'{rupees(amount)} नकद दिए या UPI से? "नकद" या "UPI" कहिए।'
+
+
+def expense_saved(rupees: Rupees, amount: int, category: str) -> str:
+    return f"खर्च सेव हो गया: {category}, {rupees(amount)}।"
+
+
+# --- Day 2 (D-03): "ट्रांसपोर्ट के लिए 200 दिए" ---------------------------------------------------
+
+
+def expense_or_payment(rupees: Rupees, amount: int | None, category: str) -> str:
+    what = " ".join(x for x in (f"{category} के लिए" if category else "", rupees(amount) if amount else "") if x)
+    return (
+        f"{what + ' — ' if what else ''}यह बिक्री थी (ग्राहक ने सामान खरीदा), उधार का भुगतान (ग्राहक ने बकाया चुकाया), "
+        "या दुकान का खर्च (आपने दुकान के लिए पैसे दिए)? "
+        '"बिक्री", "भुगतान" या "खर्च" कहिए। अभी कुछ भी सेव नहीं हुआ।'
+    )
+
+
+CORRECTION_HINT_EXPENSE = 'एक बार में एक बदलाव बताइए, जैसे "300", "UPI" या "ट्रांसपोर्ट", या रद्द करने के लिए "नहीं" कहिए।'
+
+
+# --- Business Brain (Day 2, Phase 3). Needs a native speaker's review. --------------------------
+BRAIN_PERIOD_UNSUPPORTED = "मैं यह सिर्फ़ आज या इस हफ़्ते के लिए बता सकता हूँ। कुछ भी सेव नहीं हुआ।"
+BRAIN_OUTSTANDING_NONE = "अभी किसी ग्राहक पर कोई उधार नहीं है।"
+BRAIN_PROFIT_REASONS = {
+    "no_costing_method": "बेचे गए माल की लागत निकालने का कोई तरीका तय नहीं है",
+    "no_sales": "इस अवधि में कोई पक्की बिक्री नहीं है",
+    "sales_without_product_lines": "{count} बिक्री बिना सामान के दर्ज हुई",
+    "stock_without_recorded_cost": "{count} बेचे गए सामान का स्टॉक बिना लागत के दर्ज है",
+}
+
+
+def brain_period(kind: str, start: str, end: str) -> str:
+    return f"आज ({end})" if kind == "day" else f"इस हफ़्ते ({start} – {end})"
+
+
+def brain_sales_reply(rupees: Rupees, label: str, d: dict) -> str:
+    lines = [
+        f"{label} की बिक्री {rupees(d['net_sales_paise'])} ({d['sale_count']} बिक्री): नकद "
+        f"{rupees(d['net_cash_sales_paise'])}, UPI {rupees(d['net_upi_sales_paise'])}, उधार "
+        f"{rupees(d['net_credit_given_paise'])}",
+        f"मिली अदायगी {rupees(d['net_repayments_paise'])}।",
+    ]
+    if d["reversal_count"]:
+        lines.append(f"{d['reversal_count']} रिवर्सल पहले ही घटा दिए गए हैं।")
+    return "\n".join(lines)
+
+
+def brain_expenses_reply(rupees: Rupees, label: str, d: dict, categories: list[tuple[str, int]]) -> str:
+    if not d["total_expenses_paise"] and not d["expense_count"]:
+        lines = [f"{label} कोई खर्च दर्ज नहीं है।"]
+    else:
+        lines = [f"{label} का खर्च {rupees(d['total_expenses_paise'])} ({d['expense_count']}): नकद "
+                 f"{rupees(d['cash_expenses_paise'])}, UPI {rupees(d['upi_expenses_paise'])}"]
+        if categories:
+            lines.append("किस चीज़ पर: " + ", ".join(f"{name} {rupees(v)}" for name, v in categories))
+    if d["total_paid_to_suppliers_paise"]:
+        lines.append(f"खरीद के समय सप्लायर को दिया {rupees(d['total_paid_to_suppliers_paise'])}: यह माल की खरीद है, "
+                     "खर्च में नहीं गिना गया।")
+    return "\n".join(lines)
+
+
+def brain_money_reply(rupees: Rupees, label: str, d: dict) -> str:
+    return "\n".join([
+        f"{label}: नकद वसूली {rupees(d['cash_collected_paise'])}, UPI {rupees(d['upi_collected_paise'])} "
+        f"(कुल {rupees(d['total_collected_paise'])})",
+        f"खर्च {rupees(d['total_expenses_paise'])}, सप्लायर को दिया {rupees(d['total_paid_to_suppliers_paise'])}",
+        f"दर्ज शुद्ध आवक-जावक {rupees(d['net_total_movement_paise'])}। यह हाथ में नकद नहीं है।",
+    ])
+
+
+def _without(n: int) -> str:
+    return f"\n{n} बिक्री बिना सामान के दर्ज हुई, वे इसमें शामिल नहीं हैं।" if n else ""
+
+
+def brain_best_reply(rupees: Rupees, label: str, top: list[tuple[str, int, str]], without: int) -> str:
+    items = ", ".join(f"{name} {rupees(v)} ({qty})" for name, v, qty in top)
+    head = f"{label} सबसे ज़्यादा बिके (बराबरी, बिक्री की रकम से): " if len(top) > 1 else f"{label} सबसे ज़्यादा बिका (बिक्री की रकम से): "
+    return head + items + _without(without)
+
+
+def brain_best_none(label: str, without: int) -> str:
+    return f"{label} सामान वाली कोई पक्की बिक्री नहीं है, इसलिए मैं नहीं बता सकता कि सबसे ज़्यादा क्या बिका।" + _without(without)
+
+
+def brain_outstanding_reply(rupees: Rupees, total: int, count: int, top: list[tuple[str, int]]) -> str:
+    owed = ", ".join(f"{name} {rupees(v)}" for name, v in top)
+    return f"ग्राहकों पर कुल {rupees(total)} उधार है ({count} ग्राहक)। सबसे ज़्यादा: {owed}"
+
+
+def brain_profit_reply(label: str, reasons: list[tuple[str, int | None]]) -> str:
+    why = "; ".join(BRAIN_PROFIT_REASONS[code].format(count=n) for code, n in reasons)
+    return (f"मैं {label} का मुनाफ़ा नहीं निकाल सकता: बेचे गए माल की लागत भरोसेमंद तरीके से दर्ज नहीं है ({why})। "
+            "खरीद माल की खरीद है, बेचे गए माल की लागत नहीं, इसलिए मैं उसे मुनाफ़े के लिए इस्तेमाल नहीं करता।")
+
+
+# --- Day 2: Shop-specific Memory (product aliases, what I remember, forget) ---------------------
+# Native speaker's review needed.
+MEMORY_NOT_SAVED = "ठीक है, मैं इसे याद नहीं रखूँगा। कुछ भी सेव नहीं हुआ।"
+MEMORY_REASK = 'याद रखने के लिए "हाँ" कहिए, छोड़ने के लिए "नहीं"। पक्का करने तक कुछ भी सेव नहीं होगा।'
+MEMORY_ALIAS_INVALID = "यह सामान के नाम के रूप में सेव नहीं हो सकता। कृपया फिर से बताइए।"
+MEMORY_PRODUCT_GONE = "यह सामान अब चालू नहीं है, इसलिए कुछ भी सेव नहीं हुआ।"
+MEMORY_NONE = 'मुझे अभी कोई नाम याद नहीं है। सिखाइए, जैसे "noodles मतलब Maggi"।'
+FORGET_KEPT = "ठीक है, मैं इसे याद रखूँगा। कुछ भी हटाया नहीं गया।"
+FORGET_REASK = 'भूलने के लिए "हाँ" कहिए, रखने के लिए "नहीं"। पक्का करने तक कुछ भी नहीं हटेगा।'
+
+
+def ask_memory_alias(alias: str, product: str, code: str) -> str:
+    return (f'क्या मैं "{alias}" को {product} ({code}) का नाम याद रखूँ? '
+            'सेव करने के लिए "हाँ", छोड़ने के लिए "नहीं" कहिए। "हाँ" कहने तक कुछ भी सेव नहीं होगा।')
+
+
+def memory_alias_taken(alias: str, other: str) -> str:
+    return (f'"{alias}" पहले से दूसरे सामान ({other}) का नाम है, इसलिए इसे यहाँ इस्तेमाल नहीं कर सकते: '
+            "एक नाम से एक ही सामान मिलना चाहिए। कुछ भी सेव नहीं हुआ।")
+
+
+def memory_alias_saved(alias: str, product: str) -> str:
+    return f'सेव हो गया। अब मुझे याद रहेगा कि "{alias}" मतलब {product}।'
+
+
+def memory_alias_exists(alias: str, product: str) -> str:
+    return f'मुझे "{alias}" पहले से {product} के रूप में याद है। कुछ बदलने की ज़रूरत नहीं।'
+
+
+def memory_alias_is_product(alias: str, product: str) -> str:
+    return f'"{alias}" दूसरे सामान ({product}) का नाम है, इसलिए इसे यहाँ इस्तेमाल नहीं कर सकते। कुछ भी सेव नहीं हुआ।'
+
+
+def memory_alias_command(alias: str) -> str:
+    return f'"{alias}" जवाब, भुगतान या रकम का शब्द है, इसलिए यह सामान का नाम नहीं हो सकता। कुछ भी सेव नहीं हुआ।'
+
+
+def memory_product_not_found(text: str, suggestions: list[str]) -> str:
+    line = f'"{text}" नाम का कोई सामान नहीं मिला, इसलिए कुछ भी सेव नहीं हुआ।'
+    if suggestions:
+        line += " क्या आपका मतलब है: " + ", ".join(suggestions) + "? सही नाम के साथ फिर से कहिए।"
+    return line
+
+
+def memory_product_ambiguous(text: str, names: str) -> str:
+    return f'"{text}" नाम के एक से ज़्यादा सामान हैं: {names}। सही नाम के साथ फिर से कहिए। कुछ भी सेव नहीं हुआ।'
+
+
+def memory_header(products: int, customers: int) -> str:
+    return f"मुझे {products} सामान के नाम और {customers} ग्राहक की स्पेलिंग याद हैं:"
+
+
+def memory_product_line(alias: str, product: str, code: str) -> str:
+    return f'"{alias}" → {product} ({code})'
+
+
+def memory_customer_line(alias: str, full: str, code: str) -> str:
+    return f'"{alias}" → {full} ({code}), ग्राहक'
+
+
+def memory_more(count: int) -> str:
+    return f"…और {count} और।"
+
+
+def ask_forget(alias: str, owners: str) -> str:
+    return (f'क्या मैं "{alias}" ({owners}) भूल जाऊँ? भूलने के लिए "हाँ", रखने के लिए "नहीं" कहिए। '
+            '"हाँ" कहने तक कुछ भी नहीं हटेगा।')
+
+
+def forget_none(alias: str) -> str:
+    return f'मुझे "{alias}" नाम याद नहीं है। भूलने को कुछ नहीं है।'
+
+
+def forgot(alias: str) -> str:
+    return f'हो गया। मैंने "{alias}" भुला दिया।'

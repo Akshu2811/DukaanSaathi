@@ -21,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainError, NotFoundError
+from app.modules.audit import service as audit
 from app.modules.customers.models import Customer, CustomerAlias
 from app.modules.customers.normalize import (
     normalize_mobile,
@@ -112,6 +113,29 @@ def _new_alias(
         verified_at=now,
         created_at=now,
     )
+
+
+def _aliases(aliases: list[CustomerAlias]) -> list[dict[str, str]]:
+    return [{"name_part": a.name_part, "alias": a.alias} for a in aliases]
+
+
+def _audit(db: Session, customer: Customer, action: str, now: datetime, *, before: dict | None = None,
+           after: dict | None = None) -> None:
+    """An audit event for a customer change, in the caller's transaction (Round 3 Module 4)."""
+    audit.record(db, shop_id=customer.shop_id, action=action, entity_type="customer", entity_id=customer.id,
+                 now=now, before=before, after=after)
+
+
+def _flush(db: Session) -> None:
+    """Flush for new ids, mapping a mobile conflict exactly as `_commit` does."""
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ConflictError(
+            "MOBILE_ALREADY_REGISTERED",
+            "This mobile number is already registered to another customer.",
+        ) from exc
 
 
 def _commit(db: Session) -> None:
@@ -206,9 +230,15 @@ def register_customer(
             customer.aliases.append(alias)
     db.add(customer)
     if commit:
-        _commit(db)
+        _flush(db)
     else:
         db.flush()
+    _audit(db, customer, "customer.created", now, after={
+        "first_name": customer.first_name, "last_name": customer.last_name, "mobile": customer.mobile,
+        "aliases": _aliases(customer.aliases),
+    })
+    if commit:
+        _commit(db)
 
     warnings = (
         ["SAME_NAME_CUSTOMER_WITHOUT_MOBILE"] if any(c.mobile is None for c in same_name) else []
@@ -251,6 +281,8 @@ def update_customer(
             )
 
     previous_names = (("first", customer.first_name), ("last", customer.last_name))
+    before_fields = {"first_name": customer.first_name, "last_name": customer.last_name, "mobile": customer.mobile}
+    alias_count = len(customer.aliases)
     customer.first_name, customer.last_name = first_name, last_name
     customer.first_name_key, customer.last_name_key = first_key, last_key
     customer.mobile = mobile
@@ -263,6 +295,13 @@ def update_customer(
                 customer.aliases.append(previous)
     # An alias equal to the new canonical name is now redundant, but it stays: it was verified,
     # and removing it is the shopkeeper's choice (DELETE .../aliases/{id}).
+    old, new = audit.changes(before_fields, {"first_name": first_name, "last_name": last_name, "mobile": mobile})
+    added = customer.aliases[alias_count:]
+    if added:
+        new = new | {"aliases_added": _aliases(added)}
+    if old or new:
+        _flush(db)
+        _audit(db, customer, "customer.updated", now, before=old, after=new)
     _commit(db)
     return customer
 
@@ -290,21 +329,30 @@ def add_alias(
     created = _new_alias(customer, shop_id, name_part, alias, now)
     assert created is not None
     customer.aliases.append(created)
+    db.flush()
+    _audit(db, customer, "customer.alias_added", now,
+           after={"alias_id": created.id, "name_part": name_part, "alias": created.alias})
     if commit:
         db.commit()
-    else:
-        db.flush()
     return created
 
 
-def delete_alias(db: Session, shop_id: int, customer_id: int, alias_id: int) -> None:
+def delete_alias(
+    db: Session, shop_id: int, customer_id: int, alias_id: int, now: datetime, *, commit: bool = True
+) -> None:
     customer = get_customer(db, shop_id, customer_id)
     alias = next((a for a in customer.aliases if a.id == alias_id), None)
     if alias is None:
         raise NotFoundError("ALIAS_NOT_FOUND", f"Alias {alias_id} was not found.")
+    # The alias row is deleted (Round 2 behaviour, unchanged); the audit log keeps what it was.
+    _audit(db, customer, "customer.alias_removed", now,
+           before={"alias_id": alias.id, "name_part": alias.name_part, "alias": alias.alias})
     customer.aliases.remove(alias)
     db.delete(alias)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()  # the chat's forget turn (Day 2) commits once with its other changes
 
 
 # --- Listing -----------------------------------------------------------------------------

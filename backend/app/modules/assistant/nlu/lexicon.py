@@ -64,6 +64,41 @@ class Lexicon:
     spelling_words: frozenset[str] = field(default_factory=frozenset)
     honorifics: frozenset[str] = field(default_factory=frozenset)  # stripped from a spoken alias
     query_filler: frozenset[str] = field(default_factory=frozenset)  # never names in these requests
+    # --- Round 3 Module 1: stock questions ("How many Maggi packets are left?") ---
+    stock_words: frozenset[str] = field(default_factory=frozenset)  # stock / left / बचे / మిగిలాయి
+    low_words: frozenset[str] = field(default_factory=frozenset)  # low / कम / తక్కువ
+    product_words: frozenset[str] = field(default_factory=frozenset)  # products / सामान / సరుకులు
+    stock_filler: frozenset[str] = field(default_factory=frozenset)  # never a product name here
+    # --- Round 3 Module 2: purchases and expenses (L2) ---
+    # A purchase needs explicit buying language from the shop's side. Round 2 sale words such as
+    # "bought", "purchased" and "खरीदा" describe a CUSTOMER buying ("Ramesh bought goods"), so on
+    # their own they stay sale words. A purchase is: a first-person word near a buy verb ("I
+    # bought", "मैंने … खरीदे"), a word that is purchase-only ("restocked", "मंगाया", "కొన్నాను"), or
+    # a supplier word together with a buy verb.
+    first_person: frozenset[str] = field(default_factory=frozenset)
+    buy_verbs: frozenset[str] = field(default_factory=frozenset)
+    purchase_words: frozenset[str] = field(default_factory=frozenset)
+    supplier_words: frozenset[str] = field(default_factory=frozenset)
+    # The supplier's name: after "from" (English), or before "से" / "నుండి" (Hindi, Telugu).
+    supplier_before: frozenset[str] = field(default_factory=frozenset)
+    supplier_after: frozenset[str] = field(default_factory=frozenset)
+    # Expenses are Module 3: these words get a "not supported yet" reply, never a sale.
+    expense_words: frozenset[str] = field(default_factory=frozenset)
+    # Words that clearly describe selling to a customer. With purchase or expense words in the
+    # same message, the message is ambiguous and the assistant asks.
+    strong_sale_words: frozenset[str] = field(default_factory=frozenset)
+    # Day 2 (D-03): verbs where the speaker says they paid ("ఇచ్చాను", I gave). Hindi and English
+    # carry the person in a separate word (FIRST_PERSON), so their lists stay empty.
+    shop_pay_words: frozenset[str] = field(default_factory=frozenset)
+    # Day 2 (D-03): "spent", only counted with a first-person word ("I spent 200 on transport").
+    spend_verbs: frozenset[str] = field(default_factory=frozenset)
+    # Day 2 (D-03): answers to "a sale, a repayment, or an expense?" ("customer" alone is unclear).
+    expense_answer_words: frozenset[str] = field(default_factory=frozenset)
+    customer_answer_words: frozenset[str] = field(default_factory=frozenset)
+    # Answers to "a sale, a repayment, or an expense?" (clarification wording correction). A word
+    # for "customer" alone fits both a sale and a repayment, so it is asked again, never guessed.
+    sale_answer_words: frozenset[str] = field(default_factory=frozenset)
+    repayment_answer_words: frozenset[str] = field(default_factory=frozenset)
     # Romanized words that point to this language when a message is in Latin script.
     hints: frozenset[str] = field(default_factory=frozenset)
     # Romanized words used only in this language (mostly question words, which come in short
@@ -121,8 +156,29 @@ EN = Lexicon(
     zero_words=frozenset({"nothing", "none", "zero", "no", "nil"}),
     all_words=frozenset({"all", "full", "fully", "everything", "complete", "whole"}),
     # "give" as in "Give me today's summary" (it was read as a customer named Give).
+    # "which" as in "Which products are running low?" (it was read as a customer named Which).
     question_words=frozenset({"how", "much", "what", "whats", "what's", "show", "tell", "check",
-                              "list", "see", "view", "give"}),
+                              "list", "see", "view", "give", "which"}),
+    stock_words=frozenset({"stock", "stocks", "left", "inventory", "available"}),
+    first_person=frozenset({"i", "i've", "ive", "we", "we've", "weve"}),
+    buy_verbs=frozenset({"bought", "buy", "purchased", "purchase", "ordered", "got"}),
+    purchase_words=frozenset({"restock", "restocked", "restocking", "replenished"}),
+    supplier_words=frozenset({"supplier", "suppliers", "wholesaler", "wholesale", "distributor",
+                              "stockist", "vendor", "dealer", "agency", "mandi"}),
+    supplier_after=frozenset({"from"}),
+    expense_words=frozenset({"expense", "expenses", "rent", "salary", "salaries", "wages",
+                             "electricity", "kharcha", "kharch"}),
+    spend_verbs=frozenset({"spent", "spend"}),
+    expense_answer_words=frozenset({"expense", "expenses", "kharcha"}),
+    customer_answer_words=frozenset({"customer", "customers"}),
+    sale_answer_words=frozenset({"sale", "sales", "sold"}),
+    repayment_answer_words=frozenset({"repayment", "repaid", "payment", "udhaar", "dues"}),
+    strong_sale_words=frozenset({"sold", "sell", "sells", "selling", "sale", "took", "takes",
+                                 "taken", "customer"}),
+    low_words=frozenset({"low", "finishing", "reorder", "shortage"}),
+    product_words=frozenset({"product", "products", "item", "items", "goods", "things", "stuff"}),
+    stock_filler=frozenset({"running", "still", "any", "there", "our", "out", "many", "much",
+                            "quantity", "level", "levels", "remaining", "we", "got"}),
     balance_words=frozenset({"balance", "owe", "owes", "owed", "owing", "outstanding", "dues",
                              "due", "udhaar", "udhar", "baaki", "baki", "pending"}),
     history_words=frozenset({"history", "transactions", "transaction", "statement", "ledger",
@@ -244,7 +300,33 @@ HI = Lexicon(
                          "sab", "saara", "sare"}),
     question_words=frozenset({"कितना", "कितनी", "कितने", "क्या", "बताओ", "बताइए", "बताइये", "दिखाओ",
                               "दिखाइए", "kitna", "kitni", "kitne", "kya", "batao", "bataiye", "dikhao",
-                              "dikhaiye"}),
+                              "dikhaiye", "कौन", "कौनसे", "कौनसा", "कौनसी", "kaun", "kaunse", "kaunsa",
+                              "kaunsi"}),
+    first_person=frozenset({"मैंने", "मैने", "हमने", "maine", "mainne", "humne", "hamne"}),
+    buy_verbs=frozenset({"खरीदा", "ख़रीदा", "खरीदे", "ख़रीदे", "खरीदी", "ख़रीदी", "लिया", "लिए", "ली",
+                         "kharida", "kharide", "kharidi", "liya", "liye"}),
+    purchase_words=frozenset({"मंगाया", "मंगाए", "मंगाई", "मँगाया", "मंगवाया", "मंगवाए", "mangaya",
+                              "mangaye", "mangai", "mangwaya", "mangwaye"}),
+    supplier_words=frozenset({"सप्लायर", "होलसेल", "थोक", "थोकवाले", "डीलर", "मंडी", "supplier",
+                              "wholesale", "wholesaler", "thok", "dealer", "mandi"}),
+    supplier_before=frozenset({"से", "se"}),
+    expense_words=frozenset({"खर्च", "खर्चा", "ख़र्च", "ख़र्चा", "किराया", "बिजली", "तनख्वाह",
+                             "तनख़्वाह", "वेतन", "kharcha", "kharch", "kiraya", "bijli", "tankhwah",
+                             "vetan", "इलेक्ट्रिसिटी"}),
+    expense_answer_words=frozenset({"खर्च", "खर्चा", "ख़र्च", "ख़र्चा", "kharch", "kharcha"}),
+    customer_answer_words=frozenset({"ग्राहक", "grahak"}),
+    sale_answer_words=frozenset({"बिक्री", "bikri", "बेचा", "becha"}),
+    repayment_answer_words=frozenset({"भुगतान", "bhugtan", "बकाया", "bakaya", "उधार", "udhaar"}),
+    strong_sale_words=frozenset({"बेचा", "बेची", "बेचे", "बिक्री", "ग्राहक", "becha", "bechi", "beche",
+                                 "bikri", "grahak"}),
+    stock_words=frozenset({"स्टॉक", "बचा", "बचे", "बची", "मौजूद", "उपलब्ध", "stock", "bacha", "bache",
+                           "bachi", "maujood", "uplabdh"}),
+    low_words=frozenset({"कम", "ख़त्म", "खत्म", "ख़तम", "खतम", "kam", "khatam", "khatm"}),
+    product_words=frozenset({"सामान", "माल", "चीज़ें", "चीजें", "आइटम", "saman", "saaman", "maal",
+                             "cheezein", "cheezen", "items"}),
+    stock_filler=frozenset({"रहा", "रहे", "रही", "हो", "गया", "गए", "गई", "अब", "अभी", "और", "कितना",
+                            "raha", "rahe", "rahi", "ho", "gaya", "gaye", "gayi", "ab", "aur", "hone",
+                            "होने", "वाला", "वाले", "wala", "wale", "सा", "से", "सी", "sa", "se", "si"}),
     balance_words=frozenset({"बकाया", "बाकी", "बाक़ी", "उधार", "उधारी", "बैलेंस", "bakaya", "baaki",
                              "baki", "udhaar", "udhar", "udhaari", "balance"}),
     history_words=frozenset({"इतिहास", "लेनदेन", "हिसाब", "खाता", "itihas", "lenden", "hisaab",
@@ -262,7 +344,7 @@ HI = Lexicon(
     alias_after=_p("भी कहते हैं", "भी कहते है", "भी बोलते हैं", "भी बोलते है", "कहते हैं", "बोलते हैं",
                    "bhi kehte hain", "bhi kehte hai", "bhi kahte hain", "bhi kahte hai",
                    "bhi bolte hain", "bhi bolte hai", "kehte hain", "kahte hain", "bolte hain"),
-    strong_hints=frozenset({"kitna", "kitni", "kitne", "batao", "dikhao", "hui", "aaj", "kehte",
+    strong_hints=frozenset({"kitna", "kitni", "kitne", "batao", "dikhao", "hui", "aaj", "kehte", "matlab", "bhool",
                             "kahte", "bolte", "yaad", "rakho", "naya", "jodo", "hisaab", "grahak"}),
     remember_words=frozenset({"याद", "yaad"}),
     spelling_words=frozenset({"स्पेलिंग", "नाम", "naam", "spelling"}),
@@ -354,7 +436,34 @@ TE = Lexicon(
                          "antha"}),
     question_words=frozenset({"ఎంత", "ఎన్ని", "ఏమిటి", "చూపించు", "చూపించండి", "చెప్పు", "చెప్పండి",
                               "entha", "enta", "enni", "chupinchu", "chupinchandi", "cheppu",
-                              "cheppandi"}),
+                              "cheppandi", "ఏవి", "ఏది", "evi", "edi"}),
+    first_person=frozenset({"నేను", "మేము", "మేం", "nenu", "memu"}),
+    buy_verbs=frozenset({"కొన్నాను", "కొన్నాము", "కొన్నాం", "కొనుగోలు", "తెచ్చాను", "konnanu",
+                         "konnamu", "techanu", "tecchanu"}),
+    # Telugu verbs carry the person: "కొన్నాను" is "I bought" ("కొన్నాడు", he bought, is a sale).
+    purchase_words=frozenset({"కొన్నాను", "కొన్నాము", "కొన్నాం", "తెప్పించాను", "konnanu", "konnamu",
+                              "teppinchanu"}),
+    supplier_words=frozenset({"సప్లయర్", "సప్లైయర్", "హోల్‌సేల్", "హోల్సేల్", "డీలర్", "మండీ",
+                              "supplier", "wholesale", "dealer"}),
+    supplier_before=frozenset({"నుండి", "నుంచి", "దగ్గర", "nundi", "nunchi", "daggara"}),
+    expense_words=frozenset({"ఖర్చు", "ఖర్చులు", "అద్దె", "కరెంటు", "కరెంట్", "జీతం", "జీతాలు",
+                             "kharchu", "adde", "jeetham", "jeetam",
+                             # D-09: the English loanword, as Telugu speakers write it
+                             "ఎలక్ట్రిసిటీ", "ఎలక్ట్రిసిటి", "ఎలెక్ట్రిసిటీ"}),
+    shop_pay_words=frozenset({"ఇచ్చాను", "ఇచ్చాము", "ఇచ్చాం", "కట్టాను", "కట్టాము", "కట్టాం", "చెల్లించాను",
+                              "ichanu", "icchanu", "kattanu", "chellinchanu"}),
+    expense_answer_words=frozenset({"ఖర్చు", "ఖర్చే", "kharchu"}),
+    customer_answer_words=frozenset({"కస్టమర్", "కస్టమరే", "customer"}),
+    sale_answer_words=frozenset({"అమ్మకం", "అమ్మకమే", "ammakam"}),
+    repayment_answer_words=frozenset({"బాకీ", "బాకీనే", "baaki", "చెల్లింపు", "chellimpu"}),
+    strong_sale_words=frozenset({"అమ్మాను", "అమ్మకం", "అమ్మేశాను", "కస్టమర్", "ammanu", "ammakam"}),
+    stock_words=frozenset({"స్టాక్", "మిగిలి", "మిగిలింది", "మిగిలాయి", "మిగిలున్నాయి", "stock",
+                           "migili", "migilindi", "migilayi"}),
+    low_words=frozenset({"తక్కువ", "తక్కువగా", "takkuvaga", "అయిపోతున్నాయి", "అయిపోయాయి", "అయిపోతుంది", "అయిపోయింది",
+                         "takkuva", "aipotunnayi", "aipoyayi", "aipotundi", "aipoyindi"}),
+    product_words=frozenset({"సరుకులు", "సరుకు", "వస్తువులు", "ప్రొడక్ట్స్", "sarukulu", "saruku",
+                             "vastuvulu", "products", "items"}),
+    stock_filler=frozenset({"ఇంకా", "ఉన్నాయి", "ఉంది", "inka", "unnayi", "undi", "ఎన్ని", "enni"}),
     balance_words=frozenset({"బాకీ", "బాకి", "అప్పు", "బ్యాలెన్స్", "బకాయి", "baaki", "baki", "appu",
                              "balance", "bakaayi"}),
     history_words=frozenset({"చరిత్ర", "లావాదేవీలు", "లెక్క", "లెక్కలు", "ఖాతా", "charitra",
@@ -372,7 +481,7 @@ TE = Lexicon(
     alias_after=_p("అని పిలుస్తాం", "అని పిలుస్తాము", "అని పిలుస్తారు", "అని అంటాం", "అని అంటాము",
                    "ani pilustam", "ani pilustaam", "ani pilustamu", "ani pilustaamu",
                    "ani pilustaru", "ani antam", "ani antamu"),
-    strong_hints=frozenset({"entha", "enta", "undi", "chupinchu", "chupinchandi", "ivala", "ivvala",
+    strong_hints=frozenset({"entha", "enta", "undi", "chupinchu", "chupinchandi", "ivala", "ivvala", "ante", "marchipo",
                             "eeroju", "cheppu", "cheppandi", "pilustam", "pilustaamu", "gurtupettuko",
                             "kotha", "lavadevilu"}),
     remember_words=frozenset({"గుర్తుపెట్టుకో", "గుర్తుంచుకో", "గుర్తు", "gurtupettuko", "gurtunchuko",
@@ -451,3 +560,149 @@ REMEMBER_WORDS = _union("remember_words")
 SPELLING_WORDS = _union("spelling_words")
 HONORIFICS = _union("honorifics")
 QUERY_FILLER = _union("query_filler")
+STOCK_WORDS = _union("stock_words")
+FIRST_PERSON = _union("first_person")
+BUY_VERBS = _union("buy_verbs")
+PURCHASE_WORDS = _union("purchase_words")
+SUPPLIER_WORDS = _union("supplier_words")
+SUPPLIER_BEFORE = _union("supplier_before")
+SUPPLIER_AFTER = _union("supplier_after")
+EXPENSE_WORDS = _union("expense_words")
+STRONG_SALE_WORDS = _union("strong_sale_words")
+SHOP_PAY_WORDS = _union("shop_pay_words")
+SPEND_VERBS = _union("spend_verbs")
+EXPENSE_ANSWER_WORDS = _union("expense_answer_words")
+CUSTOMER_ANSWER_WORDS = _union("customer_answer_words")
+SALE_ANSWER_WORDS = _union("sale_answer_words")
+REPAYMENT_ANSWER_WORDS = _union("repayment_answer_words")
+CLARIFY_ANSWER_WORDS = EXPENSE_ANSWER_WORDS | CUSTOMER_ANSWER_WORDS | SALE_ANSWER_WORDS | REPAYMENT_ANSWER_WORDS
+LOW_WORDS = _union("low_words")
+PRODUCT_WORDS = _union("product_words")
+STOCK_FILLER = _union("stock_filler")
+# Grocery words that the lists above treat as stop words (so they are never customer names).
+# In a stock question they are the product: "How much rice is left?".
+GROCERY_WORDS = frozenset({
+    "rice", "sugar", "oil", "dal", "milk", "atta", "soap", "tea",
+    "चावल", "चीनी", "तेल", "दाल", "दूध", "आटा", "chawal", "cheeni", "tel", "doodh", "aata",
+    "బియ్యం", "చక్కెర", "నూనె", "పప్పు", "పాలు",
+})  # fmt: skip
+
+# Round 3 Module 2: words that make an amount a unit price ("15 each", "15 per packet",
+# "15 रुपये प्रति पैकेट", "15 రూపాయల చొప్పున"). Such an amount is never taken as the sale total.
+# Hindi and Telugu entries need a native speaker's review.
+UNIT_PRICE_WORDS = frozenset({
+    "each", "apiece", "per", "ea",
+    "प्रति", "हरेक", "prati",
+    "చొప్పున", "ఒక్కొక్కటి", "ఒక్కోటి", "choppuna", "okkokkati",
+})  # fmt: skip
+
+
+# --- Round 3 Module 3: expense categories ----------------------------------------------------
+# Words that name an expense category, in every language (the scripts don't overlap). They only
+# choose the category once a message is already an expense (EXPENSE_WORDS above starts it) or
+# while the chat asks for the category; they never start an expense on their own, so the Round 2
+# intent baseline is unchanged. Two categories in one message are asked about, never guessed.
+# Day 2 (D-03, nlu/rules.py): with the shop paying or spending ("I spent 200 on transport",
+# "ఆటో కి 200 ఇచ్చాను") a category word does start an expense; with an unspecified "paid / gave"
+# the message is ambiguous and the chat asks. A name is set aside for a category only in an
+# expense or in that ambiguous pattern; "Auto Ramesh 500" and "auto 200" keep the Round 2 name.
+EXPENSE_CATEGORY_WORDS: dict[str, frozenset[str]] = {
+    "rent": frozenset({"rent", "kiraya", "किराया", "adde", "అద్దె"}),
+    "electricity": frozenset({"electricity", "current", "power", "bijli", "बिजली", "కరెంటు", "కరెంట్", "karentu",
+                              "इलेक्ट्रिसिटी", "ఎలక్ట్రిసిటీ", "ఎలక్ట్రిసిటి", "ఎలెక్ట్రిసిటీ"}),  # D-09
+    "salary": frozenset({"salary", "salaries", "wages", "wage", "tankhwah", "तनख्वाह", "तनख़्वाह", "वेतन", "vetan",
+                         "jeetham", "jeetam", "జీతం", "జీతాలు"}),
+    "transport": frozenset({"transport", "auto", "delivery", "petrol", "diesel", "freight", "ट्रांसपोर्ट", "भाड़ा",
+                            "ఆటో", "రవాణా", "ట్రాన్స్‌పోర్ట్"}),
+    "maintenance": frozenset({"repair", "repairs", "maintenance", "मरम्मत", "रिपेयर", "రిపేర్", "మరమ్మతు"}),
+    "supplies": frozenset({"supplies", "packing", "bags", "stationery", "पैकिंग", "థైలీలు", "ప్యాకింగ్"}),
+    "other": frozenset({"other", "others", "misc", "अन्य", "दूसरा", "ఇతర", "ఇతరాలు"}),
+}  # fmt: skip
+# Every category word, compared without zero-width (non-)joiners: the tokenizer splits a word at
+# U+200C, so "ట్రాన్స్‌పోర్ట్" is matched in its joined form (nlu/rules.py `category_forms`).
+CATEGORY_WORDS_JOINED: dict[str, frozenset[str]] = {
+    c: frozenset(w.replace("\u200c", "").replace("\u200d", "") for w in said)
+    for c, said in EXPENSE_CATEGORY_WORDS.items()
+}
+ALL_CATEGORY_WORDS = frozenset().union(*CATEGORY_WORDS_JOINED.values())
+
+
+# --- Day 2, Phase 3: Business Brain questions (read-only) -------------------------------------
+# Used only by nlu/brain.py, and only in messages without an amount. Hindi and Telugu entries
+# need a native speaker's review.
+WEEK_WORDS = frozenset({
+    "week", "weekly", "week's",
+    "हफ्ते", "हफ़्ते", "हफ्ता", "हफ़्ता", "सप्ताह", "hafte", "hafta", "saptah",
+    "వారం", "వారంలో", "vaaram", "varam",
+})  # fmt: skip
+# Periods Business Brain does not answer for: the reply says "today or this week" instead.
+OTHER_PERIOD_WORDS = frozenset({
+    "month", "monthly", "year", "yearly", "tomorrow", "yesterday", "next", "last",
+    "महीने", "महीना", "साल", "कल", "पिछले", "अगले", "mahine", "mahina", "saal", "kal", "pichhle", "agle",
+    "నెల", "నెలలో", "సంవత్సరం", "రేపు", "నిన్న", "గత", "వచ్చే", "nela", "repu", "ninna",
+})  # fmt: skip
+PROFIT_WORDS = frozenset({
+    "profit", "profits", "profitable", "loss", "margin",
+    "मुनाफा", "मुनाफ़ा", "लाभ", "फायदा", "फ़ायदा", "नुकसान", "munafa", "labh", "fayda", "faayda", "nuksan",
+    "లాభం", "లాభాలు", "నష్టం", "labham", "laabham", "nashtam",
+})  # fmt: skip
+MOST_WORDS = frozenset({
+    "most", "best", "top", "highest",
+    "सबसे", "sabse",
+    "ఎక్కువగా", "ఎక్కువ", "ekkuvaga", "ekkuva",
+})  # fmt: skip
+SOLD_FORM_WORDS = frozenset({  # "sold" forms beyond sales_topic_words
+    "seller", "sellers", "selling",
+    "बिकी", "बिके", "बिक", "बिकता", "biki", "bike",
+    "అమ్ముడైంది", "అమ్ముడైనది", "అమ్ముడైన", "అమ్ముడుపోయింది", "అమ్ముడయ్యింది", "ammudaindi",
+})  # fmt: skip
+ALL_CUSTOMER_WORDS = frozenset({
+    "customers", "everyone", "everybody", "all",
+    "ग्राहकों", "कस्टमरों", "सब", "सभी", "सबका", "grahakon", "sab", "sabhi",
+    "కస్టమర్లు", "కస్టమర్లందరూ", "అందరూ", "అందరి", "customerlu", "andaru",
+})  # fmt: skip
+BRAIN_EXPENSE_WORDS = frozenset({
+    "expense", "expenses", "spending", "spend", "spent", "kharcha",
+    "खर्च", "खर्चा", "खर्चे", "ख़र्च", "ख़र्चा", "ख़र्चे", "kharch", "kharche",
+    "ఖర్చు", "ఖర్చులు", "kharchu", "kharchulu",
+})  # fmt: skip
+MONEY_FLOW_WORDS = frozenset({
+    "income", "inflow", "outflow", "cashflow",
+    "आमदनी", "आमदनी", "aamdani", "amdani",
+    "ఆదాయం", "aadaayam", "adayam",
+})  # fmt: skip
+# "how many" words: a count of one product sold is not a shop-wide question (not answered here).
+COUNT_WORDS = frozenset({"many", "कितने", "kitne", "ఎన్ని", "enni"})
+
+
+# --- Day 2: Shop-specific Memory (nlu/requests.py `_memory_request`) ---------------------------
+# Used only in messages without an amount. Hindi and Telugu entries need a native speaker's review.
+# "<alias> means <product>": the word between the new name and the product it names.
+MEANS_WORDS = frozenset({
+    "means",
+    "मतलब", "यानी", "यानि", "matlab", "matlb", "yaani", "yani",
+    "అంటే", "ante", "antey",
+})  # fmt: skip
+# Words that ask what the shop has taught the assistant ("What do you remember?").
+MEMORY_WORDS = frozenset({
+    "remember", "remembered", "memory", "memories",
+    "याद", "yaad",
+    "గుర్తు", "గుర్తుంచుకున్న", "గుర్తుంచుకున్నవి", "గుర్తుపెట్టుకున్న", "గుర్తున్నవి", "gurtu", "gurthu",
+})  # fmt: skip
+MEMORY_SHOW_WORDS = frozenset({
+    "what", "show", "list", "tell",
+    "क्या", "दिखाओ", "दिखाइए", "दिखाएं", "बताओ", "बताइए", "kya", "dikhao", "batao",
+    "ఏమి", "ఏం", "ఏమేమి", "చూపించు", "చూపించండి", "చూపు", "చెప్పు", "emi", "chupinchu", "cheppu",
+})  # fmt: skip
+# "forget <alias>" (English, the word first) and "<alias> भूल जाओ" / "<alias> మర్చిపో" (after).
+FORGET_BEFORE = frozenset({"forget", "unlearn"})
+FORGET_AFTER: Phrases = _p(
+    "भूल जाओ", "भूल जाइए", "भूल जाएं", "भूलो", "bhool jao", "bhul jao", "bhool jaao", "bhul jaao", "bhoolo",
+    "మర్చిపో", "మర్చిపోండి", "మర్చిపోవు", "marchipo", "marchipondi",
+)
+# Words around an alias or a product name that are never part of it.
+MEMORY_FILLER = frozenset({
+    "please", "pls", "the", "a", "an", "about", "word", "name", "alias", "now", "this", "that", "it",
+    "का", "की", "के", "को", "नाम", "ka", "ki", "ke", "ko", "naam",
+    "ని", "పేరు", "peru",
+})  # fmt: skip

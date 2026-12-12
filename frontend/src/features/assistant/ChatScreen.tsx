@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ApiError,
   cancelAssistantAction,
+  cancelAssistantExpense,
+  cancelAssistantPurchase,
   confirmAssistantAction,
+  confirmAssistantExpense,
+  confirmAssistantPurchase,
   createConversation,
   getConversation,
   sendAssistantMessage,
@@ -26,32 +30,16 @@ import { useVoicePlayback } from '../voice/useVoicePlayback.ts'
 import { AssistantResultCard } from './AssistantResultCard.tsx'
 import { ChoiceCards } from './ChoiceCards.tsx'
 import { PendingActionCard } from './PendingActionCard.tsx'
+import { PendingExpenseCard } from './PendingExpenseCard.tsx'
+import { PendingPurchaseCard } from './PendingPurchaseCard.tsx'
 import { ProposalCard } from './ProposalCard.tsx'
+import { storeConversationId, storedConversationId } from '../../lib/conversationStorage.ts'
 
 /** Offers answered with a customer card; the others belong to a proposal card. */
 const CUSTOMER_OFFERS: AssistantOffer['type'][] = ['candidate', 'suggestion', 'verify_namesake']
 
-const STORAGE_KEY = 'dukaansaathi.conversation'
-
-function storedId(): number | null {
-  try {
-    const value = Number(window.localStorage.getItem(STORAGE_KEY))
-    return Number.isInteger(value) && value > 0 ? value : null
-  } catch {
-    return null
-  }
-}
-
-function storeId(id: number): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, String(id))
-  } catch {
-    // Storage can be blocked; the conversation still works for this page view.
-  }
-}
-
 async function openConversation(): Promise<AssistantConversation> {
-  const id = storedId()
+  const id = storedConversationId()
   if (id !== null) {
     try {
       return await getConversation(id)
@@ -60,7 +48,7 @@ async function openConversation(): Promise<AssistantConversation> {
     }
   }
   const created = await createConversation()
-  storeId(created.id)
+  storeConversationId(created.id)
   return created
 }
 
@@ -80,11 +68,11 @@ interface Props {
 /**
  * The assistant turns of a reply that may be spoken: the new ones, and only when the reply
  * leaves nothing waiting for confirmation. Turns are not marked as previews, so a reply that
- * shows or keeps a pending sale or payment is never spoken (neither its preview nor its
+ * shows or keeps a pending sale, payment, purchase or expense is never spoken (neither its preview nor its
  * "say yes to save" prompt). History loaded with the page is never classified.
  */
 function speakableTurns(before: AssistantConversation, after: AssistantConversation): number[] {
-  if (after.pending_action !== null) return []
+  if (after.pending_action !== null || after.pending_purchase || after.pending_expense) return []
   const known = new Set(before.turns.map((turn) => turn.id))
   return after.turns.filter((turn) => turn.role === 'assistant' && !known.has(turn.id)).map((turn) => turn.id)
 }
@@ -160,6 +148,8 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
       setConversation(reply.conversation)
       setResult(reply.result ?? null)
       if (reply.transaction && !reply.replayed) onSaved?.()
+      if (reply.purchase_result && !reply.purchase_result.replayed) onSaved?.()
+      if (reply.expense_result && !reply.expense_result.replayed) onSaved?.()
       if (voiceOutput) {
         playback.stop() // a new answer: the previous reply stops talking
         const eligible = speakableTurns(conversation, reply.conversation)
@@ -245,7 +235,7 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
     setError(null)
     try {
       const created = await createConversation()
-      storeId(created.id)
+      storeConversationId(created.id)
       setConversation(created)
       setResult(null)
     } catch (err) {
@@ -258,6 +248,8 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
   if (!conversation) return error ? <ErrorBanner error={error} /> : <Loading />
 
   const action = conversation.pending_action
+  const purchase = conversation.pending_purchase ?? null
+  const expense = conversation.pending_expense ?? null
   return (
     <section className="flex flex-col gap-3" aria-label={t.assistant}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -335,6 +327,22 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
           busy={busy}
           onConfirm={() => void run(() => confirmAssistantAction(action.id))}
           onCancel={() => void run(() => cancelAssistantAction(action.id))}
+        />
+      )}
+      {purchase && (
+        <PendingPurchaseCard
+          action={purchase}
+          busy={busy}
+          onConfirm={() => void run(() => confirmAssistantPurchase(purchase.id))}
+          onCancel={() => void run(() => cancelAssistantPurchase(purchase.id))}
+        />
+      )}
+      {expense && (
+        <PendingExpenseCard
+          action={expense}
+          busy={busy}
+          onConfirm={() => void run(() => confirmAssistantExpense(expense.id))}
+          onCancel={() => void run(() => cancelAssistantExpense(expense.id))}
         />
       )}
       <ErrorBanner error={error} />

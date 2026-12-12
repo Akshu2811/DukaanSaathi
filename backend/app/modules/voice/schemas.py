@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.languages import LanguageCode
+from app.core.limits import StrictDbId
 
 
 class SpeechIn(BaseModel):
@@ -9,7 +10,7 @@ class SpeechIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    turn_id: StrictInt = Field(gt=0)
+    turn_id: StrictDbId = Field(gt=0)
 
 
 class TranscriptionOut(BaseModel):

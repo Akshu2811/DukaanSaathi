@@ -6,8 +6,10 @@ from pydantic import BaseModel, Field
 
 from app.core.clock import Now
 from app.core.db import DbSession
+from app.core.limits import CalendarDate
 from app.modules.customers.schemas import CustomerBrief
 from app.modules.customers.service import customers_with_outstanding
+from app.modules.reports import finances as finance_service
 from app.modules.reports import service
 from app.modules.shops.deps import ShopId
 
@@ -68,7 +70,7 @@ def daily_report(
     db: DbSession,
     shop_id: ShopId,
     now: Now,
-    day: Annotated[date | None, Query(alias="date")] = None,
+    day: Annotated[CalendarDate | None, Query(alias="date")] = None,
 ) -> DailySummaryOut:
     timezone = request.app.state.settings.business_timezone
     summary = service.daily_summary(
@@ -85,3 +87,53 @@ def outstanding_customers(
         OutstandingCustomerOut(customer=CustomerBrief.model_validate(c), balance_paise=balance)
         for c, balance in customers_with_outstanding(db, shop_id, limit=limit)
     ]
+
+
+class FinancesOut(BaseModel):
+    """Money recorded in and out over a period (Round 3 Module 3). Net figures are recorded
+    movements, not a cash balance: this is never "cash in hand". There is no profit figure."""
+
+    date_from: date = Field(serialization_alias="from")
+    date_to: date = Field(serialization_alias="to")
+    timezone: str
+    cash_collected_paise: int = Field(description="Net cash from sales and repayments (same as the daily summary).")
+    upi_collected_paise: int = Field(description="Net UPI from sales and repayments, declared (not verified).")
+    total_collected_paise: int
+    credit_given_paise: int = Field(description="Net credit (udhaar) given. Not money collected.")
+    cash_expenses_paise: int
+    upi_expenses_paise: int
+    total_expenses_paise: int
+    expense_count: int = Field(description="Expenses in the period that were not reversed.")
+    expenses_by_category: dict[str, int] = Field(description="Net expense amount per category, every category listed.")
+    cash_paid_to_suppliers_paise: int = Field(description="Paid to suppliers in cash at purchase time.")
+    upi_paid_to_suppliers_paise: int = Field(description="Paid to suppliers by UPI at purchase time (declared).")
+    total_paid_to_suppliers_paise: int
+    purchases_total_paise: int = Field(description="Value of goods bought, paid or not.")
+    purchases_unpaid_paise: int = Field(description="Part of the period's purchases left unpaid.")
+    purchase_count: int = Field(description="Purchases in the period that were not reversed.")
+    net_cash_movement_paise: int = Field(
+        description="Cash collected - cash expenses - cash paid to suppliers. Recorded movement only; not cash in hand."
+    )
+    net_upi_movement_paise: int = Field(description="The same for UPI (declared amounts).")
+    net_total_movement_paise: int
+    customers_owe_paise: int = Field(description="Total customer credit owed to the shop right now.")
+    customers_with_outstanding: int
+    owed_to_suppliers_paise: int = Field(
+        description="Unpaid purchase amounts right now, as recorded at purchase time (no later supplier payments)."
+    )
+
+
+@router.get("/reports/finances", response_model=FinancesOut, response_model_by_alias=True)
+def finances_report(
+    request: Request,
+    db: DbSession,
+    shop_id: ShopId,
+    now: Now,
+    date_from: Annotated[CalendarDate | None, Query(alias="from")] = None,
+    date_to: Annotated[CalendarDate | None, Query(alias="to")] = None,
+) -> FinancesOut:
+    timezone = request.app.state.settings.business_timezone
+    today = service.business_date(now, timezone)
+    end = date_to or today
+    start = date_from or (end if date_to else today)
+    return FinancesOut(**finance_service.finances(db, shop_id, start, end, timezone).__dict__)

@@ -252,3 +252,31 @@ def test_preview_saved_before_2u_still_confirms_as_cash(
     db.commit()
     tx = chat.confirm(action.id)["transaction"]
     assert (tx["repayment_paise"], tx["repayment_method"]) == (10_000, "cash")
+
+
+def test_stored_repayment_preview_without_any_method_is_refused_not_saved_as_cash(
+    client: TestClient, db: Session, ravi: dict, clock: FakeClock
+) -> None:
+    """QA D-01 (Day 2): if neither the payload nor the preview the shopkeeper saw names a method,
+    confirming saves nothing."""
+    chat = Chat(client)
+    before = ledger_count(client)
+    action = pending.create(
+        db,
+        shop_id=1,
+        conversation_id=chat.id,
+        kind="repayment",
+        payload={"customer_id": ravi["id"], "amount_paise": 10_000, "note": None, "identity_confirmed": False},
+        preview={"customer": None, "amount_paise": 10_000,
+                 "balance_before_paise": 200_000, "balance_after_paise": 190_000},
+        evidence={"repayment": {"paise": 10_000, "source": "explicit", "text": "paid 100"}},
+        now=clock(),
+        ttl_seconds=600,
+    )
+    db.commit()
+    response = chat.confirm(action.id)
+    assert response["transaction"] is None and response["result"] is None
+    assert response["conversation"]["turns"][-1]["text"] == "A payment is either cash or UPI."
+    assert response["conversation"]["pending_action"] is None
+    assert ledger_count(client) == before
+    assert balance(client, ravi["id"]) == 200_000

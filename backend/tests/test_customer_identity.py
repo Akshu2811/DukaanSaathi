@@ -426,6 +426,7 @@ def test_duplicate_name_repayment_is_blocked_until_verified(client: TestClient) 
         json={
             "customer_id": first["id"],
             "amount_paise": 1_000,
+            "method": "cash",
             "identity_confirmed": True,
             "confirmed": True,
             "idempotency_key": new_key(),

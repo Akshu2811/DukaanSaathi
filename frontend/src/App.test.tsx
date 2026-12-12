@@ -27,6 +27,7 @@ function routes(conversationLanguage: string) {
   return mockApi({
     'GET /health': { body: health },
     'GET /capabilities': { body: capabilities },
+    'GET /auth/me': { body: { user_id: 1, username: 'ramesh', shop_id: 1, shop_name: 'My Shop' } },
     'GET /reports/daily': { body: summary },
     'GET /reports/outstanding': { body: [] },
     'POST /assistant/conversations': { status: 201, body: empty(conversationLanguage) },

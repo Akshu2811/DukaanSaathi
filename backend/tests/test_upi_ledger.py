@@ -129,9 +129,48 @@ def test_repayment_methods(client: TestClient, ramesh: dict, method: str) -> Non
     assert balance(client, ramesh["id"]) == 600
 
 
-def test_repayment_without_method_is_cash(client: TestClient, ramesh: dict) -> None:
+def test_repayment_without_method_is_refused_not_saved_as_cash(client: TestClient, ramesh: dict) -> None:
+    """QA D-01 (Day 2): the method is never assumed. Preview and save both refuse a missing one."""
     sale(client, customer_id=ramesh["id"], total=1000, cash=0)
-    assert repay(client, customer_id=ramesh["id"], amount=400)["transaction"]["repayment_method"] == "cash"
+    preview = client.post("/api/ledger/repayments/preview", json={"customer_id": ramesh["id"], "amount_paise": 400})
+    assert preview.status_code == 422
+    assert preview.json()["error"]["details"]["errors"][0]["loc"] == ["body", "method"]
+    saved = post_repayment(client, customer_id=ramesh["id"], amount=400, method=None)
+    assert saved.status_code == 422
+    assert saved.json()["error"]["details"]["errors"][0]["loc"] == ["body", "method"]
+    assert balance(client, ramesh["id"]) == 1000
+    assert [t["kind"] for t in client.get("/api/ledger/transactions").json()] == ["sale"]
+
+
+@pytest.mark.parametrize("method", ["cash", "upi"])
+def test_an_explicit_method_is_saved_exactly_as_given(client: TestClient, ramesh: dict, method: str) -> None:
+    sale(client, customer_id=ramesh["id"], total=1000, cash=0)
+    preview = client.post(
+        "/api/ledger/repayments/preview",
+        json={"customer_id": ramesh["id"], "amount_paise": 400, "method": method},
+    )
+    assert preview.status_code == 200 and preview.json()["method"] == method
+    assert repay(client, customer_id=ramesh["id"], amount=400, method=method)["transaction"]["repayment_method"] == method
+
+
+@pytest.mark.parametrize("method", ["card", "UPI", "Cash", "", None, 1])
+def test_an_invalid_method_is_refused_by_the_preview_too(client: TestClient, ramesh: dict, method: Any) -> None:
+    sale(client, customer_id=ramesh["id"], total=1000, cash=0)
+    response = client.post(
+        "/api/ledger/repayments/preview",
+        json={"customer_id": ramesh["id"], "amount_paise": 400, "method": method},
+    )
+    assert response.status_code == 422
+
+
+def test_the_service_has_no_cash_default() -> None:
+    """Callers inside the backend (the chat's confirm) must pass the method; there is no fallback."""
+    import inspect
+
+    from app.modules.ledger import service as ledger_service
+
+    for fn in (ledger_service.plan_repayment, ledger_service.record_repayment):
+        assert inspect.signature(fn).parameters["method"].default is inspect.Parameter.empty
 
 
 def test_repayment_preview_shows_method(client: TestClient, ramesh: dict) -> None:

@@ -6,7 +6,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.clock import utc_now
 from app.core.db import Base, UTCDateTime
 
-# Created by migration 0002. Requests without an X-Shop-Id header use this shop.
+# Created by migration 0002 ("My Shop"). Before Round 3 Module 4, requests without an X-Shop-Id
+# header used this shop; now the signed-in session decides. Give it an owner with
+# `scripts/manage_users.py create-owner --shop-id 1 --username ...`.
 DEFAULT_SHOP_ID = 1
 
 

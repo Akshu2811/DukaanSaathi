@@ -23,8 +23,11 @@ from app.modules.assistant.models import ConversationTurn
 from app.modules.voice.limits import RateLimiter
 from app.providers.base import ProviderUnavailableError, SynthesizedSpeech, TextToSpeechProvider
 from app.providers.sarvam_tts import TTS_POOL, SarvamTextToSpeech
+from tests.api import sign_in
 from tests.assistant_helpers import Chat, ledger_count, register_with_aliases
 from tests.test_voice_api import snapshot
+from tests.api import new_shop
+from tests.api import headers as api_headers
 
 URL = "/api/voice/speech"
 KEY = "sk_test_speech_endpoint_654"
@@ -67,7 +70,7 @@ def sale_preview(client: TestClient, language: str | None = None) -> tuple[Chat,
 
 
 def speak(client: TestClient, body: Any, shop: int | None = None) -> Any:
-    headers = {"X-Shop-Id": str(shop)} if shop is not None else {}
+    headers = api_headers(shop)
     return client.post(URL, json=body, headers=headers)
 
 
@@ -121,9 +124,8 @@ def test_language_and_speaker_follow_the_reply(
 
 def test_another_shops_reply_cannot_be_spoken(client: TestClient, fake: FakeTTS) -> None:
     _, reply = sale_preview(client)  # shop 1
-    other = client.post("/api/shops", json={"name": "Other shop"})
-    assert other.status_code == 201
-    response = speak(client, {"turn_id": reply["id"]}, shop=other.json()["id"])
+    other = new_shop(client, "Other shop")
+    response = speak(client, {"turn_id": reply["id"]}, shop=other)
     assert response.status_code == 404 and response.json()["error"]["code"] == "TURN_NOT_FOUND"
     assert fake.calls == []
 
@@ -181,6 +183,7 @@ def test_without_configuration_speech_is_unavailable(client: TestClient) -> None
 def test_the_app_starts_when_sarvam_tts_has_no_key(migrated_settings: Any) -> None:
     app = create_app(migrated_settings.model_copy(update={"tts_provider": "sarvam", "sarvam_api_key": None}))
     with TestClient(app) as client:
+        sign_in(client)
         tts = next(p for p in client.get("/api/capabilities").json()["providers"] if p["kind"] == "tts")
         assert tts["active"] == "mock" and tts["available"] is False and "no API key" in tts["reason"]
         chat = Chat(client)

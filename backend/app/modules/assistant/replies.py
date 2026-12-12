@@ -3,6 +3,7 @@
 from types import ModuleType
 from typing import Any
 
+from app.core.quantity import format_quantity
 from app.modules.assistant.locales import en, hi, te
 
 LOCALES: dict[str, ModuleType] = {"en": en, "hi": hi, "te": te}
@@ -56,6 +57,12 @@ def preview(language: str, kind: str, preview: dict[str, Any], evidence: dict[st
             if field in evidence:
                 lines.append(evidence_line(t, field, evidence[field]))
         upi = int(preview.get("upi_paise") or 0) > 0
+        for item in preview.get("lines") or []:  # Round 3 Module 2: product lines
+            product = item["product"]
+            text = f"{t.ITEM}: {product['name']} {format_quantity(item['quantity_milli'])} {product['unit']}"
+            if item.get("stock_after_milli") is not None:
+                text += f" ({t.STOCK_AFTER} {format_quantity(item['stock_after_milli'])} {product['unit']})"
+            lines.append(text)
     else:
         method = preview.get("method") or "cash"
         label = "repayment_upi" if method == "upi" else "repayment"

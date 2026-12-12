@@ -35,6 +35,12 @@ export function DashboardScreen() {
         >
           {t.recordRepayment}
         </a>
+        <a
+          href={href('/expenses')}
+          className="col-span-2 flex min-h-12 items-center justify-center rounded-xl border border-stone-300 px-3 text-center font-semibold dark:border-stone-700"
+        >
+          {t.expensesLink}
+        </a>
       </div>
 
       <Card>

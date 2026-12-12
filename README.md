@@ -174,7 +174,8 @@ DukaanSaathi/
 │   │   ├── api/                 health and capabilities endpoints
 │   │   ├── core/                settings, database, errors, money, clock, languages
 │   │   ├── modules/
-│   │   │   ├── shops/           shop selection (X-Shop-Id)
+│   │   │   ├── auth/            shop-owner sign-in, sessions (Round 3)
+│   │   │   ├── shops/           the signed-in session's shop
 │   │   │   ├── customers/       registration, aliases, identification, transliteration
 │   │   │   ├── ledger/          sales, repayments, reversals (only money writer)
 │   │   │   ├── reports/         daily summary, outstanding list
@@ -183,7 +184,7 @@ DukaanSaathi/
 │   │   ├── providers/           interfaces, mocks, Sarvam LLM / STT / TTS, pools, registry
 │   │   └── main.py              FastAPI app factory
 │   ├── alembic/                 migrations 0001–0005
-│   ├── scripts/                 manual live evaluations (evaluate_llm.py, evaluate_voice.py)
+│   ├── scripts/                 manage_users.py (shop owners), manual live evaluations
 │   ├── tests/                   pytest suite and synthetic fixtures
 │   ├── Dockerfile
 │   └── requirements.txt, requirements-dev.txt
@@ -260,6 +261,18 @@ After changing **code**, rebuild only what changed: `docker compose up -d --buil
 > **Warning:** `docker compose down -v` (or deleting volumes) **deletes the local database**.
 > Use `docker compose stop` or plain `docker compose down` (which keeps the volume) instead.
 
+**Sign-in (Round 3).** Every screen needs a shop owner's sign-in. Create the first owner once
+(the password is typed at a hidden prompt, twice; it is never a command argument):
+
+```powershell
+docker compose exec backend python scripts/manage_users.py create-owner --shop-id 1 --username yourname
+```
+
+`create-shop --shop-name "..." --username ...` adds another shop with its owner (an existing
+shop name is refused unless you add `--allow-duplicate-name`); `--password-stdin` is for piping
+only (typed at a terminal it is not hidden);
+`reset-password`, `deactivate`, `activate` and `list` manage owners.
+
 Development without Docker:
 
 ```powershell
@@ -267,6 +280,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\python.exe scripts\manage_users.py create-owner --shop-id 1 --username yourname
 .\.venv\Scripts\uvicorn.exe app.main:create_app --factory --reload
 # second terminal
 cd frontend; npm install; npm run dev
@@ -276,7 +290,7 @@ cd frontend; npm install; npm run dev
 
 - **SQLite** file at `/app/data/dukaansaathi.db` inside the backend container, stored on the
   named volume `backend-data`, so it survives rebuilds and restarts.
-- **Alembic** migrations `0001`–`0005` run automatically when the backend container starts
+- **Alembic** migrations (`0001`–`0013` as of Round 3) run automatically when the backend container starts
   (`alembic upgrade head`); they only move the schema forward and never delete data.
   `GET /api/health` reports the current and expected revision.
 - **Backup** (no built-in command; stop the backend first so the copy is consistent):
@@ -314,12 +328,14 @@ lint, typecheck, production build and Python compilation passed.
 ## API documentation
 
 Interactive docs: **http://localhost:8000/docs**. All routes are under `/api`; errors use
-`{"error": {"code", "message", "details"}}`; money is integer paise.
+`{"error": {"code", "message", "details"}}` (invalid input: 422 `VALIDATION_ERROR`); money is integer paise.
+All 67 endpoints, with examples: [`docs/round-3/API_REFERENCE.md`](docs/round-3/API_REFERENCE.md). Frontend work:
+[`docs/round-3/FRONTEND_HANDOFF.md`](docs/round-3/FRONTEND_HANDOFF.md).
 
 | Method and path | Purpose |
 |---|---|
 | `GET /health`, `GET /capabilities` | Database / migration health; languages and active providers |
-| `GET`, `POST /shops` | List or create shops |
+| `GET /shops` | The signed-in user's shop (shops are created with `scripts/manage_users.py`) |
 | `GET`, `POST /customers`; `GET`, `PATCH /customers/{customer_id}` | Find, register and update customers |
 | `POST /customers/identify`, `POST /customers/transliterate` | Exact-match identification; Telugu / Hindi → English-letter proposals |
 | `POST /customers/{customer_id}/aliases`, `DELETE /customers/{customer_id}/aliases/{alias_id}` | Verified alternative spellings |
@@ -362,12 +378,27 @@ Interactive docs: **http://localhost:8000/docs**. All routes are under `/api`; e
   fully read (LLM), recordings you choose to transcribe (speech-to-text), and the text of
   replies you ask to hear (text-to-speech), which can include customer names and amounts.
   The backend never stores audio, and never logs message text, audio, transcripts or the key.
-- **Sarvam data retention:** zero-data-retention (ZDR) configuration has been requested;
-  **confirmation from Sarvam is pending**. No retention setting is claimed here.
-- **No authentication.** `X-Shop-Id` only selects a shop for the demo (default shop 1); it is
-  **not** authentication or authorization, and any client that can reach the API can act on
-  any shop. Authentication and production-grade tenant isolation are future work. Do not
-  expose the app on untrusted networks.
+- **Sarvam data retention:** `Sarvam written ZDR confirmation: RECEIVED — effective 9 December 2026`
+  for Sarvam 105B chat completions, Saaras v4 and Bulbul v4 Flash, the three services the backend
+  calls. By Sarvam's statement, prompts, responses, audio and transcripts of those requests are not
+  stored after processing or used for training; usage metadata, metadata-only logs (up to 15 days)
+  and the Sarvam 105B serving cache (up to about two weeks) still apply, and earlier requests follow
+  the earlier settings. This is a vendor statement, not an audit, and it does not cover
+  DukaanSaathi's own database, logs or backups. Treating the direct `api.sarvam.ai` endpoints as the
+  covered "Model APIs" is our reading of the email, not separately confirmed with Sarvam. With a provider
+  set to `sarvam`, the backend refuses to start unless its model is one of those three.
+  Details: `docs/architecture.md`, "Sarvam Zero Data Retention".
+- **Sign-in (Round 3).** Shop owners sign in with a username and password (scrypt-hashed);
+  the server keeps the session (HttpOnly cookie, 12 hours) and every business request works only
+  on the signed-in owner's shop. Before Round 3, `X-Shop-Id` selected any shop with no
+  authentication. This is still a prototype: it runs on plain HTTP locally, the failed-login
+  lockout is in memory per process, and there is no MFA. At most 4 sign-ins check a password at once
+  and 64 wait; more get "try again" (503). There is no global sign-in rate limit, so password
+  spraying across many usernames is limited only by the per-username lockout and the hashing cost. Do not expose it on untrusted networks.
+- **Production requirements:** serve it over HTTPS and set `APP_ENV=production`,
+  `AUTH_COOKIE_SECURE=true` and `https://` `CORS_ORIGINS`; the backend refuses to start in
+  production mode otherwise. Run one backend process (the lockout is not shared between workers).
+  Details: `docs/architecture.md`, "Production security requirements".
 - **No live UPI payment processing**, and **no production security claim**.
 - The API key stays in the local `.env` and on the backend; it is never sent to the browser.
 
@@ -375,10 +406,10 @@ Interactive docs: **http://localhost:8000/docs**. All routes are under `/api`; e
 
 | Status | Items |
 |---|---|
-| **Implemented** | Ledger, customers, reports, multilingual assistant, UPI method recording, Sarvam LLM / STT / TTS integration, microphone and transcript review, spoken replies, synthetic evaluation scripts |
+| **Implemented** | Shop-owner sign-in and per-shop authorization (Round 3; automated tests only, manual check pending), ledger, customers, reports, multilingual assistant, UPI method recording, Sarvam LLM / STT / TTS integration, microphone and transcript review, spoken replies, synthetic evaluation scripts |
 | **Demonstrated** (synthetic data) | English voice sale + repayment end to end; Hindi and Telugu voice balance lookups with spoken replies; live Sarvam calls in all three languages |
-| **Validation in progress** | Sarvam ZDR confirmation; pronunciation review by native speakers (Hindi and Telugu wording too); accuracy over a representative set of speakers and accents; noisy-shop conditions |
-| **Planned** | Authentication and per-shop authorization, monitoring, deployment hardening (HTTPS, restricted ports), expenses and profit, weekly / monthly reports, inventory and low-stock alerts, exports and integrations |
+| **Validation in progress** | Pronunciation review by native speakers (Hindi and Telugu wording too); accuracy over a representative set of speakers and accents; noisy-shop conditions |
+| **Planned** | Monitoring, deployment hardening (HTTPS, restricted ports), expenses and profit, weekly / monthly reports, inventory and low-stock alerts, exports and integrations |
 
 Known limitations: Saaras returns no confidence for the words themselves, so reviewing the
 transcript is the safeguard; the microphone needs HTTPS outside `localhost`; old messages

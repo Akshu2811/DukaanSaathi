@@ -1,5 +1,10 @@
 # Voice evaluation (milestone 2E-5)
 
+> **Update, 10 December 2026:** Sarvam's written ZDR confirmation was received, effective
+> 9 December 2026, for Sarvam 105B chat completions, Saaras v4 and Bulbul v4 Flash. The
+> statements below that the confirmation is pending are kept as history; the current scope, its qualifications and what
+> DukaanSaathi itself stores are in `docs/architecture.md`, "Sarvam Zero Data Retention".
+
 Status (30 November 2026): **live spot checks and a manual browser demonstration done, with
 synthetic data only** (see "Live results" below). The full 33-utterance fixture has not been
 run, and Sarvam's zero-data-retention confirmation is still pending. Everything marked "Not

@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.modules.assistant.locales import en
+from tests.api import headers as api_headers
+from tests.api import new_shop
 from tests.api import balance, register
 from tests.assistant_helpers import Chat, ledger_count
 
@@ -292,7 +294,7 @@ def test_new_sale_replaces_the_pending_preview(client: TestClient, ramesh: dict)
 
 
 def test_conversations_are_scoped_to_a_shop(client: TestClient) -> None:
-    shop = client.post("/api/shops", json={"name": "Other"}).json()["id"]
+    shop = new_shop(client, "Other")
     chat = Chat(client)
-    response = client.get(f"/api/assistant/conversations/{chat.id}", headers={"X-Shop-Id": str(shop)})
+    response = client.get(f"/api/assistant/conversations/{chat.id}", headers=api_headers(shop))
     assert response.status_code == 404

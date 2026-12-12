@@ -1,5 +1,10 @@
 # Voice and AI Providers
 
+> **Update, 10 December 2026:** Sarvam's written ZDR confirmation was received, effective
+> 9 December 2026, for Sarvam 105B chat completions, Saaras v4 and Bulbul v4 Flash. The
+> retention notes below are kept as history; the current scope, its qualifications and what
+> DukaanSaathi itself stores are in `docs/architecture.md`, "Sarvam Zero Data Retention".
+
 ## Verified Sarvam AI support (checked against docs.sarvam.ai on 2026-11-28)
 
 Check these details again before Phase 3/4 starts, because Sarvam changes model names often.
@@ -104,7 +109,8 @@ page, the speech-to-text overview, the pricing page and the data-retention page.
   and slowly sent headers are not bounded), and shutdown waits for busy workers.
 - **Rate limit:** at most `VOICE_STT_REQUESTS_PER_MINUTE` recordings that reach Sarvam per
   `X-Shop-Id`, in memory, per backend process. This is a demo-level guard on credits, not
-  security: any client can send any shop id, and the counts reset on restart.
+  security: any client can send any shop id, and the counts reset on restart. *(Since Round 3
+  Module 4 the key is the signed-in session's shop; the counts still reset on restart.)*
 - **Privacy:** the recording is sent to Sarvam and held only in memory for the request; it
   is never written to disk, stored or logged, and neither is the transcript. The database
   lock is released before the upload is read. Sarvam keeps workspace data **indefinitely by
@@ -161,7 +167,8 @@ the text-to-speech voices page, the REST guide, the pricing page and the best-pr
   with the same guarantees and limits as the others (see 2E-1 above).
 - **Endpoint** `POST /api/voice/speech` with `{"turn_id": <int>}` and nothing else (extra
   fields such as `text` are refused with 422). It reads that turn **only if it belongs to the
-  requesting shop's conversation** (`X-Shop-Id`, demo-level, not authentication), refuses a
+  requesting shop's conversation** (`X-Shop-Id`, demo-level, not authentication; since Round 3
+  Module 4, the signed-in session's shop), refuses a
   user message, builds the spoken text on the backend, ends the database transaction, then
   calls Sarvam. Answer: the MP3 bytes, `Content-Type: audio/mpeg`, `Cache-Control: no-store`.
   The audio is generated on demand and never stored (no database row, no file). It is never

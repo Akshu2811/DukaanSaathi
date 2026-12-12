@@ -18,12 +18,14 @@ from app.modules.assistant.dialogue import Selection
 from app.modules.assistant.locales import en, hi, te
 from tests.assistant_helpers import Chat, business_snapshot, ledger_count, register_with_aliases
 from tests.conftest import FakeClock
+from tests.api import new_shop
+from tests.api import headers as api_headers
 
 TTL = 300
 
 
 def customers(client: TestClient, shop: int | None = None) -> list[dict[str, Any]]:
-    headers = {"X-Shop-Id": str(shop)} if shop else {}
+    headers = api_headers(shop)
     return client.get("/api/customers", headers=headers).json()
 
 
@@ -319,7 +321,7 @@ def test_concurrent_confirmations_register_once(client: TestClient, app: FastAPI
 
 def test_registration_is_shop_scoped(client: TestClient) -> None:
     register_with_aliases(client, "Suresh", "Reddy", "9876543210")
-    shop = client.post("/api/shops", json={"name": "Second shop"}).json()["id"]
+    shop = new_shop(client, "Second shop")
     chat = Chat(client, shop=shop)
     chat.send("Add a new customer named Suresh Reddy, mobile 9876543210")
     assert chat.step == "confirming_registration"  # the other shop's customer is not a duplicate here

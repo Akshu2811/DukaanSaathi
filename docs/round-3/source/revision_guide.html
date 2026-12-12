@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DukaanSaathi: Round 3 Technical Revision Guide (Modules 1–4)</title>
+<style>
+  @page { size: A4; margin: 17mm 16mm 19mm 16mm;
+    @bottom-left { content: "DukaanSaathi · Round 3 Technical Revision Guide · Modules 1–4"; font: 8pt "Nirmala UI"; color: #78716c; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt "Nirmala UI"; color: #78716c; } }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --accent: #c2410c; --ink: #1c1917; --muted: #57534e; --line: #e7e5e4; --soft: #fff7ed; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Nirmala UI", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.45; margin: 0; }
+  h2 { font-size: 14pt; color: var(--accent); border-bottom: 1.5pt solid var(--accent); padding-bottom: 3pt; margin: 0 0 7pt; break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 10pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 5pt; padding-left: 15pt; }
+  li { margin-bottom: 1.5pt; }
+  section { break-before: auto; margin-top: 13pt; }
+  section.first { break-before: page; margin-top: 0; }
+  h2 + p, h2 + table, h2 + ul { break-before: avoid; }
+  .card, figure, .note, .warn { break-inside: avoid; }
+  section.flow { break-before: auto; margin-top: 13pt; }
+  table { width: 100%; border-collapse: collapse; margin: 3pt 0 7pt; font-size: 8.6pt; }
+  tr { break-inside: avoid; }
+  th { background: var(--soft); text-align: left; font-weight: 700; }
+  th, td { border: 0.6pt solid #d6d3d1; padding: 3pt 4.5pt; vertical-align: top; }
+  td code { overflow-wrap: anywhere; }
+  code { font-family: Consolas, monospace; font-size: 8.2pt; background: #f5f5f4; padding: 0 2pt; border-radius: 2pt; }
+  .note { background: var(--soft); border-left: 3pt solid var(--accent); padding: 5pt 8pt; margin: 5pt 0 7pt; break-inside: avoid; }
+  .warn { background: #fef2f2; border-left: 3pt solid #b91c1c; padding: 5pt 8pt; margin: 5pt 0 7pt; break-inside: avoid; }
+  .tag { display: inline-block; font-size: 7.3pt; font-weight: 700; padding: 0.5pt 5pt; border-radius: 8pt; white-space: nowrap; }
+  .t-impl { background: #e0f2fe; color: #075985; } .t-auto { background: #dcfce7; color: #166534; }
+  .t-ver { background: #fef3c7; color: #92400e; } .t-pend { background: #fee2e2; color: #991b1b; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7pt; }
+  .card { border: 0.6pt solid var(--line); border-radius: 4pt; padding: 5pt 7pt; break-inside: avoid; }
+  .card h3 { margin-top: 0; }
+  figure { margin: 5pt 0 8pt; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 8.2pt; color: var(--muted); margin-top: 2pt; }
+  svg text { font-family: "Nirmala UI", Arial, sans-serif; }
+  .small { font-size: 8.2pt; color: var(--muted); }
+  .cover { page: cover; height: 297mm; padding: 34mm 22mm 22mm; position: relative;
+           background: linear-gradient(160deg, #fff7ed 0%, #ffedd5 55%, #fed7aa 100%); }
+  .cover .brand { font-size: 36pt; font-weight: 700; color: var(--accent); margin: 0; }
+  .cover .title { font-size: 19pt; margin: 6pt 0 4pt; }
+  .cover .sub { font-size: 11.5pt; color: var(--muted); max-width: 155mm; }
+  .cover .langs { margin: 20mm 0 0; font-size: 18pt; }
+  .cover .langs span { margin-right: 14pt; }
+  .cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 22mm; font-size: 9.2pt; color: var(--muted);
+                 border-top: 0.8pt solid #fdba74; padding-top: 8pt; }
+  .cover .meta b { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <p class="brand">DukaanSaathi</p>
+  <p class="title">Round 3 Technical Revision Guide</p>
+  <p class="sub">Module 1: product and inventory foundation (sections 1–13). Module 2: Bug 13, L2 and L3,
+     purchases and product lines on sales (sections 14–19), purchases in the chat (section 20) and cross-table race tests (section 21). Module 3: expenses, the finances report and chat expenses (section 22). Module 4: sign-in, shop isolation and audit of Round 2 writes (section 23), the corrections after its verification pass (sections 24–25), the final verification and Sarvam ZDR (section 26), and the login admission gate and Sarvam model allowlist (section 27). Day 2: QA defect D-01 (section 28) the agreed Day 2 plan (section 29), Guided Voice (section 30), SmartStock (section 31) and Business Brain (section 32).</p>
+  <p class="langs"><span>English</span><span>हिन्दी</span><span>తెలుగు</span></p>
+  <div class="meta">
+    <b>Status:</b> Module 1 is implemented, automated-tested and verified by running against a temporary database, and approved.
+    Module 2 is implemented and automated-tested; chat purchases (section 20) and their race tests (section 21) were added after the Module 2 review and await review.
+    Nothing is committed yet (the final push is on 13 December 2026).
+    Module 3 (section 22) is implemented and automated-tested and awaits review. Module 4 (sections 23–27) is implemented, corrected twice, re-verified, given a login admission gate and a Sarvam model allowlist, automated-tested, and <b>approved on 10 December 2026</b> (its manual checks are still PENDING). QA defect D-01 (section 28, Day 2) is fixed and automated-tested, and awaits review. The Day 2 plan (section 29) is agreed; its Phase 1, Guided Voice (section 30), is implemented and automated-tested and awaits review; the other phases are not built.
+    Every manual check (browser, LAN / phone, Docker, language review) is <b>PENDING</b>. Sarvam written ZDR confirmation: <b>RECEIVED</b>, effective 9 December 2026 (section 26; a vendor statement, not an audit). Sections 1–13 describe the state after Module 1.<br>
+    <b>Tests after Module 1:</b> backend 1,279 passed · frontend 187 passed. <b>After Module 2:</b> backend 2,336 passed · frontend 194 passed · oxlint clean · build successful.
+    <b>After chat purchases and race tests:</b> backend 2,379 passed · frontend 198 passed · oxlint clean · build successful.
+    <b>After Module 3:</b> backend 2,443 passed · frontend 205 passed · oxlint clean · build successful.
+    <b>After Module 4:</b> backend 2,500 passed · frontend 212 passed · oxlint clean · tsc clean · build successful.
+    <b>After the Module 4 corrections:</b> backend 2,524 passed · frontend 212 passed · oxlint clean · tsc clean · build successful.
+    <b>After the second correction pass:</b> backend 2,533 passed · frontend 212 passed · oxlint clean · tsc clean · build successful.
+    <b>Final verification:</b> backend 2,540 passed · frontend 212 passed · oxlint clean · tsc clean · build successful.
+    <b>Login gate and allowlist:</b> backend 2,578 passed · frontend 213 passed · oxlint clean · tsc clean · build successful. <b>D-01 fix:</b> backend 2,588 passed · frontend 216 passed · oxlint clean · tsc clean · build successful. <b>Guided Voice (final):</b> backend 2,734 passed · frontend 216 passed · oxlint clean · tsc clean · build successful. <b>Shop-specific Memory + Business Brain card fix:</b> backend 2,999 passed · frontend 216 passed · oxlint clean · tsc clean · build successful.<br>
+    <b>Sources:</b> <code>docs/round-3/DukaanSaathi_Round_3_Progress.md</code>, <code>docs/architecture.md</code>
+    ("Round 3, Module 1" to "Round 3, Module 4") and the working tree. The companion question bank is
+    <code>docs/round-3/DukaanSaathi_Round_3_Technical_Question_Bank.md</code>. Where they differ, the code is right.
+  </div>
+</div>
+
+<section class="first">
+  <h2>1. Summary and status</h2>
+  <p>Module 1 gives each shop a product catalogue and exact stock. It does this without changing how Round 2 sales,
+     repayments, customers, reports or voice work.</p>
+  <table>
+    <tr><th style="width:21%">Label</th><th>Meaning</th></tr>
+    <tr><td><span class="tag t-impl">Implemented</span></td><td>The code exists in the working tree. Nothing is committed.</td></tr>
+    <tr><td><span class="tag t-auto">Automated-tested</span></td><td>Covered by passing tests: backend <b>1,279 passed</b> (0 failed, 0 skipped), frontend <b>187 passed</b> (16 files), oxlint clean, <code>npm run build</code> successful.</td></tr>
+    <tr><td><span class="tag t-ver">Verified by running</span></td><td>Also run against a real temporary database outside the tests: an API walk-through (product, opening stock, count, low stock, history, alias, unit lock, audit), the chat answering stock questions in English, Hindi and Telugu, and the migration upgrade, <code>alembic check</code>, downgrade and re-upgrade.</td></tr>
+    <tr><td><span class="tag t-pend">Pending</span></td><td>Not yet checked: the stock card in a real browser, the Docker deployment with 0006, and native-speaker review of the Hindi and Telugu text. Not built yet: Modules 2–4, a products screen, and learning product aliases in the chat.</td></tr>
+  </table>
+
+  <h3>Approved decisions (10 December 2026)</h3>
+  <table>
+    <tr><th style="width:4%">#</th><th>Decision</th><th style="width:25%">Where</th></tr>
+    <tr><td>1</td><td>Insufficient stock blocks sales of stock-tracked products (<code>STOCK_INSUFFICIENT</code>). Products that do not track stock can always be sold.</td><td>Module 2. Module 1 already blocks adjustments below zero.</td></tr>
+    <tr><td>2</td><td>Quantities are integer thousandths, with a whole-number check for whole-unit products.</td><td><span class="tag t-impl">Implemented</span> Module 1</td></tr>
+    <tr><td>3</td><td>Purchases can be paid, partly paid or unpaid, with paid and outstanding amounts recorded.</td><td>Module 2</td></tr>
+    <tr><td>4</td><td>Passwords are hashed with <code>hashlib.scrypt</code>, a unique salt each, and constant-time verification.</td><td>Module 4</td></tr>
+    <tr><td>5</td><td>Bug 13 is fixed at the start of Module 2.</td><td>Module 2</td></tr>
+  </table>
+
+  <h3>What was built</h3>
+  <table>
+    <tr><th style="width:27%">Part</th><th>Files</th></tr>
+    <tr><td>Shared core</td><td><code>app/core/quantity.py</code>, <code>confirmation.py</code>, <code>idempotency.py</code></td></tr>
+    <tr><td>Audit log</td><td><code>app/modules/audit/</code>: the append-only <code>audit_events</code> table, <code>GET /api/audit-events</code></td></tr>
+    <tr><td>Products</td><td><code>app/modules/products/</code>: the catalogue, aliases, <code>normalize.py</code>, <code>resolve</code>, the low-stock list</td></tr>
+    <tr><td>Inventory</td><td><code>app/modules/inventory/</code>: append-only <code>stock_movements</code>, <code>stock.py</code> (stock = sum)</td></tr>
+    <tr><td>Migration</td><td><code>alembic/versions/0006_products_inventory_audit.py</code></td></tr>
+    <tr><td>Assistant</td><td><code>assistant/stock_answers.py</code>; words in <code>nlu/lexicon.py</code>; detection in <code>nlu/requests.py</code>; one branch in <code>dialogue.py</code>; templates in <code>locales/{en,hi,te}.py</code></td></tr>
+    <tr><td>Frontend</td><td><code>AssistantResultCard.tsx</code>, <code>src/lib/quantity.ts</code>, <code>api/types.ts</code>, <code>i18n/strings.ts</code></td></tr>
+  </table>
+  <p class="small">Backend paths are relative to <code>backend/</code>; frontend paths to <code>frontend/src/</code>.</p>
+</section>
+
+<section>
+  <h2>2. Product catalogue, aliases and normalization</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Product fields and rules</h3>
+      <ul>
+        <li><code>name</code> up to 80 characters (letters, marks, digits and <code>. ' - &amp; / ( ) + % ,</code>). <code>name_key</code> is unique per shop.</li>
+        <li><code>sku</code> optional, uppercased, unique per shop.</li>
+        <li><code>unit</code>: piece, packet, kg, g, litre, ml, dozen, bag, bottle or box.</li>
+        <li><code>whole_units_only</code> defaults to true for piece, packet, dozen, bag, bottle and box.</li>
+        <li>Optional selling and cost prices in integer paise, ≥ 0.</li>
+        <li><code>track_stock</code> (default true), optional <code>low_stock_threshold_milli</code>.</li>
+        <li><code>is_active</code>: products are deactivated, never deleted. The code is <code>P-0001</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Edit rules (all audited)</h3>
+      <ul>
+        <li>Only the fields that were sent change. Required fields cannot be set to null.</li>
+        <li><code>PRODUCT_NAME_EXISTS</code> and <code>SKU_EXISTS</code> are 409.</li>
+        <li><code>UNIT_LOCKED</code> once the product has stock movements.</li>
+        <li><code>STOCK_NOT_WHOLE</code> when switching to whole units while stock is fractional.</li>
+        <li>An update that changes nothing writes no audit row.</li>
+      </ul>
+      <h3>Stock status</h3>
+      <p><code>untracked</code> if stock is not tracked; <code>out</code> if stock ≤ 0; <code>low</code> if a threshold is set and stock ≤ threshold; otherwise <code>ok</code>. The low-stock list shows <code>out</code> first.</p>
+    </div>
+  </div>
+
+  <h3>Normalization and exact matching</h3>
+  <p><code>product_key</code> (<code>products/normalize.py</code>) applies NFKC, case-folds, turns punctuation into spaces and
+     collapses spaces: "Parle-G", "parle g" and "PARLE  G" all become <code>parle g</code>. Different scripts give
+     different keys. "Maggi" and "మ్యాగీ" meet only through a <b>confirmed alias</b>
+     (<code>POST /api/products/{id}/aliases</code> with <code>confirmed: true</code>), which records the script and a
+     language guess. An alias is unique per product, not per shop, so "chawal" can name two rice products. <i>Superseded 11 Dec (section 33): an alias another product has is now refused (409 <code>ALIAS_TAKEN</code>).</i></p>
+  <p><code>resolve(words)</code> tries runs of consecutive words, longest first. The first run that exactly matches an
+     active product's name or confirmed alias decides the result: <b>found</b> (one product), <b>ambiguous</b> (all
+     matches listed) or <b>not_found</b> (up to 5 suggestions by shared word or phonetic key). An English singular or plural
+     also matches ("egg" finds "Eggs"). <b>Suggestions are never chosen automatically.</b></p>
+  <div class="note"><b>Trade-off:</b> exact matching sometimes says "not found" when a person could guess what was
+     meant. A wrong product would mean wrong stock (and, in Module 2, a wrong sale). "Did you mean Maggi?" costs
+     one sentence. This is the same rule as Round 2 customer identification.</div>
+
+  <section class="flow">
+  <h2>3. Movement-based stock</h2>
+  <p>There is <b>no stock column</b>. <code>inventory/stock.py</code> computes stock as the sum of
+     <code>quantity_delta_milli</code> over a product's movements, the way a Round 2 balance is the sum of
+     <code>balance_delta_paise</code>. History and stock are the same data, so they cannot drift apart. The cost is one
+     indexed SUM per read (index <code>(shop_id, product_id, id)</code>).</p>
+  <p><b>Integer thousandths:</b> 2.5 kg = <code>2500</code>, 1 packet = <code>1000</code>. No floats. <code>format_quantity</code>
+     turns 25500 into "25.5" with integer arithmetic (the frontend copy is <code>src/lib/quantity.ts</code>). Whole-unit products take
+     multiples of 1000 only (<code>QUANTITY_NOT_WHOLE</code>). One movement or stock level is capped at one million units.</p>
+  <table>
+    <tr><th>Movement</th><th>Rule</th><th>Error codes</th></tr>
+    <tr><td><code>opening</code></td><td>Once per product, positive</td><td><code>OPENING_STOCK_EXISTS</code> (409)</td></tr>
+    <tr><td><code>adjustment</code></td><td>Exactly one of <code>delta_milli</code> (signed) or <code>counted_milli</code> (the server computes the delta); a reason is required</td><td><code>ADJUSTMENT_REASON_REQUIRED</code>, <code>ADJUSTMENT_NO_CHANGE</code></td></tr>
+    <tr><td><code>reversal</code></td><td>Undoes one opening or adjustment, once, with a reason. A reversal cannot itself be reversed.</td><td><code>MOVEMENT_NOT_REVERSIBLE</code>, <code>ALREADY_REVERSED</code> (409), <code>REVERSAL_REASON_REQUIRED</code></td></tr>
+    <tr><td>all kinds</td><td>Active, stock-tracked product; tracked stock never below zero</td><td><code>PRODUCT_INACTIVE</code>, <code>STOCK_NOT_TRACKED</code>, <code>QUANTITY_NOT_WHOLE</code>, <code>STOCK_WOULD_GO_NEGATIVE</code>, <code>QUANTITY_TOO_LARGE</code></td></tr>
+  </table>
+  <p><b>Example:</b> opening +12000 (12 packets), then a count of 9 → the server stores delta −3000 with
+     <code>counted_milli</code> 9000 → stock 9000. The kinds <code>purchase</code> and <code>sale</code> are already allowed
+     by the CHECK constraint for Module 2, because SQLite can only change a CHECK by rebuilding the table. Nothing writes them yet.</p>
+  </section>
+</section>
+
+<section>
+  <h2>4. Append-only design and triggers</h2>
+  <p><code>transactions</code> (Round 2), <code>stock_movements</code> and <code>audit_events</code> are append-only.
+     Migration 0006 adds <code>trg_&lt;table&gt;_no_update</code> and <code>trg_&lt;table&gt;_no_delete</code>
+     (<code>BEFORE UPDATE / DELETE … RAISE(ABORT, '&lt;table&gt; are append-only')</code>). They refuse changes even from raw SQL.
+     Corrections are new rows: a reversal with a reason.</p>
+  <p><code>trg_stock_movements_same_shop</code> and <code>trg_product_aliases_same_shop</code> (<code>BEFORE INSERT</code>)
+     refuse a row whose shop differs from its product's shop. They are a second line of defence behind the shop-scoped services.</p>
+  <p>CHECK constraints on <code>stock_movements</code>: the delta is never 0; an opening is positive; adjustments and reversals
+     have a reason; <code>kind = 'reversal'</code> exactly when <code>reverses_id</code> is set; <code>counted_milli</code>
+     only on adjustments. <code>reverses_id</code> is unique (a movement can be reversed only once, even in a race), and
+     <code>(shop_id, idempotency_key)</code> is unique.</p>
+
+  <section class="flow">
+  <h2>5. Preview, confirmation and idempotency</h2>
+  <figure>
+    <svg viewBox="0 0 700 120" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c2410c"/></marker></defs>
+      <g font-size="11">
+        <rect x="5" y="30" width="130" height="56" rx="6" fill="#fff7ed" stroke="#c2410c"/>
+        <text x="70" y="52" text-anchor="middle" font-weight="700">POST …/preview</text>
+        <text x="70" y="70" text-anchor="middle">validates, saves nothing</text>
+        <rect x="170" y="30" width="130" height="56" rx="6" fill="#fff7ed" stroke="#c2410c"/>
+        <text x="235" y="52" text-anchor="middle" font-weight="700">Shopkeeper</text>
+        <text x="235" y="70" text-anchor="middle">checks before → after</text>
+        <rect x="335" y="30" width="160" height="56" rx="6" fill="#fff7ed" stroke="#c2410c"/>
+        <text x="415" y="48" text-anchor="middle" font-weight="700">POST (commit)</text>
+        <text x="415" y="64" text-anchor="middle">confirmed: true +</text>
+        <text x="415" y="78" text-anchor="middle">idempotency_key</text>
+        <rect x="530" y="5" width="165" height="48" rx="6" fill="#dcfce7" stroke="#166534"/>
+        <text x="612" y="25" text-anchor="middle" font-weight="700">New key: 201</text>
+        <text x="612" y="42" text-anchor="middle">movement + audit, one tx</text>
+        <rect x="530" y="64" width="165" height="48" rx="6" fill="#fef3c7" stroke="#92400e"/>
+        <text x="612" y="84" text-anchor="middle" font-weight="700">Same key: 200 replayed</text>
+        <text x="612" y="101" text-anchor="middle">different request: 409</text>
+        <line x1="135" y1="58" x2="168" y2="58" stroke="#c2410c" stroke-width="1.5" marker-end="url(#a)"/>
+        <line x1="300" y1="58" x2="333" y2="58" stroke="#c2410c" stroke-width="1.5" marker-end="url(#a)"/>
+        <line x1="495" y1="50" x2="528" y2="30" stroke="#c2410c" stroke-width="1.5" marker-end="url(#a)"/>
+        <line x1="495" y1="66" x2="528" y2="88" stroke="#c2410c" stroke-width="1.5" marker-end="url(#a)"/>
+      </g>
+    </svg>
+    <figcaption>Every stock change: preview, explicit confirmation, idempotent commit.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Confirmation</b> (<code>app/core/confirmation.py</code>): <code>confirmed</code> must be strictly <code>true</code>, and the key is 8–64 characters of <code>[A-Za-z0-9_-]</code>. Otherwise 422, and nothing is saved. The ledger imports the same class, with unchanged behaviour.</li>
+    <li><b>The commit recomputes</b> inside its own transaction. The preview is information for the person; the commit decides.</li>
+    <li><b>Replay</b> (<code>app/core/idempotency.py</code>, <code>find_replay</code>): the same key and the same request (kind, product, reason, and quantity, delta or counted value) return the original with HTTP 200 and <code>replayed: true</code>. The same key with a different request is 409 <code>IDEMPOTENCY_KEY_REUSED</code>. Keys are unique per shop.</li>
+    <li><b>A replayed count is not recomputed</b> against today's stock, because the replay check runs before any calculation.</li>
+    <li><b>Concurrency:</b> every transaction starts with <code>BEGIN IMMEDIATE</code> (<code>app/core/db.py</code>). Eight parallel identical confirmations give one 201 and seven 200s. With 3 in stock, six parallel removals of 1 give three successes and three <code>STOCK_WOULD_GO_NEGATIVE</code>, ending at 0. A unique-constraint clash becomes 409 <code>WRITE_CONFLICT</code>, not 500.</li>
+  </ul>
+  </section>
+
+  <section class="flow">
+  <h2>6. Audit log and transaction boundaries</h2>
+  <p>Each <code>audit_events</code> row holds the shop, <code>actor_user_id</code>, action, entity type and id, <code>before</code>/<code>after</code> JSON and
+     the time. Actions: <code>product.created</code>, <code>product.updated</code>, <code>product.alias_added</code>,
+     <code>product.alias_removed</code>, <code>stock.opening</code>, <code>stock.adjustment</code>, <code>stock.reversal</code>.
+     Only the changed fields are stored (<code>audit.service.changes</code>). <code>audit.service.record</code> adds the row and
+     <b>never commits</b>, so the change and its audit row are saved together or not at all.</p>
+  <div class="warn"><b>Limits:</b> <code>actor_user_id</code> is null until Module 4 adds users. Round 2 operations (customer edits,
+     sales, repayments, reversals) are not audited yet (planned for Module 4). The triggers stop mistakes and bugs, not a person
+     who controls the database file.</div>
+  </section>
+</section>
+
+<section>
+  <h2>7. Migration 0006</h2>
+  <p><code>0006_products_inventory_audit</code> (revises <code>0005_upi_payments</code>) creates <code>audit_events</code>,
+     <code>products</code>, <code>product_aliases</code> and <code>stock_movements</code> with indexes, plus the append-only and
+     same-shop triggers. <b>No existing table is altered.</b></p>
+  <ul>
+    <li><b>Upgrade test:</b> a 0005 database with customers, a Telugu alias, a cash/UPI/credit sale and a UPI repayment keeps every row of every existing table. The new tables and triggers exist, and <code>PRAGMA foreign_key_check</code> is clean.</li>
+    <li><b>Downgrade:</b> drops everything if the four tables are empty. Refuses ("Refusing to downgrade 0006 …") and changes nothing if any has rows.</li>
+    <li><b>Scratch-database check:</b> upgrade to head, <code>alembic check</code> (no drift), downgrade to 0005 and re-upgrade all succeeded.</li>
+    <li><b>Older tests:</b> three tests in <code>test_migration_0005.py</code> used <code>head</code> to mean 0005 and were pinned to <code>0005_upi_payments</code>. One test that starts the app now upgrades to head first. No check was weakened.</li>
+  </ul>
+  <div class="warn"><b>Before deploying:</b> back up the Docker volume's database. The backend container runs <code>alembic upgrade head</code> when it
+     starts, so 0006 applies on the next rebuild. The local database is backed up at
+     <code>backend/data/dukaansaathi-backup-before-0006.db</code>. The Docker volume has not been backed up or migrated yet.</div>
+
+  <section class="flow">
+  <h2>8. Shop-level data isolation</h2>
+  <p>The shop comes from the <code>X-Shop-Id</code> header (<code>ShopId</code>, default shop 1). <b>This is demo-level shop selection,
+     not authentication.</b></p>
+  <ul>
+    <li>Every product, alias, movement and audit query filters by shop. Another shop's product or movement gives 404 (<code>PRODUCT_NOT_FOUND</code>, <code>MOVEMENT_NOT_FOUND</code>), so its ids are not revealed.</li>
+    <li>Names, SKUs and idempotency keys are unique per shop. The database's same-shop triggers refuse cross-shop alias and movement rows.</li>
+    <li>Chat stock answers only see the asking shop's products.</li>
+    <li><b>Still missing:</b> authentication and locking down <code>/api/shops</code> (L5), and database-level checks for Round 2 tables (L6). Both are planned for Module 4.</li>
+  </ul>
+  </section>
+
+  <section class="flow">
+  <h2>9. Stock questions in English, Hindi and Telugu</h2>
+  <table>
+    <tr><th style="width:22%">Kind</th><th>Examples</th></tr>
+    <tr><td><code>stock</code>, one product</td><td>"How many Maggi packets are left?" · "How much rice is left?" · "Maggi kitne bache hain?" · "मैगी कितने बचे हैं?" · "మ్యాగీ ఎన్ని మిగిలాయి?"</td></tr>
+    <tr><td><code>stock</code>, all products</td><td>"Show stock"</td></tr>
+    <tr><td><code>low_stock</code></td><td>"Which products are running low?" · "What is out of stock?" · "kaun sa saman kam hai?" · "कौन सा सामान कम है?" · "ఏ సరుకులు తక్కువగా ఉన్నాయి?"</td></tr>
+  </table>
+  <p><b>Detection</b> (rules only, no LLM; <code>nlu/requests.py</code>, <code>_stock_request</code>):</p>
+  <ol>
+    <li>An amount means a sale or payment, never a question.</li>
+    <li>Balance, history, summary, today, customer, payment, yes/no or cancel words (<code>_NOT_STOCK</code>) mean it is not a stock question. So "Ravi ka baaki kitna bacha hai?" stays a balance question.</li>
+    <li>It needs a stock word (stock, left, बचे, మిగిలాయి) or a low word (low, कम, తక్కువ).</li>
+    <li>The remaining words, apart from known non-product words, units and numbers, are the product words ("Parle-G" kept whole). Product words → <code>stock</code>. None → <code>low_stock</code> if a low word was used, otherwise stock for all products.</li>
+  </ol>
+  <p>The words live in <code>nlu/lexicon.py</code> (<code>stock_words</code>, <code>low_words</code>, <code>product_words</code>,
+     <code>stock_filler</code>, <code>GROCERY_WORDS</code>). Grocery words such as "rice" are customer-name stop words in Round 2,
+     but they count as products in stock questions. <b>L4 fixed:</b> "which", कौन and ఏవి are question words, so "Which" is no
+     longer a customer name.</p>
+  <p><b>Answers</b> (<code>assistant/stock_answers.py</code>) use the exact-match <code>resolve</code>, list all matches when ambiguous,
+     show suggestions without choosing one, and say when a product is not tracked. Replies come from
+     <code>locales/{en,hi,te}.py</code>: "Maggi: 4 packets in stock (low)." · "Maggi: 4 पैकेट बचे हैं (कम)।" ·
+     "Maggi: 4 ప్యాకెట్లు మిగిలాయి (తక్కువ)." Answers change no business data. Like every chat message, the question and reply are stored as
+     conversation turns. During a sale or a waiting preview, the answer comes first, then the open question is repeated unchanged.</p>
+  <p class="small">The Hindi and Telugu text needs native-speaker review. Spoken stock questions use the Round 2 path (the transcript fills the
+     composer, and the shopkeeper sends it), but this was not tested live with Sarvam in Module 1.</p>
+  </section>
+</section>
+
+<section>
+  <h2>10. How Module 1 extends Round 2</h2>
+  <ul>
+    <li><b>Round 2 files changed:</b> <code>ledger/schemas.py</code> (imports the same <code>Confirmation</code> from core), <code>main.py</code> (three routers),
+        <code>alembic/env.py</code> (models), <code>nlu/lexicon.py</code>, <code>rules.py</code>, <code>requests.py</code> (words and the stock request),
+        <code>dialogue.py</code> (one routing branch), <code>locales/*.py</code> (templates), and on the frontend <code>types.ts</code>, <code>AssistantResultCard.tsx</code> and <code>strings.ts</code>.</li>
+    <li><b>Unchanged behaviour:</b> sales, repayments, customers, reports and voice. All 1,170 Round 2 backend tests pass inside the 1,279 total, and all 181 earlier frontend tests pass inside the 187 total.</li>
+    <li><b>Patterns reused:</b> integers instead of floats; append-only rows with reversals; preview then confirmed, idempotent commit; <code>BEGIN IMMEDIATE</code>; exact matching with suggestions only; confirmed aliases; <code>ShopId</code>; the <code>DomainError</code> shape; rules-first NLU; templates per language.</li>
+  </ul>
+
+  <section class="flow">
+  <h2>11. Bugs: root causes, status and evidence</h2>
+  <table>
+    <tr><th style="width:8%">#</th><th style="width:44%">Issue and root cause</th><th style="width:18%">Status</th><th style="width:30%">Evidence</th></tr>
+    <tr><td>L4</td><td>"Which" became a customer name: it was not in any known-word list.</td><td><span class="tag t-auto">Fixed (Module 1)</span></td><td><code>test_which_is_no_longer_read_as_a_customer_name</code></td></tr>
+    <tr><td>L1 / Bug 13</td><td>A different amount in the "cash or UPI?" answer is ignored: the <code>awaiting == "method"</code> branch of <code>dialogue.py</code> never compares amounts.</td><td><span class="tag t-pend">Open</span> start of Module 2</td><td>Reproduced 8 Dec 2026. The preview still blocks a wrong save.</td></tr>
+    <tr><td>L2</td><td>Expenses and purchases are read as sales: intent falls back to "sale" whenever money is present.</td><td><span class="tag t-pend">Open</span> Modules 2–3</td><td>Re-checked 10 Dec 2026: intent <code>sale</code></td></tr>
+    <tr><td>L3</td><td>"I sold 3 Maggi packets for 15 each": 3 is read as money; a number is a quantity only if a unit word follows it directly.</td><td><span class="tag t-pend">Open</span> Module 2</td><td>Re-checked 10 Dec 2026: amounts ₹3 and ₹15</td></tr>
+    <tr><td>L5</td><td><code>GET /api/shops</code> lists every shop; <code>POST /api/shops</code> is open.</td><td><span class="tag t-pend">Open</span> Module 4</td><td>—</td></tr>
+    <tr><td>L6</td><td>No database-level same-shop check on Round 2 tables.</td><td><span class="tag t-pend">Open</span> Module 4 (new tables have triggers)</td><td><code>test_database_refuses_a_movement_for_another_shops_product</code></td></tr>
+    <tr><td>L7</td><td>Ledger dates are always server time.</td><td><span class="tag t-pend">Open</span> Module 2</td><td>—</td></tr>
+    <tr><td>L8</td><td><code>dialogue.py</code> is large.</td><td>Contained</td><td>Stock answers live in their own module</td></tr>
+    <tr><td>L9 / L10</td><td>No CI or browser end-to-end tests; containers run as root with ports on all interfaces.</td><td>Deferred</td><td>—</td></tr>
+    <tr><td>L11</td><td><code>AGENTS.md</code> copies <code>CLAUDE.md</code>.</td><td>Kept in step by hand</td><td>—</td></tr>
+    <tr><td>Bug 17</td><td>Stale comment and unreachable constant in <code>providers/registry.py</code>.</td><td><span class="tag t-pend">Open</span> harmless</td><td>—</td></tr>
+  </table>
+  <p><b>Found while building Module 1, all fixed before the final test run:</b> two 0005 migration tests assumed <code>head</code> was 0005
+     (the first full run had 2 failures); Telugu "తక్కువగా" and Hindi "sa" were not recognised at first, and "Parle-G" was split; two new tests had wrong
+     expectations ("Chawal" capitalisation, and a frontend pattern that matched "Matchbox"). The tests were corrected, not the code.</p>
+  </section>
+
+  <section class="flow">
+  <h2>12. Test evidence (10 December 2026)</h2>
+  <table>
+    <tr><th>Suite</th><th>Before Module 1</th><th>After Module 1</th></tr>
+    <tr><td>Backend <code>pytest</code></td><td>1,170 passed in 125.51s</td><td><b>1,279 passed</b> in 117.22s, 0 failed, 0 skipped</td></tr>
+    <tr><td>Frontend <code>npm test</code></td><td>181 passed, 15 files</td><td><b>187 passed</b>, 16 files</td></tr>
+    <tr><td>Frontend <code>npm run lint</code> (oxlint)</td><td>clean</td><td>clean, exit 0</td></tr>
+    <tr><td>Frontend <code>npm run build</code></td><td>—</td><td>successful, exit 0</td></tr>
+  </table>
+  <p>New backend tests: <code>test_products.py</code> 36, <code>test_inventory.py</code> 32, <code>test_migration_0006.py</code> 3,
+     <code>test_assistant_stock.py</code> 38 (109 in total). New frontend tests: <code>ChatScreenStock.test.tsx</code> 6.</p>
+  </section>
+</section>
+
+<section>
+  <h2>13. Quick revision: questions to be ready for</h2>
+  <table>
+    <tr><th style="width:38%">Question</th><th>Short answer</th></tr>
+    <tr><td>Where is stock stored?</td><td>Nowhere. It is the sum of append-only movements.</td></tr>
+    <tr><td>Why integer thousandths?</td><td>Exact sums with no floats, the same rule as integer paise.</td></tr>
+    <tr><td>How is a mistake corrected?</td><td>A reversal movement with a reason. Rows are never edited or deleted.</td></tr>
+    <tr><td>What stops a double confirmation?</td><td>The idempotency key (unique per shop), the replay check before any calculation, and <code>BEGIN IMMEDIATE</code>.</td></tr>
+    <tr><td>Can stock go negative?</td><td>Not for tracked products: <code>STOCK_WOULD_GO_NEGATIVE</code>, including under concurrency.</td></tr>
+    <tr><td>Why is the unit locked?</td><td>Past movements were counted in the old unit.</td></tr>
+    <tr><td>Do "Maggi" and "మ్యాగీ" match?</td><td>Only through a confirmed alias. Similar names are suggestions, never chosen.</td></tr>
+    <tr><td>Is the audit log complete?</td><td>For Module 1 changes, yes. The actor is null until Module 4. Round 2 operations are not audited yet.</td></tr>
+    <tr><td>Is <code>X-Shop-Id</code> secure?</td><td>No. It is demo-level shop selection. Authentication is Module 4.</td></tr>
+    <tr><td>Why not let the LLM answer stock questions?</td><td>The LLM only proposes structured data. Rules detect the question, and the numbers come from the database.</td></tr>
+    <tr><td>Did Module 1 change Round 2 behaviour?</td><td>No. All 1,170 earlier backend tests and 181 earlier frontend tests still pass.</td></tr>
+    <tr><td>Riskiest part?</td><td>Deploying 0006 on the real Docker database: back it up first. The downgrade refuses to drop data.</td></tr>
+    <tr><td>What happens when a sale exceeds stock?</td><td>Module 2 (approved, not built): <code>STOCK_INSUFFICIENT</code> for tracked products. Untracked products can always be sold.</td></tr>
+    <tr><td>What is pending?</td><td>Modules 2–4; a products screen; learning product aliases in the chat; a browser check of the stock card; the Docker deployment of 0006; native-speaker review; written confirmation of Sarvam Zero Data Retention scope.</td></tr>
+  </table>
+  <p class="small">Detailed answers with test names and file references are in
+     <code>docs/round-3/DukaanSaathi_Round_3_Technical_Question_Bank.md</code>.</p>
+</section>
+
+<section class="first">
+  <h2>14. Module 2: summary and status</h2>
+  <p>Module 2 fixes three chat bugs (Bug 13, L2, L3), adds purchases, and lets a ledger sale name the products it sold,
+     so stock moves with purchases and sales. Round 2 behaviour is preserved: a sale without product lines is exactly a
+     Round 2 sale, and 914 Round 2 phrases still parse the same.</p>
+  <table>
+    <tr><th style="width:24%">Part</th><th>Status</th></tr>
+    <tr><td>Bug 13, L2, L3</td><td><span class="tag t-impl">Implemented</span> <span class="tag t-auto">Automated-tested</span> in English, Hindi and Telugu</td></tr>
+    <tr><td>Purchases (API and screen)</td><td><span class="tag t-impl">Implemented</span> <span class="tag t-auto">Automated-tested</span></td></tr>
+    <tr><td>Product lines on sales (API and chat)</td><td><span class="tag t-impl">Implemented</span> <span class="tag t-auto">Automated-tested</span></td></tr>
+    <tr><td>Purchases in the chat</td><td><span class="tag t-impl">Implemented</span> <span class="tag t-auto">Automated-tested</span> through a separate, additive <code>pending_purchases</code> table (section 20); the Round 2 <code>pending_actions</code> table is unchanged</td></tr>
+    <tr><td>Browser check, Docker deployment of 0006, 0007 and 0008, native review</td><td><span class="tag t-pend">Pending</span></td></tr>
+  </table>
+  <h3>Safeguards (approved 10 December 2026) and how each is kept</h3>
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:42%">Safeguard</th><th>How</th></tr>
+    <tr><td>1</td><td>Round 2 sales, including "Ramesh 500", unchanged</td><td>Baseline fixture from the committed Round 2 parser; <code>test_ramesh_500_keeps_its_round_2_flow_and_needs_a_yes</code></td></tr>
+    <tr><td>2</td><td>Ambiguous money messages are asked about, never made sales</td><td>Intent <code>ambiguous</code>; reply <code>AMBIGUOUS_ENTRY</code>; nothing written</td></tr>
+    <tr><td>3</td><td>Purchases only from explicit purchase language</td><td>First-person buying, restock and supplier words; product + amount never enough</td></tr>
+    <tr><td>4</td><td>Expenses: unsupported reply, nothing saved</td><td>Intent <code>expense</code>; reply <code>EXPENSE_NOT_SUPPORTED</code> (Module 2 only: Module 3 removed this reply and records expenses after a yes, section 22)</td></tr>
+    <tr><td>5</td><td>Preview, confirmation and idempotency for purchases and sales</td><td>Same pattern as the ledger and Module 1; replay tests for both</td></tr>
+  </table>
+</section>
+
+<section class="flow">
+  <h2>15. Bug 13, L2 and L3: root causes and fixes</h2>
+  <table>
+    <tr><th style="width:10%">Bug</th><th style="width:45%">Root cause (found before fixing)</th><th>Fix</th></tr>
+    <tr><td>Bug 13</td><td>The <code>awaiting == "method"</code> branch read only cash/UPI and ignored an amount in the answer. Reproduced in 6 cases (en/hi/te, sale and repayment).</td><td>An amount in the answer must equal the amount asked about; otherwise ask again (normal retry limit). Nothing changes.</td></tr>
+    <tr><td>L2</td><td><code>elif sale_cue or money_mentions: intent = "sale"</code>, with no purchase or expense words in the lexicon.</td><td>Intents <code>purchase</code>, <code>expense</code>, <code>ambiguous</code> from explicit words only, checked before the Round 2 rules.</td></tr>
+    <tr><td>L3</td><td>A number was a quantity only if a unit word came directly after it; bulk units were missing.</td><td>Up to two product words before the unit; bulk units; "15 each" / "60 per kg" is a unit price, never a quantity or the total.</td></tr>
+  </table>
+  <figure>
+    <svg width="640" height="150" viewBox="0 0 640 150" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#57534e"/></marker></defs>
+      <rect x="5" y="55" width="110" height="40" rx="6" fill="#fff7ed" stroke="#c2410c"/>
+      <text x="60" y="79" font-size="11" text-anchor="middle">Message</text>
+      <rect x="150" y="45" width="150" height="60" rx="6" fill="#ffffff" stroke="#57534e"/>
+      <text x="225" y="70" font-size="11" text-anchor="middle">Explicit purchase /</text>
+      <text x="225" y="86" font-size="11" text-anchor="middle">expense words?</text>
+      <rect x="350" y="5" width="130" height="34" rx="6" fill="#fee2e2" stroke="#b91c1c"/>
+      <text x="415" y="26" font-size="10.5" text-anchor="middle">mixed → ambiguous</text>
+      <rect x="350" y="58" width="130" height="34" rx="6" fill="#fef3c7" stroke="#92400e"/>
+      <text x="415" y="79" font-size="10.5" text-anchor="middle">purchase / expense</text>
+      <rect x="350" y="111" width="130" height="34" rx="6" fill="#dcfce7" stroke="#166534"/>
+      <text x="415" y="132" font-size="10.5" text-anchor="middle">none → Round 2 rules</text>
+      <rect x="515" y="58" width="120" height="34" rx="6" fill="#ffffff" stroke="#57534e"/>
+      <text x="575" y="79" font-size="10.5" text-anchor="middle">reply, save nothing</text>
+      <line x1="115" y1="75" x2="148" y2="75" stroke="#57534e" marker-end="url(#a2)"/>
+      <line x1="300" y1="60" x2="348" y2="25" stroke="#57534e" marker-end="url(#a2)"/>
+      <line x1="300" y1="75" x2="348" y2="75" stroke="#57534e" marker-end="url(#a2)"/>
+      <line x1="300" y1="92" x2="348" y2="126" stroke="#57534e" marker-end="url(#a2)"/>
+      <line x1="480" y1="25" x2="513" y2="68" stroke="#57534e" marker-end="url(#a2)"/>
+      <line x1="480" y1="75" x2="513" y2="75" stroke="#57534e" marker-end="url(#a2)"/>
+    </svg>
+    <figcaption>Intent decision after L2. "Ramesh 500" has no such words, so it follows the Round 2 rules and stays a sale.</figcaption>
+  </figure>
+  <p>Intended changes, each tested: explicit purchases, expenses and mixed messages are no longer sales; "Ravi 200 rice packets"
+     reads 200 as a quantity (as Round 2 already did for "Ravi 2 kg rice"); a unit price is never the total, and the chat asks
+     for it. Unchanged: "bought" or "खरीदा" without a first-person or supplier word is still a customer buying.</p>
+</section>
+
+<section class="flow">
+  <h2>16. Purchases</h2>
+  <div class="grid2">
+    <div class="card"><h3>What is recorded</h3>
+      <ul><li>Supplier (free text), date (default today, never future)</li>
+          <li>Lines: product, quantity (thousandths), amount</li>
+          <li>Total = sum of lines; paid now; method (cash/UPI, never assumed)</li>
+          <li>Status paid / partial / unpaid (database CHECK); outstanding = total − paid</li></ul></div>
+    <div class="card"><h3>Rules</h3>
+      <ul><li>Preview writes nothing; commit needs <code>confirmed: true</code> and a key</li>
+          <li>Tracked lines add <code>purchase</code> movements; one transaction with the audit event</li>
+          <li>Reversal negates amounts and removes the stock; refused if already sold</li>
+          <li>No supplier accounts or later supplier payments (out of scope)</li></ul></div>
+  </div>
+  <p>API: <code>POST /api/purchases[/preview]</code>, <code>GET /api/purchases[/{id}]</code>,
+     <code>POST /api/purchases/{id}/reversal[/preview]</code>. Screen: <code>#/purchases</code>.</p>
+  <div class="note">Purchases can also be recorded in the chat, through their own pending table (section 20), because the
+     Round 2 <code>pending_actions</code> table allows only sales and repayments and was not rebuilt.</div>
+</section>
+
+<section class="flow">
+  <h2>17. Product lines on sales</h2>
+  <table>
+    <tr><th style="width:30%">Case</th><th>Behaviour</th></tr>
+    <tr><td>No <code>lines</code> (Round 2)</td><td>Exactly the Round 2 code; <code>sale_lines</code> never read; no <code>lines</code> key in the response</td></tr>
+    <tr><td>Lines given</td><td>Must add up to the total; Round 2 credit and split rules still apply</td></tr>
+    <tr><td>Tracked product, not enough stock</td><td><code>STOCK_INSUFFICIENT</code>, nothing saved</td></tr>
+    <tr><td>Untracked product</td><td>Sells freely, no movement</td></tr>
+    <tr><td>Replay with the same key</td><td>Same sale returned if the lines match; otherwise <code>IDEMPOTENCY_KEY_REUSED</code></td></tr>
+    <tr><td>Ledger reversal</td><td>Reversal movements put the stock back</td></tr>
+    <tr><td>Chat</td><td>One line only when there is exactly one quantity and an exact product match; otherwise a Round 2 sale</td></tr>
+  </table>
+  <p>Migration <code>0007_purchases_sale_lines</code> adds <code>purchases</code>, <code>purchase_lines</code> and
+     <code>sale_lines</code> (append-only and same-shop triggers). <code>transactions</code> and <code>stock_movements</code>
+     are unchanged; the downgrade refuses while the new tables have rows.</p>
+</section>
+
+<section class="flow">
+  <h2>18. Module 2 bugs and test evidence</h2>
+  <table>
+    <tr><th style="width:11%">#</th><th>Status after Module 2</th><th style="width:36%">Evidence</th></tr>
+    <tr><td>Bug 13</td><td><span class="tag t-auto">Fixed</span></td><td><code>test_bug13_method_amount.py</code> (17)</td></tr>
+    <tr><td>L2</td><td><span class="tag t-auto">Fixed</span>; recording expenses is Module 3</td><td><code>test_l2_l3_parsing.py</code>, <code>test_l2_chat.py</code></td></tr>
+    <tr><td>L3</td><td><span class="tag t-auto">Fixed</span></td><td><code>test_a_unit_price_is_never_taken_as_the_total</code></td></tr>
+    <tr><td>L7</td><td>Partly fixed: purchases take a date; ledger sales still server time</td><td><code>test_backdated_purchase_is_allowed</code></td></tr>
+    <tr><td>L6</td><td>Open for Round 2 tables; new line tables have triggers</td><td><code>test_purchase_line_must_match_its_purchase_shop</code></td></tr>
+  </table>
+  <table>
+    <tr><th style="width:30%">Suite</th><th>Result (10 December 2026)</th></tr>
+    <tr><td>Backend <code>pytest</code></td><td><b>2,336 passed in 152.54s, 0 failed, 0 skipped (2,329 at the first clean full run; 7 tests were added after it for unit prices)</b></td></tr>
+    <tr><td>Frontend <code>npm test</code></td><td><b>194 passed, 18 files (187 and 16 files after Module 1)</b></td></tr>
+    <tr><td>oxlint / build</td><td>clean / successful</td></tr>
+  </table>
+  <p class="small">New backend tests: Bug 13 17, parsing 46, Round 2 baseline 922, L2 chat 12, purchases 26, sale lines 14,
+     migration 0007 4, chat sale lines 16. New frontend tests: Purchases screen 5, chat card lines 2.</p>
+</section>
+
+<section class="flow">
+  <h2>19. Module 2: quick revision</h2>
+  <table>
+    <tr><th style="width:38%">Question</th><th>Short answer</th></tr>
+    <tr><td>Is "Ramesh 500" still a sale?</td><td>Yes. The assistant asks for the total, then what was paid, then needs a yes.</td></tr>
+    <tr><td>"paid supplier 500"?</td><td>Ambiguous: asked about, never saved.</td></tr>
+    <tr><td>"I bought 24 Maggi from Sharma Traders"?</td><td>A purchase. The chat asks for what is missing (amount paid, cash or UPI), shows a preview, and saves only on yes.</td></tr>
+    <tr><td>"3 Maggi packets for 15 each"?</td><td>3 is a quantity; ₹15 is a unit price, so the chat asks for the total. It never multiplies.</td></tr>
+    <tr><td>Can a sale exceed stock?</td><td>Not for tracked products: <code>STOCK_INSUFFICIENT</code>. Untracked products sell freely.</td></tr>
+    <tr><td>Partly paid purchase?</td><td>Status "partial"; outstanding recorded on the purchase. No supplier account.</td></tr>
+    <tr><td>Did Round 2 responses change?</td><td>No. A sale without lines has the same request, response and code path.</td></tr>
+    <tr><td>What is pending?</td><td>Modules 3–4, a product screen, a browser check, Docker deployment of 0006/0007/0008, native review.</td></tr>
+  </table>
+</section>
+
+<section class="flow">
+  <h2>20. Purchases in the chat (approved as Option B)</h2>
+  <p>The Round 2 <code>pending_actions</code> table cannot hold a purchase: its CHECKs allow only <code>kind</code> sale or
+     repayment, and a confirmed action must point to a ledger transaction. SQLite cannot change a CHECK without rebuilding
+     the table. Instead of rebuilding a working Round 2 table, migration <code>0008_pending_purchases</code> adds a separate
+     table and the chat reuses the same turn and confirmation protocol.</p>
+  <div class="grid2">
+    <div class="card"><h3><code>pending_purchases</code> (additive)</h3>
+      <ul><li>status pending / confirmed / cancelled / expired / superseded / failed</li>
+          <li>confirmed ⇔ <code>purchase_id</code> set (CHECK); a purchase is linked once</li>
+          <li>one pending row per conversation (partial unique index)</li>
+          <li>trigger: no pending purchase beside a pending sale or repayment; same shop</li>
+          <li>downgrade refused while it has rows</li></ul></div>
+    <div class="card"><h3>Kept exactly as in Round 2</h3>
+      <ul><li><code>pending_actions</code> table (schema compared in a test)</li>
+          <li><code>pending.py</code> and its confirm protocol</li>
+          <li><code>/api/assistant/actions/{id}/confirm|cancel</code></li>
+          <li>response fields: purchase fields are left out when empty</li></ul></div>
+  </div>
+  <h3>Confirmation sequence (inside one <code>BEGIN IMMEDIATE</code> turn)</h3>
+  <table>
+    <tr><th style="width:6%">#</th><th>Step</th></tr>
+    <tr><td>1</td><td>Read the action for this shop: confirmed → replay the purchase; cancelled / superseded / failed → report; expired → mark expired</td></tr>
+    <tr><td>2</td><td><code>purchases.record_purchase(…, idempotency_key = the action's key, commit=False)</code></td></tr>
+    <tr><td>3</td><td>One conditional UPDATE sets <code>confirmed</code> and <code>purchase_id</code> together, only if still pending and unexpired; otherwise the turn is retried</td></tr>
+    <tr><td>4</td><td>The conversation state is written only if its version is unchanged; the turn commits once</td></tr>
+  </table>
+  <h3>Conversation</h3>
+  <p>Explicit purchase words start a purchase and replace any entry or open preview (a sale replaces a purchase preview
+     the same way). The chat asks for the product (exact name or confirmed alias only), quantity, total (a unit price is
+     never the total), amount paid now ("nothing" = unpaid), and cash or UPI when something was paid. Endpoints:
+     <code>POST /api/assistant/purchase-actions/{id}/confirm|cancel</code>; a typed yes / no also works.</p>
+  <table>
+    <tr><th style="width:30%">Tests</th><th>Result (10 December 2026)</th></tr>
+    <tr><td><code>test_chat_purchases.py</code></td><td>29 passed: en/hi/te flows, missing details, method never assumed, cancel, expiry, replay, failure at confirmation, lost race, 10 concurrent confirmations, typed yes + button, cross-table replacement both ways, separate ids, Round 2 fields, shops, audit</td></tr>
+    <tr><td><code>test_migration_0008.py</code></td><td>5 passed: populated 0007 database keeps every row and the <code>pending_actions</code> schema; a sale preview waiting during the upgrade is confirmed afterwards; downgrade rules; database rules</td></tr>
+    <tr><td>Full suites</td><td>Backend <b>2,379 passed in 203.88s, 0 failed, 0 skipped</b> (with section 21's race tests); frontend <b>198 passed, 19 files</b>; oxlint clean; build successful</td></tr>
+  </table>
+  <div class="note">Not yet verified: the chat purchase card in a real browser; the Docker deployment of 0006–0008 (back up the
+     volume's database first); a native speaker's review of the new Hindi and Telugu replies.</div>
+</section>
+
+<section class="flow">
+  <h2>21. Cross-table preview races (approved as Option C)</h2>
+  <p>Question: can two simultaneous requests leave a conversation with an open purchase preview <i>and</i> an open sale or
+     repayment preview? The database refuses a purchase preview beside a sale preview (0008's trigger) but has no rule for the
+     reverse, because <code>pending_actions</code> was not to be changed. Finding: <b>not through the app</b>.</p>
+  <table>
+    <tr><th style="width:6%">#</th><th>Why the app is safe</th></tr>
+    <tr><td>1</td><td>Every transaction starts with <code>BEGIN IMMEDIATE</code>: turns are serialized, and a second turn reads only committed rows</td></tr>
+    <tr><td>2</td><td>Each preview creator supersedes every open preview of the conversation in <b>both</b> tables, by conversation id</td></tr>
+    <tr><td>3</td><td>The state is written <code>WHERE state_version = :read_version</code>; a stale turn rolls back completely, its preview included</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:44%"><code>test_chat_purchase_races.py</code> (10 tests: 10 passed)</th><th>Proves</th></tr>
+    <tr><td>Simultaneous: purchase vs sale, purchase vs repayment, new requests beside an open purchase</td><td>One open preview; the state points at it</td></tr>
+    <tr><td>Forced order, both directions (sale and repayment)</td><td>The second request cannot finish while the first holds its uncommitted preview; it then replaces it</td></tr>
+    <tr><td>Stale state write (purchase and sale)</td><td>The inserted preview is rolled back; sending again creates exactly one</td></tr>
+    <tr><td>Direct database writes</td><td>Documents the limitation: a raw sale-preview insert beside a purchase preview is accepted; the reverse is refused</td></tr>
+  </table>
+  <p class="small">Reliability: events instead of fixed sleeps, outcome checks instead of timings; 10 runs in a row passed
+     (5.3–6.3 s each). With the replace step disabled in memory, 5 tests fail. Full suites: backend <b>2,379 passed in 203.88s, 0 failed, 0 skipped</b>;
+     frontend <b>198 passed, 19 files</b>; oxlint clean; build successful.</p>
+  <div class="note">Limitation: a write that bypasses the app (a script or manual SQL) can add a sale preview beside an open
+     purchase preview. No trigger was added to the Round 2 <code>pending_actions</code> table, by decision.</div>
+</section>
+
+<section class="flow">
+  <h2>22. Module 3: expenses, the finances report and chat expenses</h2>
+  <p>Module 3 extends the existing app. Reused unchanged: the L2 expense intent, audit, idempotency, business-day helpers,
+     purchases' paid / outstanding amounts and the chat preview protocol. <b>No Round 2 table changed; no table rebuilt.</b></p>
+  <table>
+    <tr><th style="width:28%">Decision</th><th>Why</th></tr>
+    <tr><td>An expense is money already paid</td><td>Cash or UPI is required and never assumed (UPI declared, not verified). Unpaid bills are out of scope. Stock for resale is a purchase.</td></tr>
+    <tr><td>Fixed categories</td><td>rent, electricity, salary, transport, maintenance ("Repairs"), supplies ("Shop supplies"), other: a CHECK in the database, so reports can group them</td></tr>
+    <tr><td>Daily summary unchanged</td><td>A Round 2 contract (whole body pinned by a test). Money out is a new endpoint, <code>/api/reports/finances</code></td></tr>
+    <tr><td>No profit figure</td><td>Purchases are stock bought, not the cost of goods sold. Net figures are "recorded movement", never "cash in hand"</td></tr>
+    <tr><td>Customer deactivation</td><td>Never approved, so not built (open decision)</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:28%">Change</th><th>What it does</th></tr>
+    <tr><td><code>0009_expenses</code></td><td><code>expenses</code>: kind expense / reversal, category, amount_paise, paid_method NOT NULL, spent_on, note, reverses_id (UNIQUE), reason, idempotency key (UNIQUE per shop). Append-only and same-shop triggers; downgrade refuses with rows</td></tr>
+    <tr><td><code>0010_pending_expenses</code></td><td>Chat previews (one live per conversation). Triggers refuse an expense preview beside a sale / repayment / purchase preview, and a purchase preview beside an expense preview (new trigger on <code>pending_purchases</code>, no rebuild). <code>pending_actions</code> untouched</td></tr>
+    <tr><td>Expenses API</td><td>preview → confirmed idempotent commit; list; get; reversal preview / commit (reason required, once only); audit <code>expense.recorded</code> / <code>expense.reversed</code></td></tr>
+    <tr><td>Chat</td><td>Expense words start it; asks category, amount, cash or UPI one at a time; never guesses; saved only on yes / Confirm; endpoints <code>/api/assistant/expense-actions/{id}/confirm|cancel</code></td></tr>
+    <tr><td>Frontend</td><td><code>#/expenses</code> (linked from the dashboard): form, preview, Confirm, recent expenses, "Money in and out" card (today / this month); chat expense card</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:28%">Finances figure</th><th>Calculation (integer paise; reversal rows are negated, so SUMs are net)</th></tr>
+    <tr><td>Cash / UPI collected</td><td>Net cash (UPI) part of sales + net cash (UPI) repayments, by recorded business day. Equal to the daily summary (tested)</td></tr>
+    <tr><td>Expenses</td><td>Σ amount by <code>spent_on</code>, split by method and category</td></tr>
+    <tr><td>Paid to suppliers</td><td>Σ paid at purchase time by <code>purchased_on</code>, by method</td></tr>
+    <tr><td>Net movement</td><td>collected − expenses − paid to suppliers (cash and UPI separately). Can be negative. <b>Not cash in hand</b></td></tr>
+    <tr><td>Balances now</td><td>Customers owe (Round 2 outstanding); owed to suppliers = Σ (total − paid) of purchases</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:28%">Bug found</th><th>Root cause → fix</th></tr>
+    <tr><td>M3-1: answering "rent" restarted the expense</td><td>"rent" is an expense word, so the reply started a new expense → while collecting, it is the answer; only category + amount starts again</td></tr>
+    <tr><td>M3-2: 0009 migration test failed after 0010</td><td>Compared against <code>head</code> → upgrade to <code>0009_expenses</code> exactly (test only)</td></tr>
+    <tr><td>M3-3: oxlint fast-refresh warning</td><td>Helper exported from a component file → moved to <code>src/lib/expenses.ts</code></td></tr>
+  </table>
+  <p class="small">Tests (10 December 2026): <code>test_expenses.py</code> 19, <code>test_finances_report.py</code> 9, <code>test_chat_expenses.py</code> 30,
+     <code>test_migration_0009.py</code> 3, <code>test_migration_0010.py</code> 3 (64 new). Backend <b>2,443 passed in 193.03s, 0 failed, 0 skipped</b>;
+     frontend <b>205 passed, 21 files</b>; oxlint no warnings; build successful. Six <code>test_l2_chat.py</code> tests that pinned the Module 2
+     "not available yet" reply now assert the unchanged L2 rule (never a sale, nothing saved without yes).</p>
+  <div class="note">Limitations: no reversal button on the screen (API only); chat expenses dated today; a chat expense needs an expense word;
+     expense and purchase reversals keep the original date; no profit, opening cash or later supplier payments; a direct database write could
+     add a sale preview beside a purchase or expense preview. PENDING: browser checks of Modules 1–3, Docker deploy of 0006–0010 after a
+     backup, native Hindi / Telugu review, Sarvam retention confirmation.</div>
+</section>
+
+<section class="flow">
+  <h2>23. Module 4: sign-in, shop isolation and audit of Round 2 writes</h2>
+  <p>Scope reconciled before any code changed. Decisions approved on 10 December 2026: <b>login always required</b>;
+     <b>two additive same-shop triggers on Round 2 tables (L6)</b>; <b>shops and owners created only by a script (L5)</b>.
+     Once signed in, every Round 2 request and response body is unchanged.</p>
+  <table>
+    <tr><th style="width:28%">Piece</th><th>What it does</th></tr>
+    <tr><td><code>users</code>, <code>sessions</code> (0011)</td><td>One shop per user; username unique and lowercase. A session stores only the SHA-256 of a 256-bit token, with <code>expires_at</code> (12 h) and <code>revoked_at</code>. Downgrade refuses while users exist</td></tr>
+    <tr><td>Passwords</td><td><code>hashlib.scrypt</code>, N=2<sup>17</sup>, r=8, p=1, 16-byte salt, cost stored in each hash (<code>scrypt$n$r$p$salt$hash</code>), <code>hmac.compare_digest</code>; 8–128 characters</td></tr>
+    <tr><td>Login</td><td><code>POST /api/auth/login</code>: cookie <code>ds_session</code> (HttpOnly, SameSite=Lax, Path=/api). Unknown user, wrong password and inactive user: the same 401 <code>LOGIN_FAILED</code>, and a hash is always checked. 5 failures / 15 min: 429 <code>LOGIN_LOCKED</code> (in memory, per process; only failures count, checks in progress coordinated per username, section 25)</td></tr>
+    <tr><td>Every business route</td><td>Router-level session dependency plus <code>ShopId</code> = the session's shop. No session: 401 <code>NOT_AUTHENTICATED</code>. Another shop in <code>X-Shop-Id</code>: 403 <code>SHOP_ACCESS_DENIED</code></td></tr>
+    <tr><td>Origin check</td><td>A write whose <code>Origin</code> is neither configured nor the request's own host: 403 <code>ORIGIN_NOT_ALLOWED</code> (CSRF, on top of SameSite); with no <code>Origin</code>, <code>Sec-Fetch-Site</code> cross-site / same-site is refused. Vite proxy keeps <code>Host</code> for LAN phones</td></tr>
+    <tr><td>Shops (L5)</td><td><code>GET /api/shops</code> lists only your shop; <code>POST /api/shops</code> removed. <code>scripts/manage_users.py</code> creates owners and shops (hidden password prompt)</td></tr>
+    <tr><td>0012 triggers (L6)</td><td><code>trg_transactions_same_shop_customer</code>, <code>trg_transactions_same_shop_reversal</code>, <code>trg_customer_aliases_same_shop</code>: BEFORE INSERT only; no rebuild; <code>pending_actions</code> untouched</td></tr>
+    <tr><td>Round 2 audit</td><td><code>customer.created / updated / alias_added / alias_removed</code>, <code>ledger.sale_recorded / repayment_recorded / reversal_recorded</code>, in the same transaction; <code>actor_user_id</code> from <code>db.info</code>. Replays and refusals add nothing</td></tr>
+    <tr><td>Frontend</td><td>Only the sign-in screen until <code>GET /auth/me</code> succeeds; any 401 returns to it; Sign out revokes the session and forgets the stored conversation id. Not the security: the server checks every request</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:28%">Proof</th><th>Test</th></tr>
+    <tr><td>All 62 routes enumerated</td><td>58 protected: 401 without a session, with a forged cookie, after expiry and after logout, each swept over all 58 (<code>test_authorization.py</code>)</td></tr>
+    <tr><td>Shop isolation by id</td><td>All 29 id routes: 404 for another shop's ids, every business table unchanged; lists and reports show none of shop 1's data</td></tr>
+    <tr><td>Audit atomicity</td><td>Audit writer broken on purpose: no sale and no event saved (<code>test_round2_audit.py</code>)</td></tr>
+    <tr><td>Concurrency</td><td>10 identical sales at once: one 201, nine 200 replays, one row, one event; 10 concurrent correct logins: 10 sessions; 20 concurrent wrong passwords: 5 failed, 15 locked (section 25)</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:28%">Problem found</th><th>Root cause → fix</th></tr>
+    <tr><td>M4-1: no owner could be created in Docker</td><td>The image did not copy <code>scripts/</code> → Dockerfile copies <code>manage_users.py</code></td></tr>
+    <tr><td>M4-2: LAN phone writes would be refused</td><td>Vite rewrote <code>Host</code> → <code>changeOrigin: false</code>; own-host origins accepted</td></tr>
+    <tr><td>M4-3: route sweep found no routes</td><td>FastAPI 0.165 nests included routers → enumerate the OpenAPI schema, with a count check</td></tr>
+    <tr><td>M4-4 to M4-6: six old tests broke</td><td>They used the old open API (0005 test on an old schema, downgrades below 0011, a raw ASGI call without cookie) → test-only fixes; assertions kept</td></tr>
+  </table>
+  <p class="small">Tests (10 December 2026): <code>test_auth.py</code> 26, <code>test_authorization.py</code> 17, <code>test_round2_audit.py</code> 9,
+     <code>test_migration_0011.py</code> 2, <code>test_migration_0012.py</code> 3 (57 new). Backend <b>2,500 passed in 225.34s (0 failed, 0 skipped)</b>; frontend <b>212 passed, 22 files</b>
+     (<code>SignIn.test.tsx</code> 7); oxlint no warnings; tsc clean; build successful. Expense categories checked: stored maintenance / supplies,
+     shown as "Repairs" / "Shop supplies" (code consistent; documents aligned).</p>
+  <div class="note">Limitations: local HTTP (<code>AUTH_COOKIE_SECURE</code> off by default), in-memory lockout, no MFA, one owner role; an existing
+     database needs an owner from the script. PENDING: browser checks of Modules 1–4 (sign-in, lockout, second shop, LAN phone), Docker deploy of
+     0006–0012 after a backup, native Hindi / Telugu review, Sarvam retention confirmation. UNRESOLVED: the Module 3 frontend anomaly (likely a 5 s
+     per-test timeout under extreme load; not proven).</div>
+</section>
+
+<section style="break-before: page" class="flow">
+  <h2>24. Module 4 corrections after the verification pass</h2>
+  <p>A verification pass with throwaway probes (not in the repository) found four problems and two overstated claims. The corrections were approved on
+     10 December 2026. Module 4 still awaits review.</p>
+  <table>
+    <tr><th style="width:22%">Finding</th><th style="width:36%">Root cause</th><th>Correction and test</th></tr>
+    <tr><td>M4-9: concurrent guesses bypassed the lockout</td><td>Check, then a 0.37 s hash, then record: 20 simultaneous wrong passwords were all evaluated</td><td><code>LoginThrottle.begin</code> checks and reserves in one locked step before the hash; 20 at once give 5 <code>LOGIN_FAILED</code> and 15 <code>LOGIN_LOCKED</code></td></tr>
+    <tr><td>M4-10: unbounded lockout memory</td><td>Any username of any length stored; entries trimmed only on the same username; an audit row per refused attempt</td><td>Impossible usernames (format, more than 64 characters) refused with no entry, no audit, no hash; at most 5 timestamps per name, sweep every minute, at most 10,000 names; one <code>locked</code> event per lockout</td></tr>
+    <tr><td>M4-11: Secure cookie not enforced</td><td>Default false; no startup check; no <code>AUTH_*</code> in <code>.env.example</code></td><td><code>APP_ENV=production</code> refuses to start without <code>AUTH_COOKIE_SECURE=true</code> and https:// origins; warning in development; <code>.env.example</code> documents both setups</td></tr>
+    <tr><td>M4-12: duplicate shops</td><td>Nothing checked the name</td><td><code>SHOP_NAME_TAKEN</code> (case and spacing ignored) unless <code>--allow-duplicate-name</code>; every check before any write; one transaction (a broken owner insert leaves nothing)</td></tr>
+    <tr><td>Coverage claims</td><td>Expiry tested on one route; missing <code>Origin</code> only implicit</td><td>Expiry and revocation each swept over all 58 routes; explicit missing-Origin and <code>Sec-Fetch-Site</code> tests</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:22%">Setting</th><th style="width:36%">Local development (default)</th><th>Production (required, enforced at startup)</th></tr>
+    <tr><td>Transport</td><td>plain http://localhost:5173 or a LAN address</td><td>HTTPS in front of the app (not provided by the prototype)</td></tr>
+    <tr><td><code>APP_ENV</code></td><td>development</td><td>production</td></tr>
+    <tr><td><code>AUTH_COOKIE_SECURE</code></td><td>false</td><td>true</td></tr>
+    <tr><td><code>CORS_ORIGINS</code></td><td>http://localhost:5173</td><td>https:// origins only</td></tr>
+    <tr><td>Backend processes</td><td>one</td><td>one, or a shared lockout store first</td></tr>
+  </table>
+  <div class="note">Behaviour changes: <s>more than 5 simultaneous sign-ins for one username are refused</s> (superseded in section 25: simultaneous correct sign-ins all succeed); a write without <code>Origin</code> and with <code>Sec-Fetch-Site</code> cross-site or same-site is refused;
+     <code>create-shop</code> refuses an existing name. <code>--password-stdin</code> is for piping only (the script warns at a terminal). Tests: <code>test_auth.py</code>
+     44 passed (26 before); with <code>test_authorization.py</code> 67 passed. Backend <b>2,524 passed in 223.63s (0 failed, 0 skipped)</b>; frontend <b>212 passed, 22 files; oxlint no warnings; tsc clean; build successful</b>.
+     PENDING: every manual check and the Sarvam retention confirmation. UNRESOLVED: the Module 3 frontend anomaly.</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>25. Module 4 second correction pass: failed-only lockout, unique shop names</h2>
+  <table>
+    <tr><th style="width:22%">Question</th><th>Answer (implemented and tested)</th></tr>
+    <tr><td>Lockout semantics</td><td>Only FAILED attempts count; a success never counts and clears them. Per username a check is admitted only while failures + checks in progress &lt; 5; later attempts <b>wait</b>, and are refused only when 5 failures are recorded. <code>finish</code> runs in <code>finally</code> (an error counts as a failure). The user is read and the transaction ended before the 0.37 s hash</td></tr>
+    <tr><td>Evidence</td><td>20 simultaneous wrong passwords: 5 <code>LOGIN_FAILED</code>, 15 <code>LOGIN_LOCKED</code>, one <code>locked</code> event. 10 simultaneous correct logins: 10 sessions. Mixed bursts: invariants for every order. No separate admission limit was added (it would need a decision)</td></tr>
+    <tr><td>A flaky test, explained</td><td>1 failure in 15 runs, reproduced at run 30 of 40: the first five admitted checks were wrong, so the username was correctly locked; my assertion "at least one success" was wrong. Fixed to order-independent invariants; then 0 failures in 40 runs</td></tr>
+    <tr><td>Unique shop names (0013)</td><td><code>shop_name_keys</code>: PRIMARY KEY = normalized name, inserted in the same transaction as the shop and owner, so of two simultaneous commands only one commits (<code>SHOP_NAME_TAKEN</code>). The override never takes an existing claim and claims a free one. Backfill oldest-first; <code>shops</code> unchanged</td></tr>
+    <tr><td>Evidence</td><td>4 threads with 4 spellings at once: one shop; lookup disabled: the database alone refuses and everything rolls back; two real script processes: exit codes 0 and 1; migration test keeps rows and schema</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:40%">Write request</th><th>Result</th></tr>
+    <tr><td>No <code>Origin</code>, no <code>Sec-Fetch-Site</code></td><td>allowed (API clients); still needs a session</td></tr>
+    <tr><td>No <code>Origin</code>, <code>Sec-Fetch-Site</code> cross-site or same-site</td><td>403 <code>ORIGIN_NOT_ALLOWED</code></td></tr>
+    <tr><td>Same origin (configured, or the request's own host)</td><td>allowed</td></tr>
+    <tr><td>Untrusted <code>Origin</code> (other site, lookalike, null)</td><td>403 <code>ORIGIN_NOT_ALLOWED</code></td></tr>
+  </table>
+  <div class="note">Tests: <code>test_auth.py</code> + <code>test_authorization.py</code> 71 passed; <code>test_migration_0013.py</code> 1 passed; backend <b>2,533 passed in 245.27s (0 failed, 0 skipped)</b>;
+     frontend <b>212 passed, 22 files; oxlint no warnings; tsc clean; build successful</b>. PENDING: every manual check (Docker deployment of 0006–0013 after a backup) and the Sarvam retention confirmation.
+     UNRESOLVED: the Module 3 frontend anomaly. (At that time the PDF had not been visually inspected; for the inspection see section 26.)</div>
+</section>
+
+<section class="flow">
+  <h2>26. Sarvam Zero Data Retention and the final Module 4 verification</h2>
+  <p><b>Sarvam written ZDR confirmation: RECEIVED — effective 9 December 2026.</b> The owner keeps the email. Below, "Sarvam states" marks vendor claims; the rest was checked in the code.</p>
+  <table>
+    <tr><th style="width:18%">Use</th><th style="width:44%">What the backend calls (checked)</th><th>Listed in the email</th></tr>
+    <tr><td>LLM</td><td><code>POST api.sarvam.ai/v1/chat/completions</code>, <code>sarvam-105b</code></td><td>Sarvam 105B chat completions</td></tr>
+    <tr><td>Speech-to-text</td><td><code>POST api.sarvam.ai/speech-to-text</code>, <code>saaras:v4</code>, synchronous</td><td>Saaras v4</td></tr>
+    <tr><td>Text-to-speech</td><td><code>POST api.sarvam.ai/text-to-speech</code>, <code>bulbul:v4-flash</code></td><td>Bulbul v4 Flash</td></tr>
+    <tr><td>Anything else</td><td>none: no batch / asynchronous jobs, streaming, translation, transliteration, Token Factory; the browser never calls Sarvam</td><td>other products are not covered</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:26%">Layer</th><th>What holds</th></tr>
+    <tr><td>Sarvam states (ZDR)</td><td>Prompts, responses, audio and transcripts of covered requests on or after 9 December 2026 are not stored after processing and not used for training</td></tr>
+    <tr><td>Sarvam still keeps</td><td>Usage metadata (counts, durations, tokens / characters, status codes, cost); operational logs and traces up to 15 days, designed to be metadata only; Sarvam 105B serving cache, usually hours, at most about two weeks (our LLM text can include customer names and amounts); batch content up to 24 h (not used by us); requests before 9 December follow the earlier settings (our 29–30 November synthetic spot checks)</td></tr>
+    <tr><td>DukaanSaathi keeps</td><td>The SQLite database (shops, users, sessions, customers, ledger, purchases, expenses, stock, append-only audit events, chat text including sent transcripts; no automatic deletion), backups of it, and logs without message text, audio, transcripts or keys. Audio and spoken replies are never stored. <b>The application does not have zero data retention.</b></td></tr>
+    <tr><td>Caveats</td><td>Models are settings: another <code>SARVAM_*_MODEL</code> would leave the listed scope. No independent audit of end-to-end retention; the Sarvam dashboard policy was not checked by us <i>(model allowlist added: section 27)</i></td></tr>
+  </table>
+  <table>
+    <tr><th style="width:22%">Final check</th><th>Finding</th></tr>
+    <tr><td>Lockout</td><td>Only failures count; 5 in 15 minutes lock; success clears; concurrent correct logins wait, never refused; 20 concurrent wrong: exactly 5 checked. Throttle key = the database's normalized username: case and surrounding spaces share one bucket; lookalikes (full-width, zero-width, Cyrillic, inner space) are refused before the throttle. No code change</td></tr>
+    <tr><td>Remaining risk</td><td><code>login</code> runs in anyio's 40 shared worker threads: up to 40 scrypt checks at once (about 128 MiB each; 20 measured 2.5 GB); waiting attempts hold threads. Per process; cleared on restart. No admission limit added (owner's decision) <i>(fixed: section 27)</i></td></tr>
+    <tr><td>Shop names</td><td>New test: two separate engines, lookup disabled, two spellings at once: one shop, one <code>shop.created</code>, no orphan. 15 repeats, 0 failures</td></tr>
+    <tr><td>Security re-check</td><td>62 routes, 58 protected, all tested; HttpOnly + SameSite=Lax cookie; same-shop INSERT triggers on <code>transactions</code> and <code>customer_aliases</code>, none on <code>pending_actions</code>; Origin matrix as in section 25</td></tr>
+  </table>
+  <div class="note">Tests: focused 95 passed; backend <b>2,540 passed in 234.50s (0 failed, 0 skipped)</b>; frontend <b>212 passed, 22 files; oxlint no warnings; tsc clean; build successful</b>. PDF: pages 13–17 rendered to images and inspected; section 24 and 25 headings moved to new pages (they were stranded at a page bottom); tables, borders, fonts and footers correct.
+     PENDING: browser testing of Modules 1–4, LAN / phone, Docker with 0006–0013 after a backup, owner creation in Docker, native Hindi / Telugu review, remaining voice acceptance checks.
+     UNRESOLVED: the Module 3 frontend anomaly.</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>27. Login admission gate and Sarvam model allowlist</h2>
+  <p>Both designs were proposed, then approved on 10 December 2026: 503 <code>LOGIN_BUSY</code> with <code>Retry-After: 2</code>; 4 checks at once; 64 waiting; no global login rate limit; refuse startup for a non-covered model.</p>
+  <table>
+    <tr><th style="width:22%">Login admission</th><th>Implemented and tested</th></tr>
+    <tr><td>Limits</td><td>At most 4 running + 64 waiting = 68 admitted (<code>AUTH_LOGIN_CONCURRENCY</code>, <code>AUTH_LOGIN_QUEUE</code>). One check-and-increment under a lock: no race admits a 69th</td></tr>
+    <tr><td>Overflow</td><td>503 <code>LOGIN_BUSY</code>, <code>Retry-After: 2</code>, before anything else: no session, no hash, no lockout change, no audit event, no cookie. Sign-in screen: "Too many sign-ins at once"</td></tr>
+    <tr><td>Threads</td><td><code>login</code> is async; a waiting login is an asyncio future (no thread); a running one uses a private one-token limiter, never the shared pool's 40 tokens</td></tr>
+    <tr><td>Release</td><td><code>finally</code> on every path: success, 401, 429, error, cancellation or timeout while waiting or running; a cancelled running check keeps its place until its thread ends; a hand-off to a cancelled waiter is passed on</td></tr>
+    <tr><td>Measured</td><td>40 simultaneous real-cost logins: all 200 in 6.64 s, process peak 598 MiB (about 5 GB possible before). Manual script, not CI</td></tr>
+    <tr><td>Not added</td><td>A global login rate limit: a per-client limit is impossible behind the Vite proxy without trusted forwarding headers, and a global one lets one attacker block every owner. <b>Limitation:</b> password spraying across many usernames</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:22%">Sarvam allowlist</th><th>Implemented and tested</th></tr>
+    <tr><td>Rule</td><td>Provider <code>sarvam</code> requires exactly <code>sarvam-105b</code> (LLM), <code>saaras:v4</code> (STT), <code>bulbul:v4-flash</code> (TTS); anything else stops startup, naming the variable. Mock is not checked. Never a silent fallback</td></tr>
+    <tr><td>Found</td><td>Settings errors echoed their input (could include the key): now hidden (<code>hide_input_in_errors</code>), tested</td></tr>
+    <tr><td>Wording</td><td>Vendor-confirmed: the three listed services. Our interpretation, not separately confirmed with Sarvam: that the direct <code>api.sarvam.ai</code> endpoints are the covered "Model APIs"</td></tr>
+  </table>
+  <div class="note">Tests: gate 12 passed (20 repeats: 0 failures); config 33 passed; backend <b>2,578 passed in 250.46s (0 failed, 0 skipped)</b>; frontend <b>213 passed, 22 files; oxlint no warnings; tsc clean; build successful</b>. PDF: the changed pages were rendered to images and inspected; section 27 starts on its own page.
+     PENDING: browser (including the busy message), LAN / phone, Docker with 0006–0013 after a backup, owner creation in Docker, native Hindi / Telugu review (now including <code>LOGIN_BUSY</code>), voice acceptance. UNRESOLVED: the Module 3 frontend anomaly.</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>28. Day 2, Phase 1: QA defect D-01 (the payment method is never assumed)</h2>
+  <p>Found by the manual end-to-end QA run on 11 December 2026. Fixed the same day; approved by the user 11 December 2026.</p>
+  <table>
+    <tr><th style="width:22%">Question</th><th>Answer (implemented and tested)</th></tr>
+    <tr><td>Defect</td><td>The Payment form opened with Cash selected; <code>POST /api/ledger/repayments</code> (and its preview) saved <code>"cash"</code> when <code>method</code> was missing</td></tr>
+    <tr><td>Root cause</td><td>A 2U compatibility default: <code>method = "cash"</code> in <code>RepaymentInput</code>, in <code>plan_repayment</code> / <code>record_repayment</code>, and <code>useState('cash')</code> in the form. The chat was already correct (it asks)</td></tr>
+    <tr><td>API now</td><td><code>method</code> required: missing or any other value (card, UPI, Cash, "", null, 1) → 422 on preview and save; nothing saved. <code>"cash"</code> and <code>"upi"</code> saved exactly as given</td></tr>
+    <tr><td>Form now</td><td>Neither option selected; Review shows "Choose cash or UPI." and sends nothing until one is picked; the message clears on choosing</td></tr>
+    <tr><td>Chat confirm</td><td>A stored preview without a method in its payload uses the method that preview showed; none shown → refused, nothing saved</td></tr>
+    <tr><td>Data</td><td>No migration, no row changed (0005 already set pre-UPI repayments to cash)</td></tr>
+  </table>
+  <div class="note">Tests: 11 backend regression tests added (1 old test replaced), 3 frontend tests added and 3 updated; backend <b>2,588 passed in 274.03s (0 failed, 0 skipped)</b>; frontend <b>216 passed, 22 files; oxlint no warnings; tsc clean; build successful</b>. Manual browser check (11 Dec, Test Kirana): <b>passed</b>: nothing pre-selected; Review blocked; the live API refused a missing or "card" method (count unchanged); cash and UPI saved as chosen (#8 cash, #9 upi). PENDING: native review of the Hindi and Telugu message. UNRESOLVED: the Module 3 frontend anomaly.</div>
+</section>
+
+<section class="flow">
+  <h2>29. The Day 2 plan (agreed 11 December 2026): planned, not built</h2>
+  <p>About 7–8 hours. Each phase is reported and approved before the next. Estimates include tests and documentation.</p>
+  <table>
+    <tr><th style="width:22%">Phase</th><th>Planned MVP</th><th style="width:10%">Estimate</th></tr>
+    <tr><td>1. Guided Voice</td><td>D-03: "Paid 200 for transport" asked about, never a customer payment; D-09: the Telugu electricity-bill phrase; tests for ambiguity, correction, cancellation, en/hi/te</td><td>2.5 h</td></tr>
+    <tr><td>2. SmartStock</td><td>Read-only low-stock and reorder recommendations from stock, threshold and recorded sale lines; reasons shown; "not enough sales history" instead of a guess</td><td>2 h</td></tr>
+    <tr><td>3. Business Brain</td><td>Weekly summary; best sellers from sales with product lines; sales, money collected, purchases, expenses and outstanding kept apart; no profit</td><td>1.5–2 h</td></tr>
+    <tr><td>4. Shop Memory</td><td>Product aliases learned in the chat on an explicit yes, per shop; exact match only; never authorises a write</td><td>1.5 h</td></tr>
+  </table>
+  <div class="note">Risks: D-03 meets the approved "category words never start an expense" rule (ambiguous → ask); sale lines are sparse without a product screen (D-04); no per-line cost, so no profit. Deferred: forecasting, profit, charts, exports, free-form facts, automatic purchases.</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>30. Day 2, Phase 1: Guided Voice (D-03, D-09, corrections)</h2>
+  <p>Implemented 11 December 2026 inside the existing parser and dialogue; approved by the user 11 December 2026 (manual checks GV-01 to GV-05 still open). No migration, endpoint or frontend change.</p>
+  <table>
+    <tr><th style="width:22%">Topic</th><th>Implemented and tested</th></tr>
+    <tr><td>D-03 cause</td><td>The name rule took "for transport" as a customer; "transport" is only a category word, so "paid" + a name = repayment. Same in Hindi and Telugu</td></tr>
+    <tr><td>D-03 now</td><td>Unspecified "paid / gave" + a category → asked: "a sale (a customer bought), a repayment (paid off udhaar), or an expense (you spent it for the shop)?"; nothing starts. "expense" carries ₹ and category over, asks only cash or UPI; "sale" / "repayment" start the Round 2 flow with the ₹ and ask the customer (never guessed); "customer" / "hmm" → asked again (max 3, then start over)</td></tr>
+    <tr><td>Shop paid</td><td>"I spent / I paid 200 for transport", "मैंने भाड़ा 200 दिया", "ఇచ్చాను" → expense. Customer names with category words keep the Round 2 reading (see "Regression fixed")</td></tr>
+    <tr><td>D-09 cause</td><td>ఎలక్ట్రిసిటీ unknown → customer name + sale. Also found: "ట్రాన్స్‌పోర్ట్" split at its zero-width non-joiner; Telugu case suffixes hid category words</td></tr>
+    <tr><td>D-09 now</td><td>Loanword added (Telugu, Hindi); category matching joins neighbouring words and strips Telugu suffixes; works as an answer to "what was it for?"</td></tr>
+    <tr><td>Corrections</td><td>Expense preview + "300" / "UPI" / "it was electricity" → new preview, old superseded (confirm → 409), new yes needed; two amounts → hint</td></tr>
+    <tr><td>Rule changes</td><td>Stated for review: category words start an expense when the shop paid; expense previews accept corrections (Module 3 re-asked)</td></tr>
+    <tr><td>Intent rule</td><td>Expense words (rent, electricity, salary, kharcha…) start an expense alone (Module 3). Category-only words (transport, auto, petrol…): "I paid / spent" → expense; unqualified "paid / gave" → asked; "auto 200" → Round 2 sale</td></tr>
+    <tr><td>Regression fixed</td><td>First version dropped any name with a category word ("Auto Ramesh 500", "auto 200" → "Who is the customer?"). Now dropped only in an expense (D-09) or the D-03 pattern with an all-category name; there an exact registered match ("Auto paid 200", customer "Auto") runs the Round 2 repayment flow; two "Auto"s are asked about, never picked</td></tr>
+    <tr><td>"spent" fixed</td><td>"spent / spend" never a name; "spent 200 on transport", "spend 200 on petrol" (no "I / we") → asked sale, repayment or expense; "I spent …" → expense; "Ramesh spent 500" → Round 2 sale</td></tr>
+    <tr><td>Wording fix</td><td>Old: "an expense, or a payment a customer made to you?" ("customer" → who paid, assumed a repayment). New three-way question in en / hi / te (answer words: sale बिक्री / అమ్మకం, repayment भुगतान / బాకీ, expense खर्च / ఖర్చు); unreviewed by native speakers</td></tr>
+    <tr><td>"for transport"</td><td>Customer "Transport" registered: "Paid 200 for transport" → still asked (name after "for / to" / postposition never decides); "Transport paid 200" / "Auto paid 200" (name as the payer) → exact match → repayment flow, D-01 method asked</td></tr>
+  </table>
+  <div class="note">Tests: 146 in the new file (37 of the first 45 failed before the fix; 17 of the 22 regression tests failed before the narrowed guard); intent baseline (914 phrases) unchanged; first version backend 2,669 passed; name correction backend 2,692 passed; expense-intent correction backend 2,716 passed; after the wording correction (16 failed first) backend <b>2,734 passed in 264.36s (0 failed, 0 skipped)</b>; frontend <b>216 passed, 22 files; oxlint no warnings; tsc clean; build successful</b>. Live English browser check of the first two-way wording only (clarify → customer / expense → cancel; no rows added); the three-way wording has not been checked in a browser.
+     PENDING: native review of the Hindi and Telugu replies and words; Hindi / Telugu browser checks; voice recognition of these phrases. UNRESOLVED: the Module 3 frontend anomaly.</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>31. Day 2, Phase 2: SmartStock and the final checklist</h2>
+  <p>Implemented 11 December 2026; <b>backend approved by the user 12 December</b> after an independent recomputation (12 products, 0 mismatches) and a browser check on a temporary shop. Real-shop sales are still unchecked and there is no screen yet. Read-only; no table, migration, AI model or frontend change. <code>GET /api/smartstock/overview</code>, <code>GET /api/smartstock/products/{id}</code>.</p>
+  <table>
+    <tr><th style="width:22%">Topic</th><th>Implemented and tested</th></tr>
+    <tr><td>Stock</td><td>Σ stock movements (<code>stock_levels</code>), the same figure as /api/products</td></tr>
+    <tr><td>Units sold</td><td>Confirmed <code>sale</code> movements with no reversal pointing at them; previews, purchases, adjustments never count; sales without product lines have no movement</td></tr>
+    <tr><td>Status</td><td>≤ 0 out; no threshold; ≤ threshold low (as /products/low-stock); else above</td></tr>
+    <tr><td>Average</td><td>Units sold ÷ days observed (30 business days, from the first stock entry), half up; null under 7 days</td></tr>
+    <tr><td>Stockout</td><td>⌊stock × days ÷ sold⌋ days (rounded down), labelled an estimate; out / insufficient history / no recent sales states</td></tr>
+    <tr><td>Reorder</td><td>Below threshold: threshold − stock; at: nothing; no threshold: no quantity; never creates a purchase</td></tr>
+    <tr><td>Safety</td><td>GET only; session shop; other shop 404, spoofed header 403, signed out 401; every business table unchanged by calls</td></tr>
+    <tr><td>Checklist</td><td><code>docs/round-3/ROUND_3_FINAL_VERIFICATION_CHECKLIST.md</code>: 67 items with status, method and evidence; QA report unchanged</td></tr>
+  </table>
+  <div class="note">Tests: 32 SmartStock (31 failed before the module); baseline before the phase 2,734 passed; after it backend <b>2,766 passed in 266.26s (0 failed, 0 skipped)</b>; frontend <b>216 passed, 22 files; oxlint no warnings; tsc clean; build successful</b>. PENDING: a real shop's data checked by hand; the Sunday UI. Limitations: only sales with product lines count; past rate assumed to continue; days out of stock still averaged.</div>
+  <div class="note">Verification before approval: reversed sales excluded (query: sale movements with no reversal pointing at them). Cases: confirmed 5 → 0.5/day; reversed → 0; pending never confirmed → 0 (no movement); 2 + 7 + 1 + 4 with 7 and 4 reversed → 3 → 0.3/day. Removing the filter made 3 tests fail. Worked example: Maggi: 13 packets stocked 19 Nov, 3 sold 20 Nov, so 10 in stock on 28 Nov; days observed 19–28 Nov = 10; average 3 ÷ 10 = 0.3 a day; days remaining ⌊10 × 10 ÷ 3⌋ = ⌊33.33⌋ = 33; 28 Nov + 33 days = 31 Dec 2026 (2 days to 30 Nov, then 31 in December). After it: SmartStock <b>36 passed</b>; backend <b>2,770 passed in 262.33s (0 failed, 0 skipped)</b>.</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>32. Day 2, Phase 3: Business Brain backend</h2>
+  <p>Implemented 11 December 2026; approved by the user the same day (automated evidence only; manual checks pending). Read-only; no table, migration, provider or frontend change. <code>GET /api/business-brain/summary?period=day|week</code>, <code>GET /api/business-brain/best-sellers</code>; chat questions in en / hi / te.</p>
+  <table>
+    <tr><th style="width:22%">Topic</th><th>Implemented and tested</th></tr>
+    <tr><td>Sales</td><td><code>daily_summary</code> for each day (net = gross − reversals recorded that day); week = sum of days</td></tr>
+    <tr><td>Money</td><td><code>finances</code>: collected cash / UPI, expenses, paid to suppliers, recorded net movement (not cash in hand)</td></tr>
+    <tr><td>Outstanding</td><td>Customer ledger balances right now (same as /reports/outstanding)</td></tr>
+    <tr><td>Best sellers</td><td>Confirmed sale lines, reversed sales excluded, ranked by value; ties share a rank (1, 1, 1, 4)</td></tr>
+    <tr><td>Profit</td><td>Never calculated: <code>available: false</code> + reasons (no costing method; sales without lines; stock without cost). Purchases are not cost of goods sold</td></tr>
+    <tr><td>Week</td><td>Monday to Sunday of the date, ending today; future dates refused (BRAIN_DATE_IN_FUTURE)</td></tr>
+    <tr><td>Chat</td><td><code>nlu/brain.py</code> before entries, only without an amount: profit, best sellers, customers owe, expenses, money, week sales; today's sales → Round 2 summary; other periods → "today or this week only". Reply text only, no <code>result</code> (changed 11 Dec: the frozen frontend's result card threw on it); figures from the API</td></tr>
+    <tr><td>Safety</td><td>GET only; session shop; other shop sees nothing, spoofed header 403, signed out 401; every business table unchanged</td></tr>
+  </table>
+  <div class="note">Tests: 66 Business Brain (53 failed before the code); baseline before the phase 2,770 passed; after it backend <b>2,836 passed in 380.43s (0 failed, 0 skipped)</b>; frontend <b>216 passed, 22 files; oxlint clean; tsc clean; build successful</b>. PENDING: real-shop figures, Hindi / Telugu native review, spoken questions, the Sunday UI. Known issue: "How much did I sell yesterday?" keeps the Round 2 reading (today's summary).</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>33. Day 2: Shop-specific Memory MVP</h2>
+  <p>Implemented 11 December 2026 from the approved plan; <b>approved by the user the same day</b> after an English browser check (all scenarios passed; other-shop case partial; evidence in <code>docs/round-3/browser-check-2026-12-11/</code>). No table, no migration, no frontend change. <code>GET /api/memory</code>; chat in en / hi / te. Changed contract: the product alias API now refuses conflicting aliases.</p>
+  <table>
+    <tr><th style="width:22%">Topic</th><th>Implemented and tested</th></tr>
+    <tr><td>Teach</td><td>"noodles means Maggi", "noodles matlab Maggi", "నూడుల్స్ అంటే Maggi" (<code>ProductAliasRequest</code>); "remember noodles as Maggi" / "Maggi is also called noodles" only when no customer matches and a product is named. Only without an amount; exactly one active product</td></tr>
+    <tr><td>Confirm</td><td>Side step <code>confirming_memory</code>; only a typed or spoken yes saves (<code>products.add_alias(commit=False)</code>, audited); no saves nothing; an entry in progress is kept and asked again; that yes never confirms the entry. No card: <code>proposal</code> / <code>offer</code> stay null</td></tr>
+    <tr><td>Guards</td><td>Another product's name refused; yes / no / cash / UPI / udhaar / numbers refused; another product's alias refused (checked again at the yes); conflicts make no proposal. The alias API refuses the same: 409 <code>ALIAS_TAKEN</code> / <code>ALIAS_IS_PRODUCT_NAME</code>, 422 <code>ALIAS_RESERVED_WORD</code>; duplicate = already remembered (no row)</td></tr>
+    <tr><td>Reuse</td><td>No new code: <code>resolve</code> reads aliases (stock answers, chat sale lines, chat purchases); every sale or purchase still needs its own confirmation</td></tr>
+    <tr><td>Inspect</td><td><code>GET /api/memory</code> (products and customers of the session shop); chat "What do you remember?", "याद किए नाम दिखाओ", "గుర్తుంచుకున్న పేర్లు చూపించు" (read-only)</td></tr>
+    <tr><td>Forget</td><td>"forget noodles", "noodles भूल जाओ", "నూడుల్స్ మర్చిపో" → list → yes → existing audited delete (<code>commit=False</code>); "forget" alone is still cancel</td></tr>
+    <tr><td>Safety</td><td>Session shop only; other shop cannot see, use or forget; spoofed header 403; signed out 401; Round 2 intent baseline unchanged</td></tr>
+  </table>
+  <div class="note">Product names: a new or renamed product may not be another product's alias (409 <code>PRODUCT_NAME_IS_ALIAS</code>; an inactive product's alias reserves the name too; older pairs are never altered, listed and never picked). "What do you remember?" is reply text only, no result card (the frozen frontend would draw it as a summary). Tests: 147 memory tests; Round 2 baseline + Guided Voice + assistant chat 1,889 passed; backend <b>2,983 passed in 315.74s (0 failed, 0 skipped)</b>; after the Business Brain card fix <b>2,999 passed in 321.44s</b>; frontend <b>216 passed, 22 files; oxlint clean; tsc clean; build successful</b>. APPROVED 11 Dec (MEM-05). PENDING: the browser sale-in-progress case (MEM-02, otherwise passed), Hindi / Telugu native review (MEM-03), spoken phrases (MEM-04), Sunday UI (MEM-06). Known limits: fixed phrasings, typed yes only (no card), no editing.</div>
+</section>
+
+<section class="flow" style="break-before: page">
+  <h2>34. Error replies and input limits</h2>
+  <p>Implemented 12 December 2026. One shape for every error: <code>{"error": {"code", "message", "details"}}</code>. Successful replies and status codes of handled errors are unchanged. No migration.</p>
+  <table>
+    <tr><th style="width:22%">Topic</th><th>Implemented and tested</th></tr>
+    <tr><td>Invalid input</td><td>422 <code>VALIDATION_ERROR</code>, <code>details.errors</code> = list of <code>loc</code>, <code>type</code>, <code>msg</code> (was FastAPI's <code>detail</code>, QA D-08)</td></tr>
+    <tr><td>Nothing repeated</td><td>The submitted value is never in the reply. Before, a login without a username got its password back</td></tr>
+    <tr><td>Ids</td><td>Beyond 64 bits: 422 (was 500). Unknown, 0 and negative ids: still 404</td></tr>
+    <tr><td>Dates</td><td>2000-01-01 to 2100-12-31; outside: 422 (the extreme ones were 500)</td></tr>
+    <tr><td>Broken text, NaN</td><td>422 (was 500, because the old reply could not carry the value)</td></tr>
+    <tr><td>Chat</td><td>More than 20 digits or a name over 100 characters gets a normal reply (was 500); nothing saved</td></tr>
+    <tr><td>Real defects</td><td>500 <code>INTERNAL_ERROR</code> with no internals; the exception is still raised and logged</td></tr>
+    <tr><td>Frontend</td><td>Unexpected codes show the existing translated general message</td></tr>
+  </table>
+  <div class="note">Tests: backend <b>3087 passed in 502.53s</b>, 0 failed, 0 skipped (2999 + 88 new); frontend <b>223 passed (23 files)</b> (216 + 7 new), lint / tsc / build exit 0. 75 of the 88 new backend tests fail on the old code. PENDING: a signed-in browser check of these replies.</div>
+</section>
+
+</body>
+</html>

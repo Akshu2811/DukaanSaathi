@@ -9,8 +9,15 @@ from app.core.db import Base, create_db_engine
 
 # Import every module's models here so autogenerate can see them.
 from app.modules.assistant import models as _assistant  # noqa: F401, E402
+from app.modules.audit import models as _audit  # noqa: F401, E402
+from app.modules.auth import models as _auth  # noqa: F401, E402
 from app.modules.customers import models as _customers  # noqa: F401, E402
+from app.modules.expenses import models as _expenses  # noqa: F401, E402
+from app.modules.inventory import models as _inventory  # noqa: F401, E402
 from app.modules.ledger import models as _ledger  # noqa: F401, E402
+from app.modules.products import models as _products  # noqa: F401, E402
+from app.modules.purchases import models as _purchases  # noqa: F401, E402
+from app.modules.sales import models as _sales  # noqa: F401, E402
 from app.modules.shops import models as _shops  # noqa: F401, E402
 
 config = context.config

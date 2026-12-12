@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.core.money import MAX_AMOUNT_PAISE
+from app.modules.assistant.nlu import lexicon as lx
 from app.modules.assistant.nlu.tokens import Token
 
 Kind = Literal["money", "quantity", "phone", "other"]
@@ -30,6 +31,13 @@ _UNITS = frozenset(
         "किलो", "ग्राम", "लीटर", "पैकेट", "दर्जन", "बोतल", "थैली", "पीस",
         "కిలో", "కిలోలు", "కేజీ", "కేజీలు", "గ్రాములు", "లీటర్", "లీటర్లు", "ప్యాకెట్", "ప్యాకెట్లు",
         "డజను", "బస్తా", "సీసా",
+        # Round 3 Module 2 (L3): bulk and plural units used for purchases and product sales
+        "sack", "sacks", "tin", "tins", "jar", "jars", "carton", "cartons", "crate", "crates",
+        "tray", "trays", "pouch", "pouches", "strip", "strips", "pack", "packs", "loaf", "loaves",
+        "बोरी", "बोरियां", "बोरियाँ", "बोरे", "डिब्बा", "डिब्बे", "बोतलें", "थैलियां", "पैकेटों",
+        "किलोग्राम", "दर्जनों", "bori", "boriyan", "dibba", "dibbe", "packet", "kilo",
+        "బస్తాలు", "సీసాలు", "డబ్బా", "డబ్బాలు", "ముక్కలు", "ప్యాకెట్స్", "కేజీల", "లీటర్ల",
+        "bastha", "basthalu", "bastalu",
     }
 )  # fmt: skip
 _CURRENCY_BEFORE = frozenset({"₹", "rs", "inr", "रु", "रू", "రూ"})
@@ -164,6 +172,36 @@ def _text_of(raw: str, tokens: list[Token], start: int, end: int) -> str:
     return raw[tokens[start].start : tokens[end - 1].end]
 
 
+# Round 3 Module 2 (L3): "3 Maggi packets", "20 rice bags", "20 बोरी चावल". A unit word may follow
+# the number after at most this many product-name words. A word between them that the
+# lexicons give another meaning (a payment, role, sale, currency or number word, or a
+# connector such as "worth" or "for") stops the look-ahead, so Round 2 amounts keep their meaning.
+_PRODUCT_WORDS_BEFORE_UNIT = 2
+
+
+def _blocks_quantity(text: str) -> bool:
+    if text in lx.GROCERY_WORDS:
+        return False  # "20 rice bags": a grocery word is part of the product name
+    return (
+        text in _QUANTITY_BLOCKERS
+        or text in _CURRENCY_AFTER
+        or text in _CURRENCY_BEFORE
+        or text in NUMBER_WORDS
+        or text[:1].isdigit()
+    )
+
+
+def _unit_after_product(tokens: list[Token], end: int) -> bool:
+    """True when a unit word follows within _PRODUCT_WORDS_BEFORE_UNIT product-name words."""
+    for k in range(end, min(end + _PRODUCT_WORDS_BEFORE_UNIT, len(tokens))):
+        t = tokens[k]
+        if not t.is_word or _blocks_quantity(t.text):
+            return False
+        if k + 1 < len(tokens) and tokens[k + 1].text in _UNITS:
+            return True
+    return False
+
+
 def find_numbers(raw: str, tokens: list[Token]) -> list[Mention]:
     mentions: list[Mention] = []
     i = 0
@@ -211,6 +249,8 @@ def find_numbers(raw: str, tokens: list[Token]) -> list[Mention]:
         currency_after = nxt in _CURRENCY_AFTER
         if nxt in _UNITS:
             kind, end = "quantity", end + 1
+        elif kind == "money" and start == i and not currency_after and _unit_after_product(tokens, end):
+            kind = "quantity"  # L3: "3 Maggi packets" (the product name sits between number and unit)
         elif nxt in {"am", "pm", "%", "x", "बजे", "గంటలకు"} or (nxt == ":" and after[:1].isdigit()):
             kind = "other"
         elif nxt == "/" and after[:1].isdigit():
@@ -233,3 +273,13 @@ def find_numbers(raw: str, tokens: list[Token]) -> list[Mention]:
 
 def money(mentions: list[Mention]) -> list[Mention]:
     return [m for m in mentions if m.kind == "money"]
+
+
+# Words that are never part of a product name between a number and its unit (see L3 above).
+_QUANTITY_BLOCKERS = (
+    lx.STOP | lx.SALE_WORDS | lx.PAY_WORDS | lx.REPAYMENT_WORDS | lx.ZERO_WORDS | lx.ALL_WORDS
+    | lx.YES | lx.NO | lx.CANCEL | lx.NAME_MARKERS | lx.QUESTION_WORDS
+    # "60 per kg" is a price per unit, never a quantity of 60.
+    | lx.UNIT_PRICE_WORDS
+    | frozenset(w for group in (*lx.ROLE_CUES.values(), *lx.MODE_CUES.values()) for p in group for w in p)
+)

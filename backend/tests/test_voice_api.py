@@ -25,6 +25,7 @@ from app.modules.voice.audio import MAX_AUDIO_BYTES
 from app.modules.voice.limits import RateLimiter
 from app.providers.base import ProviderUnavailableError, SpeechToTextProvider, Transcript
 from app.providers.sarvam_speech import STT_POOL, SarvamSpeechToText
+from tests.api import TOKENS
 from tests.assistant_helpers import register_with_aliases
 
 URL = "/api/voice/transcriptions"
@@ -348,7 +349,7 @@ def test_a_dropped_upload_fails_quietly(app: FastAPI, client: TestClient, db: Se
         "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST",
         "scheme": "http", "path": URL, "raw_path": URL.encode(), "root_path": "", "query_string": b"",
         "headers": [(b"host", b"testserver"), (b"content-type", b"audio/webm;codecs=opus"),
-                    (b"content-length", b"100000")],
+                    (b"content-length", b"100000"), (b"cookie", f"ds_session={TOKENS[1]}".encode())],
         "client": ("127.0.0.1", 50000), "server": ("testserver", 80),
     }
     caplog.set_level(logging.DEBUG)
