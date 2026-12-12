@@ -1,5 +1,7 @@
+import { CircleAlert, Mic, PencilLine, Square } from 'lucide-react'
 import type { LanguageCode } from '../../api/types.ts'
 import { Button } from '../../components/ui.tsx'
+import { Decor } from '../../components/Decor.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
 import type { VoiceError } from './useVoiceInput.ts'
 import { MAX_RECORDING_MS } from './useVoiceRecorder.ts'
@@ -9,29 +11,21 @@ function clock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function MicIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 /** The composer's microphone button (idle state only). */
 export function MicButton({ disabled, onClick, hint }: { disabled: boolean; onClick: () => void; hint?: string }) {
   const { t } = useI18n()
   return (
-    <Button
-      variant="secondary"
-      className="px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
+    // Saffron marks the voice assistant everywhere, so the microphone is the one saffron control.
+    <button
+      type="button"
+      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
       aria-label={t.voice.record}
       title={hint ?? t.voice.record}
       disabled={disabled}
       onClick={onClick}
     >
-      <MicIcon />
-    </Button>
+      <Mic aria-hidden className="size-5" />
+    </button>
   )
 }
 
@@ -59,18 +53,26 @@ export function VoicePanel({
   return (
     <>
       {(recording || starting) && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-red-300 bg-red-50 p-3 dark:border-red-800 dark:bg-red-950">
-          <span aria-hidden="true" className="h-3 w-3 animate-pulse rounded-full bg-red-600" />
-          <p role="status" className="font-semibold text-red-800 dark:text-red-200">
+        // Listening: the microphone inside sound rings. The rings only show that the microphone is
+        // on; they are not a meter of the sound it hears.
+        <div className="relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-line bg-surface px-4 pt-3 pb-5 text-center shadow-card">
+          <div aria-hidden className="relative flex size-36 items-center justify-center">
+            <Decor kind="rings" className={`inset-0 text-accent ${recording ? 'ring-breathe' : 'opacity-50'}`} />
+            <span className="relative flex size-16 items-center justify-center rounded-full bg-accent text-on-accent shadow-raised">
+              <Mic className="size-7" />
+            </span>
+          </div>
+          <p role="status" className="text-xl font-bold tracking-tight">
             {starting ? t.voice.starting : t.voice.recording}
           </p>
           {recording && (
-            <span role="timer" aria-label={t.voice.elapsed} className="font-mono text-lg tabular-nums text-red-800 dark:text-red-200">
+            <span role="timer" aria-label={t.voice.elapsed} className="text-sm font-semibold text-muted tabular-nums">
               {clock(elapsedMs)} / {clock(MAX_RECORDING_MS)}
             </span>
           )}
-          <div className="ml-auto flex gap-2">
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
             <Button onClick={onStop} disabled={!recording}>
+              <Square aria-hidden className="size-4 fill-current" />
               {t.voice.stop}
             </Button>
             <Button variant="secondary" onClick={onCancel}>
@@ -80,13 +82,15 @@ export function VoicePanel({
         </div>
       )}
       {transcribing && (
-        <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
+        <p role="status" className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-3 text-sm font-medium text-ink">
+          <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-accent" />
           {t.voice.transcribing}
         </p>
       )}
       {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-300 bg-red-50 p-3 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
-          <p className="flex-1">{t.voice.errors[error]}</p>
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-danger/40 bg-danger-soft p-3 text-danger">
+          <CircleAlert aria-hidden className="size-5 shrink-0" />
+          <p className="min-w-0 flex-1">{t.voice.errors[error]}</p>
           <Button variant="secondary" onClick={onDismissError}>
             {t.voice.dismiss}
           </Button>
@@ -100,10 +104,11 @@ export function VoicePanel({
 export function ReviewBanner({ language, onDiscard }: { language: LanguageCode | null; onDiscard: () => void }) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-orange-300 bg-orange-50 p-3 dark:border-orange-800 dark:bg-orange-950">
-      <p role="status" className="flex-1 text-sm text-stone-800 dark:text-stone-100">
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand/30 bg-brand-soft p-3">
+      <PencilLine aria-hidden className="size-5 shrink-0 text-brand-fg" />
+      <p role="status" className="min-w-0 flex-1 text-sm text-ink">
         <span className="font-semibold">{t.voice.reviewTitle}</span> {t.voice.reviewText}
-        {language && <span className="block text-stone-600 dark:text-stone-400">{t.voice.heardIn(language)}</span>}
+        {language && <span className="block text-muted">{t.voice.heardIn(language)}</span>}
       </p>
       <Button variant="secondary" onClick={onDiscard}>
         {t.voice.discard}

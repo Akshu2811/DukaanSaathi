@@ -1,15 +1,15 @@
 import { createContext, useContext } from 'react'
 import { ApiError } from '../api/client.ts'
-import type { LanguageCode } from '../api/types.ts'
+import type { UiLanguage } from '../api/types.ts'
 import { LOCALES, UI_STRINGS, type UiStrings } from './strings.ts'
 
 export interface I18n {
-  language: LanguageCode
+  language: UiLanguage
   locale: string
   t: UiStrings
 }
 
-export function makeI18n(language: LanguageCode): I18n {
+export function makeI18n(language: UiLanguage): I18n {
   return { language, locale: LOCALES[language], t: UI_STRINGS[language] }
 }
 

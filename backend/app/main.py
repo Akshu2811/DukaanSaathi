@@ -24,6 +24,7 @@ from app.modules.business_brain.router import router as business_brain_router
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.gate import LoginGate
+from app.modules.auth.signup_limit import SignupLimit
 from app.modules.auth.throttle import LoginThrottle
 from app.modules.customers.router import router as customers_router
 from app.modules.expenses.router import router as expenses_router
@@ -100,6 +101,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_throttle = LoginThrottle(
         settings.auth_max_failed_logins, timedelta(minutes=settings.auth_lockout_minutes)
     )
+    # Sign-up: at most this many new shops per hour (in memory, per process; auth/signup_limit.py).
+    app.state.signup_limit = SignupLimit(settings.auth_signup_max_per_hour, timedelta(hours=1))
     # Login admission: at most 4 logins hash at once, 64 wait, more get 503 LOGIN_BUSY (gate.py).
     app.state.login_gate = LoginGate(settings.auth_login_concurrency, settings.auth_login_queue)
     # Tests replace this to control timestamps and business-day boundaries.

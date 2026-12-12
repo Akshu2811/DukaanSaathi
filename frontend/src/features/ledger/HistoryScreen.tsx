@@ -53,7 +53,7 @@ export function HistoryScreen() {
   ]
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <ScreenTitle>{t.navHistory}</ScreenTitle>
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist">
         {filters.map((filter) => (
@@ -63,10 +63,10 @@ export function HistoryScreen() {
             role="tab"
             aria-selected={kind === filter.value}
             onClick={() => setKind(filter.value)}
-            className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${
+            className={`min-h-10 shrink-0 rounded-lg px-4 text-sm font-semibold ${
               kind === filter.value
-                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
-                : 'border border-stone-300 dark:border-stone-700'
+                ? 'bg-brand text-on-solid'
+                : 'border border-line bg-surface text-muted hover:text-ink'
             }`}
           >
             {filter.label}
@@ -78,9 +78,9 @@ export function HistoryScreen() {
         {first.loading && !first.data ? (
           <Loading />
         ) : items.length === 0 ? (
-          <p className="py-6 text-center text-stone-500">{t.noTransactions}</p>
+          <p className="py-6 text-center text-muted">{t.noTransactions}</p>
         ) : (
-          <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+          <ul className="divide-y divide-line">
             {items.map((tx) => (
               <TransactionRow key={tx.id} tx={tx} showCustomer onChanged={refresh} />
             ))}

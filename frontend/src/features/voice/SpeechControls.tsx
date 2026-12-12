@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n/useI18n.ts'
 import type { Playback } from './useVoicePlayback.ts'
 
 const small =
-  'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 disabled:opacity-50 dark:border-stone-600 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800'
+  'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg disabled:opacity-50'
 
 function SpeakerIcon({ muted }: { muted: boolean }) {
   return (
@@ -23,14 +23,14 @@ export function SpokenRepliesSwitch({ enabled, onChange }: { enabled: boolean; o
       aria-checked={enabled}
       title={t.speech.switchHint}
       onClick={() => onChange(!enabled)}
-      className={`inline-flex min-h-12 items-center gap-2 rounded-xl border px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 ${
+      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg ${
         enabled
-          ? 'border-orange-700 bg-orange-700 text-white hover:bg-orange-800'
-          : 'border-stone-300 bg-white text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+          ? 'border-brand bg-brand text-on-solid hover:bg-brand-hover'
+          : 'border-line bg-surface text-ink hover:bg-sunken'
       }`}
     >
       <SpeakerIcon muted={!enabled} />
-      <span>{t.speech.switchLabel}</span>
+      <span className="sr-only sm:not-sr-only">{t.speech.switchLabel}</span>
       <span className="text-sm font-normal">{enabled ? t.speech.on : t.speech.off}</span>
     </button>
   )
@@ -60,7 +60,7 @@ export function ReplyAudio({
           <button type="button" className={small} onClick={onStop} aria-label={t.speech.stop}>
             <span aria-hidden="true">■</span> {t.speech.stop}
           </button>
-          <span role="status" className="text-xs text-stone-600 dark:text-stone-400">
+          <span role="status" className="text-xs text-muted">
             {mine?.phase === 'loading' ? t.speech.loading : t.speech.playing}
           </span>
         </>
@@ -70,12 +70,12 @@ export function ReplyAudio({
         </button>
       )}
       {mine?.phase === 'blocked' && (
-        <span role="status" className="text-xs text-stone-700 dark:text-stone-300">
+        <span role="status" className="text-xs text-muted">
           {t.speech.blocked}
         </span>
       )}
       {mine?.phase === 'error' && mine.error && (
-        <span role="alert" className="text-xs text-red-700 dark:text-red-300">
+        <span role="alert" className="text-xs text-danger">
           {t.speech.errors[mine.error]}
         </span>
       )}

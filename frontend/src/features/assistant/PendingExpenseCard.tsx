@@ -1,7 +1,8 @@
 import type { AssistantPendingExpense } from '../../api/types.ts'
-import { Button, Card, Money, Row } from '../../components/ui.tsx'
+import { Money, Row } from '../../components/ui.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
 import { categoryLabel } from '../../lib/expenses.ts'
+import { ReviewCard } from './ReviewCard.tsx'
 
 interface Props {
   action: AssistantPendingExpense
@@ -18,28 +19,23 @@ export function PendingExpenseCard({ action, busy, onConfirm, onCancel }: Props)
   const { t } = useI18n()
   const { preview } = action
   return (
-    <Card className="border-orange-300 dark:border-orange-800">
-      <h3 className="mb-2 font-semibold">{t.checkExpense}</h3>
+    <ReviewCard
+      title={t.checkExpense}
+      notes={preview.paid_method === 'upi' ? <p>{t.upiNotVerified}</p> : null}
+      busy={busy}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    >
       <dl data-testid="assistant-expense-preview">
-        <Row label={t.expenseCategory}>{categoryLabel(t, preview.category)}</Row>
-        <Row label={t.amountPaid} strong>
+        <Row label={t.amountPaid} tone="amount">
           <Money paise={preview.amount_paise} />
-          <span className="block text-xs font-normal text-stone-500">
+          <span className="block text-xs font-normal tracking-normal text-muted">
             {preview.paid_method === 'upi' ? t.methodUpi : t.methodCash}
           </span>
         </Row>
+        <Row label={t.expenseCategory}>{categoryLabel(t, preview.category)}</Row>
         <Row label={t.expenseDate}>{preview.spent_on}</Row>
       </dl>
-      {preview.paid_method === 'upi' && <p className="mt-2 text-sm text-stone-500">{t.upiNotVerified}</p>}
-      <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
-      <div className="mt-3 flex gap-3">
-        <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={busy}>
-          {t.cancel}
-        </Button>
-        <Button className="flex-1" onClick={onConfirm} disabled={busy}>
-          {busy ? t.saving : t.confirm}
-        </Button>
-      </div>
-    </Card>
+    </ReviewCard>
   )
 }

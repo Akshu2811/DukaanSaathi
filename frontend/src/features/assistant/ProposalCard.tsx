@@ -33,18 +33,18 @@ export function ProposalCard({ proposal, offer, busy, onYes, onNo }: Props) {
   if (proposal.kind === 'alias') {
     const spelling = proposal.aliases.map((a) => a.alias).join(' ')
     return (
-      <Card className="border-sky-300 dark:border-sky-800">
+      <Card className="border-brand/30">
         <div data-testid="assistant-proposal">
           <h3 className="mb-1 font-semibold">{t.rememberTitle}</h3>
           <p className="text-sm">
             {t.rememberText(spelling, proposal.customer ? `${proposal.customer.full_name} (${proposal.customer.code})` : '')}
           </p>
           {proposal.shared_with.length > 0 && (
-            <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            <p className="mt-2 rounded-lg bg-warning-soft p-2 text-sm text-warning">
               {t.sharedName(proposal.shared_with.map((c) => `${c.full_name} (${c.code})`).join(', '))}
             </p>
           )}
-          <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
+          <p className="mt-2 text-sm text-muted">{t.notSavedYet}</p>
           {buttons}
         </div>
       </Card>
@@ -53,7 +53,7 @@ export function ProposalCard({ proposal, offer, busy, onYes, onNo }: Props) {
 
   const native = [proposal.native_first_name, proposal.native_last_name].filter(Boolean).join(' ')
   return (
-    <Card className="border-sky-300 dark:border-sky-800">
+    <Card className="border-brand/30">
       <div data-testid="assistant-proposal">
         <h3 className="mb-2 font-semibold">{t.newCustomerTitle}</h3>
         <dl>
@@ -61,9 +61,9 @@ export function ProposalCard({ proposal, offer, busy, onYes, onNo }: Props) {
           <Row label={t.lastName}>{proposal.last_name ?? '—'}</Row>
           <Row label={t.mobile}>{proposal.mobile ?? t.noMobile}</Row>
         </dl>
-        {native && ready && <p className="mt-1 text-xs text-stone-500">{t.fromSpelling(native)}</p>}
+        {native && ready && <p className="mt-1 text-xs text-muted">{t.fromSpelling(native)}</p>}
         {proposal.same_name.length > 0 && (
-          <div className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <div className="mt-2 rounded-lg bg-warning-soft p-2 text-sm text-warning">
             <p>{t.sameNameExists}</p>
             <ul>
               {proposal.same_name.map((c) => (
@@ -74,7 +74,7 @@ export function ProposalCard({ proposal, offer, busy, onYes, onNo }: Props) {
             </ul>
           </div>
         )}
-        <p className="mt-2 text-sm text-stone-500">{ready ? t.notSavedYet : t.awaitingDetails}</p>
+        <p className="mt-2 text-sm text-muted">{ready ? t.notSavedYet : t.awaitingDetails}</p>
         {buttons}
       </div>
     </Card>

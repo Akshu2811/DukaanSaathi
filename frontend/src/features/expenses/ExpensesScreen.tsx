@@ -42,7 +42,7 @@ function FinancesCard({ refreshKey }: { refreshKey: number }) {
   const data = month ? monthly.data : today.data
   const loading = month ? monthly.loading : today.loading
   return (
-    <Card>
+    <Card tone="secondary">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="font-semibold">{t.financesTitle}</h3>
         <div className="flex gap-1" role="group" aria-label={t.financesTitle}>
@@ -53,7 +53,7 @@ function FinancesCard({ refreshKey }: { refreshKey: number }) {
               aria-pressed={month === isMonth}
               onClick={() => setMonth(isMonth)}
               className={`min-h-10 rounded-lg px-3 text-sm font-medium ${
-                month === isMonth ? 'bg-orange-700 text-white' : 'bg-stone-100 dark:bg-stone-800'
+                month === isMonth ? 'bg-brand text-on-solid' : 'bg-sunken'
               }`}
             >
               {isMonth ? t.financesMonth : t.financesToday}
@@ -68,21 +68,21 @@ function FinancesCard({ refreshKey }: { refreshKey: number }) {
         <dl data-testid="finances">
           <Row label={t.moneyCollected}>
             <Money paise={data.total_collected_paise} />
-            <span className="block text-xs font-normal text-stone-500">
+            <span className="block text-xs font-normal text-muted">
               {t.methodCash} <Money paise={data.cash_collected_paise} /> · {t.methodUpi}{' '}
               <Money paise={data.upi_collected_paise} />
             </span>
           </Row>
           <Row label={t.expensesPaid}>
             <Money paise={data.total_expenses_paise} />
-            <span className="block text-xs font-normal text-stone-500">
+            <span className="block text-xs font-normal text-muted">
               {t.methodCash} <Money paise={data.cash_expenses_paise} /> · {t.methodUpi}{' '}
               <Money paise={data.upi_expenses_paise} />
             </span>
           </Row>
           <Row label={t.paidToSuppliers}>
             <Money paise={data.total_paid_to_suppliers_paise} />
-            <span className="block text-xs font-normal text-stone-500">
+            <span className="block text-xs font-normal text-muted">
               {t.methodCash} <Money paise={data.cash_paid_to_suppliers_paise} /> · {t.methodUpi}{' '}
               <Money paise={data.upi_paid_to_suppliers_paise} />
             </span>
@@ -98,8 +98,8 @@ function FinancesCard({ refreshKey }: { refreshKey: number }) {
           </Row>
         </dl>
       ) : null}
-      <p className="mt-2 text-xs text-stone-500">{t.netMovementNote}</p>
-      <p className="mt-1 text-xs text-stone-500">{t.notProfitNote}</p>
+      <p className="mt-2 text-xs text-muted">{t.netMovementNote}</p>
+      <p className="mt-1 text-xs text-muted">{t.notProfitNote}</p>
     </Card>
   )
 }
@@ -180,7 +180,7 @@ export function ExpensesScreen() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <ScreenTitle>{result ? t.expenseSaved : t.expensesTitle}</ScreenTitle>
 
       {result ? (
@@ -188,7 +188,7 @@ export function ExpensesScreen() {
           <Card>
             <dl data-testid="expense-result">
               <Row label={t.expenseCategory}>{categoryLabel(t, result.expense.category)}</Row>
-              <Row label={t.amountPaid} strong>
+              <Row label={t.amountPaid} tone="amount">
                 <Money paise={result.expense.amount_paise} />
               </Row>
               <Row label={t.expensePaidBy}>{result.expense.paid_method === 'upi' ? t.methodUpi : t.methodCash}</Row>
@@ -214,15 +214,15 @@ export function ExpensesScreen() {
                     }}
                     className={`min-h-12 rounded-xl border px-3 font-medium ${
                       category === value
-                        ? 'border-orange-700 bg-orange-50 text-orange-900 dark:bg-orange-950 dark:text-orange-100'
-                        : 'border-stone-300 dark:border-stone-700'
+                        ? 'border-brand bg-brand-soft text-ink'
+                        : 'border-line'
                     }`}
                   >
                     {categoryLabel(t, value)}
                   </button>
                 ))}
               </div>
-              {errors.category && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.category}</p>}
+              {errors.category && <p className="mt-1 text-sm text-danger">{errors.category}</p>}
             </fieldset>
             <Field
               label={t.expenseAmount}
@@ -242,15 +242,15 @@ export function ExpensesScreen() {
                     key={value}
                     className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 font-semibold ${
                       method === value
-                        ? 'border-orange-700 bg-orange-50 text-orange-900 dark:bg-orange-950 dark:text-orange-100'
-                        : 'border-stone-300 dark:border-stone-700'
+                        ? 'border-brand bg-brand-soft text-ink'
+                        : 'border-line'
                     }`}
                   >
                     <input
                       type="radio"
                       name={methodName}
                       value={value}
-                      className="accent-orange-700"
+                      className="accent-brand"
                       checked={method === value}
                       onChange={() => {
                         setMethod(value)
@@ -261,7 +261,7 @@ export function ExpensesScreen() {
                   </label>
                 ))}
               </div>
-              {errors.method && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.method}</p>}
+              {errors.method && <p className="mt-1 text-sm text-danger">{errors.method}</p>}
             </fieldset>
             <Field
               label={`${t.expenseDate} (${t.optional})`}
@@ -293,19 +293,19 @@ export function ExpensesScreen() {
       <ErrorBanner error={error} />
 
       {pending && !result && (
-        <Card className="border-orange-300 dark:border-orange-800">
+        <Card className="border-brand/30">
           <h3 className="mb-2 font-semibold">{t.confirmTitle}</h3>
           <dl data-testid="expense-preview">
             <Row label={t.expenseCategory}>{categoryLabel(t, pending.preview.category)}</Row>
-            <Row label={t.amountPaid} strong>
+            <Row label={t.amountPaid} tone="amount">
               <Money paise={pending.preview.amount_paise} />
             </Row>
             <Row label={t.expensePaidBy}>{pending.preview.paid_method === 'upi' ? t.methodUpi : t.methodCash}</Row>
             <Row label={t.expenseDate}>{pending.preview.spent_on}</Row>
             {pending.preview.note && <Row label={t.expenseNote}>{pending.preview.note}</Row>}
           </dl>
-          {pending.preview.paid_method === 'upi' && <p className="mt-2 text-sm text-stone-500">{t.upiNotVerified}</p>}
-          <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
+          {pending.preview.paid_method === 'upi' && <p className="mt-2 text-sm text-muted">{t.upiNotVerified}</p>}
+          <p className="mt-2 text-sm text-muted">{t.notSavedYet}</p>
           <div className="mt-3 flex gap-3">
             <Button variant="secondary" className="flex-1" onClick={() => setPending(null)} disabled={busy}>
               {t.cancel}
@@ -319,15 +319,15 @@ export function ExpensesScreen() {
 
       <FinancesCard refreshKey={saves} />
 
-      <Card>
+      <Card tone="secondary">
         <h3 className="mb-2 font-semibold">{t.recentExpenses}</h3>
-        {recent.data && recent.data.length === 0 && <p className="text-stone-500">{t.noExpenses}</p>}
-        <ul className="divide-y divide-stone-200 dark:divide-stone-800">
+        {recent.data && recent.data.length === 0 && <p className="text-muted">{t.noExpenses}</p>}
+        <ul className="divide-y divide-line">
           {(recent.data ?? []).map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-3 py-2">
               <span>
                 {e.spent_on} · {categoryLabel(t, e.category)}
-                <span className="block text-xs text-stone-500">
+                <span className="block text-xs text-muted">
                   {e.kind === 'reversal' || e.reversed_by_id
                     ? t.reversedLabel
                     : e.paid_method === 'upi'

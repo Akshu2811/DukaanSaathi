@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" fill="none" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A neighbourhood kirana shop with a striped awning">
+  <!-- DukaanSaathi brand artwork: a kirana storefront in fine golden line. Transparent background,
+       drawn to sit on the indigo brand panel. Authored by hand for this project. -->
+  <defs>
+    <!-- Hides the building's lines where the sacks and the box stand in front of them. -->
+    <mask id="behind" maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="380">
+      <rect width="760" height="380" fill="#fff"/>
+      <rect x="152" y="306" width="86" height="36" rx="9" fill="#000"/>
+      <rect x="164" y="279" width="80" height="27" rx="9" fill="#000"/>
+      <rect x="178" y="252" width="58" height="27" rx="9" fill="#000"/>
+      <rect x="550" y="307" width="56" height="35" rx="3" fill="#000"/>
+    </mask>
+  </defs>
+
+  <!-- awning -->
+  <g stroke="#E2BC5E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="213" y="74" width="349" height="13" rx="3"/>
+    <path d="M215 88H258.1L218.9 152H163Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M258.1 88H301.2L274.8 152H218.9Z" fill="#45387A" fill-opacity="0.9"/><path d="M301.2 88H344.4L330.6 152H274.8Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M344.4 88H387.5L386.5 152H330.6Z" fill="#45387A" fill-opacity="0.9"/><path d="M387.5 88H430.6L442.4 152H386.5Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M430.6 88H473.8L498.2 152H442.4Z" fill="#45387A" fill-opacity="0.9"/><path d="M473.8 88H516.9L554.1 152H498.2Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M516.9 88H560L610 152H554.1Z" fill="#45387A" fill-opacity="0.9"/>
+    <path d="M163 152V166A27.9 17 0 0 0 218.9 166V152Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M218.9 152V166A27.9 17 0 0 0 274.8 166V152Z" fill="#45387A" fill-opacity="0.9"/><path d="M274.8 152V166A27.9 17 0 0 0 330.6 166V152Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M330.6 152V166A27.9 17 0 0 0 386.5 166V152Z" fill="#45387A" fill-opacity="0.9"/><path d="M386.5 152V166A27.9 17 0 0 0 442.4 166V152Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M442.4 152V166A27.9 17 0 0 0 498.2 166V152Z" fill="#45387A" fill-opacity="0.9"/><path d="M498.2 152V166A27.9 17 0 0 0 554.1 166V152Z" fill="#D9B45C" fill-opacity="0.92"/><path d="M554.1 152V166A27.9 17 0 0 0 610 166V152Z" fill="#45387A" fill-opacity="0.9"/>
+    <path d="M163 152H610"/>
+  </g>
+
+  <!-- building: posts, windows, door -->
+  <g stroke="#E2BC5E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" mask="url(#behind)">
+    <path d="M190 181V342M582 181V342"/>
+    <rect x="226" y="210" width="98" height="78" rx="3"/>
+    <path d="M275 210V288M226 249H324M215 297H335"/>
+    <rect x="445" y="210" width="100" height="78" rx="3"/>
+    <path d="M495 210V288M445 249H545M433 297H557"/>
+  </g>
+  <g stroke="#E2BC5E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M355 342V214a4 4 0 0 1 4-4h59a4 4 0 0 1 4 4V342"/>
+    <rect x="368" y="227" width="41" height="36" rx="3"/>
+    <circle cx="407" cy="298" r="3.2" fill="#E2BC5E"/>
+  </g>
+
+  <!-- sacks by the entrance, and a tied box -->
+  <g stroke="#E2BC5E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="152" y="306" width="86" height="35" rx="9" fill="#D9B45C" fill-opacity="0.12"/>
+    <rect x="164" y="279" width="80" height="27" rx="9" fill="#D9B45C" fill-opacity="0.12"/>
+    <rect x="178" y="252" width="58" height="27" rx="9" fill="#D9B45C" fill-opacity="0.12"/>
+    <rect x="550" y="307" width="56" height="35" rx="3" fill="#D9B45C" fill-opacity="0.12"/>
+    <path d="M550 319H606M578 307V342"/>
+  </g>
+
+  <!-- potted plants -->
+  <g stroke="#E2BC5E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M81 296H129L121 341H89Z" fill="#D9B45C" fill-opacity="0.22"/><path d="M105 296Q98 240 104 186"/><path d="M102 264Q90.4 243.1 66.7 245.2Q78.2 266.1 102 264Z"/><path d="M102 262Q128 264 140.8 241.3Q114.9 239.3 102 262Z"/><path d="M100 230Q86.9 211.8 64.8 215.8Q77.9 234 100 230Z"/><path d="M101 227Q127.1 227.2 138.3 203.7Q112.2 203.5 101 227Z"/><path d="M104 190Q120.2 177.8 115.6 158.1Q99.5 170.3 104 190Z"/>
+    <path d="M636 296H684L676 341H644Z" fill="#D9B45C" fill-opacity="0.22"/><path d="M660 296Q667 240 661 186"/><path d="M663 264Q686.8 266.1 698.3 245.2Q674.6 243.1 663 264Z"/><path d="M663 262Q650.1 239.3 624.2 241.3Q637 264 663 262Z"/><path d="M665 230Q687.1 234 700.2 215.8Q678.1 211.8 665 230Z"/><path d="M664 227Q652.8 203.5 626.7 203.7Q637.9 227.2 664 227Z"/><path d="M661 190Q665.5 170.3 649.4 158.1Q644.8 177.8 661 190Z"/>
+  </g>
+
+  <!-- ground -->
+  <path d="M66 342H716" stroke="#E2BC5E" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- voice: a small sound wave -->
+  <g stroke="#E2BC5E" stroke-width="3" stroke-linecap="round" stroke-opacity="0.85"><path d="M586 36V44"/><path d="M595.7 29V51"/><path d="M605.4 19V61"/><path d="M615.1 27V53"/><path d="M624.8 23V57"/><path d="M634.5 31V49"/><path d="M644.2 35V45"/><path d="M653.9 36V44"/><path d="M663.6 33V47"/><path d="M673.3 25V55"/><path d="M683 29V51"/><path d="M692.7 17V63"/><path d="M702.4 22V58"/><path d="M712.1 31V49"/><path d="M721.8 35V45"/></g>
+</svg>

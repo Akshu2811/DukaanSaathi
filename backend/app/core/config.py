@@ -102,6 +102,11 @@ class Settings(BaseSettings):
     # check at the default cost needs 128 MiB, so 4 bound hashing memory to about 512 MiB.
     auth_login_concurrency: int = Field(default=4, ge=1, le=16)
     auth_login_queue: int = Field(default=64, ge=0, le=1024)
+    # Sign-up (POST /api/auth/register): anyone who can reach the app may create a shop and its owner.
+    # Turn it off (AUTH_SIGNUP_ENABLED=false) where that is not wanted; shops are then created only by
+    # scripts/manage_users.py. At most this many shops can be created per hour (in memory, per process).
+    auth_signup_enabled: bool = True
+    auth_signup_max_per_hour: int = Field(default=20, ge=1, le=1000)
 
     @field_validator("sarvam_api_key", mode="before")
     @classmethod

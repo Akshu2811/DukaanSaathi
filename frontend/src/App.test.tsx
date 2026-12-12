@@ -39,7 +39,7 @@ function routes(conversationLanguage: string) {
 
 beforeEach(() => {
   window.localStorage.clear()
-  window.location.hash = '#/'
+  window.location.hash = '#/assistant' // the chat has its own screen since the Round 3 redesign
 })
 
 describe('App language selection', () => {

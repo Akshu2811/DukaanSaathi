@@ -76,21 +76,21 @@ export function RegisterCustomerScreen() {
   if (result) {
     const c = result.customer
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex max-w-3xl flex-col gap-4">
         <ScreenTitle>{t.registered}</ScreenTitle>
         <Card>
           <p className="text-lg font-semibold">{c.full_name}</p>
-          <p className="text-stone-500">
+          <p className="text-muted">
             {c.code}
             {c.mobile ? ` · ${c.mobile}` : ''}
           </p>
           {c.aliases.length > 0 && (
-            <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+            <p className="mt-2 text-sm text-muted">
               {t.spellings}: {c.aliases.map((a) => a.alias).join(', ')}
             </p>
           )}
           {result.warnings.includes('SAME_NAME_CUSTOMER_WITHOUT_MOBILE') && (
-            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+            <p className="mt-3 rounded-xl bg-warning-soft p-3 text-sm text-warning">
               {t.sameNameWarning}
             </p>
           )}
@@ -98,13 +98,13 @@ export function RegisterCustomerScreen() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <a
             href={href(`/sale?customer=${c.id}`)}
-            className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-orange-700 px-4 font-semibold text-white"
+            className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-brand px-4 font-semibold text-on-solid"
           >
             {t.recordSale}
           </a>
           <a
             href={href(`/customers/${c.id}`)}
-            className="flex min-h-12 flex-1 items-center justify-center rounded-xl border border-stone-300 px-4 font-semibold dark:border-stone-700"
+            className="flex min-h-12 flex-1 items-center justify-center rounded-xl border border-line px-4 font-semibold"
           >
             {t.viewLedger}
           </a>
@@ -121,10 +121,10 @@ export function RegisterCustomerScreen() {
   if (confirming) {
     const { proposals } = confirming
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex max-w-3xl flex-col gap-4">
         <ScreenTitle>{t.englishSpelling}</ScreenTitle>
-        <Card className="border-orange-300 dark:border-orange-800">
-          <p className="mb-4 text-sm text-stone-600 dark:text-stone-400">{t.transliterationNote}</p>
+        <Card className="border-brand/30">
+          <p className="mb-4 text-sm text-muted">{t.transliterationNote}</p>
           <div className="flex flex-col gap-4" data-testid="transliteration-confirm">
             <Field
               label={t.firstName}
@@ -160,7 +160,7 @@ export function RegisterCustomerScreen() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <ScreenTitle>{t.addCustomer}</ScreenTitle>
       <Card>
         <form className="flex flex-col gap-4" onSubmit={submit} noValidate>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <!-- Concentric sound rings around the microphone. Decorative; applied as a CSS mask. -->
+  <circle cx="200" cy="200" r="70" fill="#B9B0E0" fill-opacity="0.35"/>
+  <g stroke="#B9B0E0" stroke-width="1.6"><circle cx="200" cy="200" r="70" stroke-opacity="0.9"/><circle cx="200" cy="200" r="100" stroke-opacity="0.7"/><circle cx="200" cy="200" r="130" stroke-opacity="0.5"/><circle cx="200" cy="200" r="160" stroke-opacity="0.32"/><circle cx="200" cy="200" r="190" stroke-opacity="0.18"/></g>
+</svg>

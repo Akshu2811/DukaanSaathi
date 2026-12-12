@@ -61,7 +61,7 @@ describe('Sign-in (Round 3, Module 4)', () => {
     render(<App />)
     expect(await screen.findByRole('form', { name: en.auth.title })).toBeTruthy()
     expect(screen.queryByRole('navigation')).toBeNull()
-    expect(screen.queryByRole('button', { name: en.chatSend })).toBeNull()
+    expect(screen.queryByRole('link', { name: en.navAssistant })).toBeNull()
     expect(businessCalls(api)).toEqual([])
     expect(screen.getByRole('button', { name: en.auth.signIn })).toHaveProperty('disabled', true)
   })
@@ -72,7 +72,7 @@ describe('Sign-in (Round 3, Module 4)', () => {
     await userEvent.type(await screen.findByLabelText(en.auth.username), 'ramesh')
     await userEvent.type(screen.getByLabelText(en.auth.password), 'chai-and-biscuits')
     await userEvent.click(screen.getByRole('button', { name: en.auth.signIn }))
-    expect(await screen.findByRole('button', { name: en.chatSend })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: en.navAssistant })).toBeTruthy()
     expect(api.to('POST /auth/login').map((c) => c.body)).toEqual([{ username: 'ramesh', password: 'chai-and-biscuits' }])
     expect(screen.getByText('Lakshmi Stores · ramesh')).toBeTruthy()
     // The password is never stored by the page.
@@ -87,7 +87,7 @@ describe('Sign-in (Round 3, Module 4)', () => {
     await userEvent.click(screen.getByRole('button', { name: en.auth.signIn }))
     expect((await screen.findByRole('alert')).textContent).toBe(en.errors.LOGIN_FAILED)
     expect((screen.getByLabelText(en.auth.password) as HTMLInputElement).value).toBe('')
-    expect(screen.queryByRole('button', { name: en.chatSend })).toBeNull()
+    expect(screen.queryByRole('link', { name: en.navAssistant })).toBeNull()
   })
 
   it('a locked account says so', async () => {
@@ -106,13 +106,13 @@ describe('Sign-in (Round 3, Module 4)', () => {
     await userEvent.type(screen.getByLabelText(en.auth.password), 'chai-and-biscuits')
     await userEvent.click(screen.getByRole('button', { name: en.auth.signIn }))
     expect((await screen.findByRole('alert')).textContent).toBe(en.errors.LOGIN_BUSY)
-    expect(screen.queryByRole('button', { name: en.chatSend })).toBeNull()
+    expect(screen.queryByRole('link', { name: en.navAssistant })).toBeNull()
   })
 
   it('a 401 from any request returns to sign-in and says the session ended', async () => {
     const { session } = backend(true)
     render(<App />)
-    expect(await screen.findByRole('button', { name: en.chatSend })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: en.navAssistant })).toBeTruthy()
     session.signedIn = false // the session expired on the server
     window.location.hash = '#/history'
     expect(await screen.findByText(en.auth.sessionEnded)).toBeTruthy()
@@ -121,6 +121,7 @@ describe('Sign-in (Round 3, Module 4)', () => {
 
   it('sign out ends the session on the server and forgets the conversation on this device', async () => {
     const { api } = backend(true)
+    window.location.hash = '#/assistant' // the conversation starts when the assistant is opened
     render(<App />)
     await screen.findByRole('button', { name: en.chatSend })
     await waitFor(() => expect(window.localStorage.getItem('dukaansaathi.conversation')).toBe('7'))

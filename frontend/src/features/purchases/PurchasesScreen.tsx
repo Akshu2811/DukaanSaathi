@@ -136,7 +136,7 @@ export function PurchasesScreen() {
   if (result) {
     const p = result.purchase
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex max-w-3xl flex-col gap-4">
         <ScreenTitle>{t.purchaseSaved}</ScreenTitle>
         <Card>
           <dl data-testid="purchase-result">
@@ -156,7 +156,7 @@ export function PurchasesScreen() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <ScreenTitle>{t.purchasesTitle}</ScreenTitle>
 
       {products.loading && !products.data ? (
@@ -169,14 +169,14 @@ export function PurchasesScreen() {
         <Card>
           <form className="flex flex-col gap-4" onSubmit={(e) => void review(e)} noValidate>
             {lines.map((line, i) => (
-              <fieldset key={i} className="flex flex-col gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-800">
+              <fieldset key={i} className="flex flex-col gap-3 rounded-xl border border-line p-3">
                 <legend className="px-1 text-sm font-medium">
                   {t.purchaseItem} {i + 1}
                 </legend>
                 <label className="flex flex-col gap-1 text-sm font-medium">
                   {t.product}
                   <select
-                    className="min-h-12 rounded-xl border border-stone-300 bg-white px-3 text-base dark:border-stone-700 dark:bg-stone-950"
+                    className="min-h-12 rounded-xl border border-line-strong bg-surface px-3 text-base"
                     value={line.productId}
                     onChange={(e) => setLine(i, { productId: e.target.value })}
                     aria-invalid={errors[`product${i}`] ? true : undefined}
@@ -188,7 +188,7 @@ export function PurchasesScreen() {
                       </option>
                     ))}
                   </select>
-                  {errors[`product${i}`] && <span className="text-red-600">{errors[`product${i}`]}</span>}
+                  {errors[`product${i}`] && <span className="text-danger">{errors[`product${i}`]}</span>}
                 </label>
                 <Field
                   label={t.quantity}
@@ -253,15 +253,15 @@ export function PurchasesScreen() {
                     key={value}
                     className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 font-semibold ${
                       method === value
-                        ? 'border-orange-700 bg-orange-50 text-orange-900 dark:bg-orange-950 dark:text-orange-100'
-                        : 'border-stone-300 dark:border-stone-700'
+                        ? 'border-brand bg-brand-soft text-ink'
+                        : 'border-line'
                     }`}
                   >
                     <input
                       type="radio"
                       name={methodName}
                       value={value}
-                      className="accent-orange-700"
+                      className="accent-brand"
                       checked={method === value}
                       onChange={() => {
                         setMethod(value)
@@ -272,7 +272,7 @@ export function PurchasesScreen() {
                   </label>
                 ))}
               </div>
-              {errors.method && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.method}</p>}
+              {errors.method && <p className="mt-1 text-sm text-danger">{errors.method}</p>}
             </fieldset>
             <Field
               label={`${t.purchaseDate} (${t.optional})`}
@@ -295,14 +295,14 @@ export function PurchasesScreen() {
       <ErrorBanner error={error} />
 
       {pending && (
-        <Card className="border-orange-300 dark:border-orange-800">
+        <Card className="border-brand/30">
           <h3 className="mb-2 font-semibold">{t.confirmTitle}</h3>
           <dl data-testid="purchase-preview">
             {pending.preview.lines.map((line) => (
               <Row key={line.product.id} label={`${line.product.name} ${formatQuantity(line.quantity_milli)} ${line.product.unit}`}>
                 <Money paise={line.line_total_paise} />
                 {line.stock_after_milli !== null && (
-                  <span className="block text-xs font-normal text-stone-500">
+                  <span className="block text-xs font-normal text-muted">
                     {t.stockAfter}: {formatQuantity(line.stock_after_milli)} {line.product.unit}
                   </span>
                 )}
@@ -316,21 +316,21 @@ export function PurchasesScreen() {
             <Row label={t.amountPaid}>
               <Money paise={pending.preview.paid_paise} />
               {pending.preview.paid_method && (
-                <span className="block text-xs font-normal text-stone-500">
+                <span className="block text-xs font-normal text-muted">
                   {pending.preview.paid_method === 'upi' ? t.methodUpi : t.methodCash}
                 </span>
               )}
             </Row>
             <Row label={t.paymentStatus}>{statusLabel(pending.preview.payment_status)}</Row>
-            <Row label={t.outstanding} strong>
+            <Row label={t.outstanding} tone="result">
               <Money paise={pending.preview.outstanding_paise} />
             </Row>
           </dl>
           {pending.preview.outstanding_paise > 0 && (
-            <p className="mt-2 text-sm text-stone-500">{t.supplierOutstandingNote}</p>
+            <p className="mt-2 text-sm text-muted">{t.supplierOutstandingNote}</p>
           )}
-          {pending.preview.paid_method === 'upi' && <p className="mt-2 text-sm text-stone-500">{t.upiNotVerified}</p>}
-          <p className="mt-2 text-sm text-stone-500">{t.notSavedYet}</p>
+          {pending.preview.paid_method === 'upi' && <p className="mt-2 text-sm text-muted">{t.upiNotVerified}</p>}
+          <p className="mt-2 text-sm text-muted">{t.notSavedYet}</p>
           <div className="mt-3 flex gap-3">
             <Button variant="secondary" className="flex-1" onClick={() => setPending(null)} disabled={busy}>
               {t.cancel}
@@ -342,15 +342,15 @@ export function PurchasesScreen() {
         </Card>
       )}
 
-      <Card>
+      <Card tone="secondary">
         <h3 className="mb-2 font-semibold">{t.recentPurchases}</h3>
-        {recent.data && recent.data.length === 0 && <p className="text-stone-500">{t.noPurchases}</p>}
-        <ul className="divide-y divide-stone-200 dark:divide-stone-800">
+        {recent.data && recent.data.length === 0 && <p className="text-muted">{t.noPurchases}</p>}
+        <ul className="divide-y divide-line">
           {(recent.data ?? []).map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2">
               <span>
                 {p.purchased_on} · {p.supplier_name ?? '—'}
-                <span className="block text-xs text-stone-500">
+                <span className="block text-xs text-muted">
                   {p.kind === 'reversal' || p.reversed_by_id ? t.reversedLabel : statusLabel(p.payment_status)}
                 </span>
               </span>
