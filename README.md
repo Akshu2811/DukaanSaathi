@@ -15,21 +15,22 @@ Round 3). This is a working prototype demonstrated with synthetic data, not a pr
 1. [Problem](#problem)
 2. [Solution](#solution)
 3. [Key features](#key-features)
-4. [Verified prototype capabilities](#verified-prototype-capabilities)
-5. [Architecture](#architecture)
-6. [Technology stack](#technology-stack)
-7. [Repository structure](#repository-structure)
-8. [Prerequisites](#prerequisites)
-9. [Environment setup](#environment-setup)
-10. [Run with Docker Compose](#run-with-docker-compose)
-11. [Database and migrations](#database-and-migrations)
-12. [Running tests](#running-tests)
-13. [API documentation](#api-documentation)
-14. [Voice interaction](#voice-interaction)
-15. [Privacy and security](#privacy-and-security)
-16. [Status, limitations and roadmap](#status-limitations-and-roadmap)
-17. [Hackathon demonstration](#hackathon-demonstration)
-18. [License and contributing](#license-and-contributing)
+4. [Monthly Profit & Loss](#monthly-profit--loss)
+5. [Verified prototype capabilities](#verified-prototype-capabilities)
+6. [Architecture](#architecture)
+7. [Technology stack](#technology-stack)
+8. [Repository structure](#repository-structure)
+9. [Prerequisites](#prerequisites)
+10. [Environment setup](#environment-setup)
+11. [Run with Docker Compose](#run-with-docker-compose)
+12. [Database and migrations](#database-and-migrations)
+13. [Running tests](#running-tests)
+14. [API documentation](#api-documentation)
+15. [Voice interaction](#voice-interaction)
+16. [Privacy and security](#privacy-and-security)
+17. [Status, limitations and roadmap](#status-limitations-and-roadmap)
+18. [Hackathon demonstration](#hackathon-demonstration)
+19. [License and contributing](#license-and-contributing)
 
 ## Problem
 
@@ -82,11 +83,47 @@ Speak naturally, check, and confirm:
 | Operating expenses, and a money in / out report | Chat, Expenses screen |
 | Stock and low-stock questions; product names the shop teaches it ("noodles means Maggi") | Chat |
 | Today's and this week's business summary, and best sellers (Business Brain) | Chat |
+| Monthly profit and loss, a month-by-month comparison and the reasons behind the result | Home dashboard ("My Business Performance") |
 | Shop sign-in, and sign-up for a new shop | Sign-in screen |
 | Screens in English, Hindi, Telugu or Kannada (Kannada is for the screens only) | Everywhere |
 
 UPI is **recorded, not processed or verified**: there is no payment gateway, bank or UPI-app
 integration and no reconciliation.
+
+## Monthly Profit & Loss
+
+The home dashboard has a **My Business Performance** section that answers, in plain words: how
+much did the shop sell this month, what did it cost, and did it make a profit or a loss?
+
+| Widget | What it shows |
+|---|---|
+| Total sales | The month's sales, and the change from last month (the current month is compared with the same days of last month) |
+| Money spent | Cost of products sold, other shop expenses, and total business costs |
+| Profit or loss | "Money earned after expenses" or "Money lost after expenses", shown large and marked Profit or Loss |
+| Month by month | Sales, costs and profit or loss for this month and the five before it |
+| Why did I make a profit / loss? | Reasons taken from the figures: sales up or down, products costing more or less per ₹100 sold, expenses up or down (and in which category), the product that earned most, products sold below cost or with a low margin |
+
+**How profit is calculated:**
+
+- **Gross profit** = total sales − cost of products sold. **Net profit** = gross profit − other
+  shop expenses. All amounts are integer paise.
+- **Total sales** are confirmed sales less sales reversed in the month, the same rule as the daily
+  report. **Udhaar sales count as sales** but are shown separately as not yet collected; customer
+  repayments are never counted as sales.
+- **Cost of products sold** is the weighted-average cost of the stock on the shelf when each item
+  was sold: purchases at what was paid, opening stock at the product's cost price. **A purchase
+  counts as a cost only when its products are sold**; buying stock is never an expense by itself.
+- **Other shop expenses** (rent, electricity, salary and the rest) are counted once, in the month
+  they are dated, less any reversals.
+- If the cost of some sales is unknown (a sale recorded without products, or a product with no
+  cost price and no purchase), **profit is not shown**: the screen says how much of the month's
+  sales has no known cost and which products need a cost price. Nothing is estimated.
+
+All figures and reasons come from **deterministic backend calculations**
+(`GET /api/business-performance/monthly`); no LLM produces or changes a financial figure. The
+section is read-only. Details and known limitations: `docs/architecture.md`, "Monthly Profit &
+Loss". The demonstration data (`backend/scripts/seed_demo.py`) fills five full months plus the
+current one, including a loss month, so every part of the section has something to show.
 
 ## Verified prototype capabilities
 
@@ -120,7 +157,8 @@ are from Round 2 and have not been repeated on the redesigned Round 3 screens.
 - **Backend:** FastAPI with Pydantic schemas. Business modules: `auth` (sign-in, sign-up,
   sessions), `shops`, `customers` (registration, aliases, exact-match identification), `ledger`
   (the only writer of money rows), `sales`, `purchases`, `expenses`, `products`, `inventory`,
-  `reports`, `smartstock`, `business_brain`, `memory`, `audit`, `assistant` (rules-first NLU,
+  `reports`, `smartstock`, `business_brain`, `performance` (monthly profit and loss), `memory`,
+  `audit`, `assistant` (rules-first NLU,
   optional LLM step, dialogue, pending actions) and `voice` (transcription and speech endpoints).
 - **Providers:** one interface per kind (LLM, speech-to-text, text-to-speech), each chosen
   independently (`LLM_PROVIDER`, `STT_PROVIDER`, `TTS_PROVIDER` = `sarvam` or `mock`). Every
@@ -196,6 +234,7 @@ DukaanSaathi/
 │   │   │   ├── reports/         daily summary, outstanding list, finances
 │   │   │   ├── smartstock/      read-only stock projections and reorder suggestions
 │   │   │   ├── business_brain/  read-only day / week summary and best sellers
+│   │   │   ├── performance/     read-only monthly profit and loss (My Business Performance)
 │   │   │   ├── memory/          the shop's saved product and customer names
 │   │   │   ├── audit/           append-only audit events
 │   │   │   ├── assistant/       NLU rules, LLM step, dialogue, pending actions, locales
@@ -203,7 +242,7 @@ DukaanSaathi/
 │   │   ├── providers/           interfaces, mocks, Sarvam LLM / STT / TTS, pools, registry
 │   │   └── main.py              FastAPI app factory
 │   ├── alembic/                 migrations 0001–0013
-│   ├── scripts/                 manage_users.py (shop owners), manual live evaluations
+│   ├── scripts/                 manage_users.py (shop owners), seed_demo.py, manual live evaluations
 │   ├── tests/                   pytest suite and synthetic fixtures
 │   ├── Dockerfile
 │   └── requirements.txt, requirements-dev.txt
@@ -394,6 +433,7 @@ with examples; it does not yet include `POST /auth/register`. Frontend work:
 | `GET /reports/finances` | Money collected, expenses and supplier payments by cash / UPI |
 | `GET /smartstock/overview`, `GET /smartstock/products/{product_id}` | Stock projections and reorder suggestions (read-only) |
 | `GET /business-brain/summary`, `GET /business-brain/best-sellers` | Day or week summary and best sellers (read-only; profit is never calculated) |
+| `GET /business-performance/monthly?month=YYYY-MM&history=1-11` | Monthly sales, cost of products sold, expenses, profit or loss, comparison and reasons (read-only) |
 | `GET /memory` | The shop's saved product and customer names |
 | `GET /audit-events` | The shop's audit log |
 
@@ -463,11 +503,11 @@ The table lists the main routes; the reference has every route and its request a
 
 | Status | Items |
 |---|---|
-| **Implemented** | Shop-owner sign-in, sign-up and per-shop authorization (Round 3), ledger, customers, purchases, expenses, reports, multilingual assistant, UPI method recording, Sarvam LLM / STT / TTS integration, microphone and transcript review, spoken replies, the Round 3 redesigned screens, synthetic evaluation scripts |
+| **Implemented** | Shop-owner sign-in, sign-up and per-shop authorization (Round 3), ledger, customers, purchases, expenses, reports, multilingual assistant, UPI method recording, monthly profit and loss on the dashboard, Sarvam LLM / STT / TTS integration, microphone and transcript review, spoken replies, the Round 3 redesigned screens, synthetic evaluation scripts |
 | **Implemented in the backend, no screen yet** | Product catalogue, inventory and stock corrections, SmartStock, Business Brain, shop Memory, audit log. Stock, summary and memory questions work in the chat |
 | **Demonstrated** (synthetic data) | English voice sale + repayment end to end; Hindi and Telugu voice balance lookups with spoken replies; live Sarvam calls in all three languages |
 | **Validation in progress** | Pronunciation review by native speakers (Hindi and Telugu wording too); accuracy over a representative set of speakers and accents; noisy-shop conditions |
-| **Planned** | Screens for products, inventory, SmartStock, Business Brain and Memory; monitoring; deployment hardening (HTTPS, restricted ports); profit (needs an agreed costing method); monthly reports; later payments to suppliers; exports and integrations |
+| **Planned** | Screens for products, inventory, SmartStock, Business Brain and Memory; monitoring; deployment hardening (HTTPS, restricted ports); profit in Business Brain and the chat (only the dashboard calculates it); later payments to suppliers; exports and integrations |
 
 Known limitations: the Round 3 screens were checked in a desktop browser and at an emulated phone
 width, not on a real phone, and live speech has not been re-tested on them; the Kannada, Hindi and
