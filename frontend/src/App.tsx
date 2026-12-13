@@ -17,6 +17,9 @@ import { RecordRepaymentScreen } from './features/ledger/RecordRepaymentScreen.t
 import { RecordSaleScreen } from './features/ledger/RecordSaleScreen.tsx'
 import { ExpensesScreen } from './features/expenses/ExpensesScreen.tsx'
 import { MoreScreen } from './features/more/MoreScreen.tsx'
+import { ProductDetailScreen } from './features/products/ProductDetailScreen.tsx'
+import { ProductFormScreen } from './features/products/ProductFormScreen.tsx'
+import { ProductsScreen } from './features/products/ProductsScreen.tsx'
 import { PurchasesScreen } from './features/purchases/PurchasesScreen.tsx'
 import { VoiceStatesPreview } from './features/voice/VoiceStatesPreview.tsx'
 import { useLanguagePreference } from './hooks/useLanguagePreference.ts'
@@ -58,7 +61,17 @@ function Screen({
   const ledgerMatch = /^\/customers\/(\d+)$/.exec(route.path)
   if (ledgerMatch) return <CustomerLedgerScreen key={ledgerMatch[1]} customerId={Number(ledgerMatch[1])} />
 
+  const productMatch = /^\/products\/(\d+)(\/edit)?$/.exec(route.path)
+  if (productMatch) {
+    const id = Number(productMatch[1])
+    return productMatch[2] ? <ProductFormScreen key={`edit-${id}`} productId={id} /> : <ProductDetailScreen key={id} productId={id} />
+  }
+
   switch (route.path) {
+    case '/products':
+      return <ProductsScreen />
+    case '/products/new':
+      return <ProductFormScreen key="new" />
     case '/sale':
       return <RecordSaleScreen key={route.params.toString()} initialCustomerId={customerIdParam(route)} />
     case '/repayment':

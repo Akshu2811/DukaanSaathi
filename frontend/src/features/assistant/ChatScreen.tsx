@@ -24,8 +24,9 @@ import type {
 import { Button, ErrorBanner, Loading } from '../../components/ui.tsx'
 import { Decor } from '../../components/Decor.tsx'
 import { useI18n } from '../../i18n/useI18n.ts'
-import { ReplyAudio, SpokenRepliesSwitch } from '../voice/SpeechControls.tsx'
+import { HandsFreeSwitch, ReplyAudio, SpokenRepliesSwitch } from '../voice/SpeechControls.tsx'
 import { MicButton, ReviewBanner, VoicePanel } from '../voice/VoiceControls.tsx'
+import { useHandsFree } from '../voice/useHandsFree.ts'
 import { useSpokenReplies } from '../voice/useSpokenReplies.ts'
 import { useVoiceInput } from '../voice/useVoiceInput.ts'
 import { useVoicePlayback } from '../voice/useVoicePlayback.ts'
@@ -79,6 +80,21 @@ function speakableTurns(before: AssistantConversation, after: AssistantConversat
   return after.turns.filter((turn) => turn.role === 'assistant' && !known.has(turn.id)).map((turn) => turn.id)
 }
 
+/** Hands-free: every new assistant turn is read, a preview and its "say yes to save" included. */
+function newAssistantTurns(before: AssistantConversation, after: AssistantConversation): number[] {
+  const known = new Set(before.turns.map((turn) => turn.id))
+  return after.turns.filter((turn) => turn.role === 'assistant' && !known.has(turn.id)).map((turn) => turn.id)
+}
+
+/** The assistant has asked something or is waiting for a yes: hands-free listens again. */
+function expectsAnswer(conversation: AssistantConversation): boolean {
+  return (
+    conversation.step !== 'idle' ||
+    conversation.pending_action !== null ||
+    Boolean(conversation.pending_purchase || conversation.pending_expense)
+  )
+}
+
 /** The chat endpoint's limit on one message (MessageIn.text). */
 const MAX_MESSAGE_CHARS = 500
 
@@ -100,9 +116,24 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
   const [review, setReview] = useState<{ language: LanguageCode | null } | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Hands-free (OFF by default, only its switch changes it): what is said is sent without a tap,
+  // every reply is read aloud, and the microphone opens again when the assistant asked something.
+  // Saving still needs an explicit yes, spoken or tapped.
+  const [handsFreeChoice, setHandsFree] = useHandsFree()
+  const handsFree = handsFreeChoice && voiceInput && voiceOutput
   const voice = useVoiceInput({
     language: languageOverride,
+    autoStop: handsFree,
     onTranscript: (heard) => {
+      const said = heard.text.trim()
+      if (handsFree && said && said.length <= MAX_MESSAGE_CHARS) {
+        void send({ text: said }).then((sent) => {
+          if (sent) return
+          setText(said) // the send failed: keep the words for review, as without hands-free
+          setReview({ language: heard.language })
+        })
+        return
+      }
       setText(heard.text)
       setReview({ language: heard.language })
       inputRef.current?.focus() // ready to correct names, amounts and cash / UPI
@@ -155,10 +186,12 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
       if (reply.expense_result && !reply.expense_result.replayed) onSaved?.()
       if (voiceOutput) {
         playback.stop() // a new answer: the previous reply stops talking
-        const eligible = speakableTurns(conversation, reply.conversation)
+        const eligible = handsFree
+          ? newAssistantTurns(conversation, reply.conversation)
+          : speakableTurns(conversation, reply.conversation)
         if (eligible.length) setSpeakable((ids) => [...ids, ...eligible])
         const fresh = eligible.filter((id) => !autoSpoken.current.has(id))
-        if (speakNow.current && fresh.length) {
+        if ((speakNow.current || handsFree) && fresh.length) {
           fresh.forEach((id) => autoSpoken.current.add(id))
           playback.playSequence(fresh)
         }
@@ -175,6 +208,21 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
       setBusy(false)
     }
   }
+
+  // Hands-free: when a reply has been read to its end and the assistant is waiting for an
+  // answer, listen again. Never while something is typed, sending or already recording.
+  const listenAgain = useRef(() => {})
+  useEffect(() => {
+    listenAgain.current = () => {
+      if (!handsFree || !conversation || !expectsAnswer(conversation)) return
+      if (busy || recording || voice.transcribing || text.trim() !== '') return
+      voice.start()
+    }
+  })
+  const finishedReplies = playback.finished
+  useEffect(() => {
+    if (finishedReplies > 0) listenAgain.current()
+  }, [finishedReplies])
 
   const conversationLanguage = conversation?.language
   useEffect(() => {
@@ -262,7 +310,8 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
   const expense = conversation.pending_expense ?? null
   return (
     <section className="relative isolate flex min-h-0 flex-1 flex-col" aria-label={t.assistant}>
-      <div className="flex items-center justify-between gap-2 pb-3">
+      {/* On a phone the switches drop to their own row, so the title is never squeezed. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         {/* Who you are talking to: the saffron microphone is the assistant everywhere in the app. */}
         <div className="flex min-w-0 items-center gap-3">
           <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
@@ -273,8 +322,17 @@ export function ChatScreen({ onSaved, languageOverride = null, onLanguage, voice
             <p className="truncate text-xs text-muted">DukaanSaathi · {t.tagline}</p>
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
-          {voiceOutput && (
+        <div className="ml-auto flex shrink-0 gap-2">
+          {voiceInput && voiceOutput && (
+            <HandsFreeSwitch
+              enabled={handsFreeChoice}
+              onChange={(on) => {
+                setHandsFree(on)
+                if (!on) playback.stop()
+              }}
+            />
+          )}
+          {voiceOutput && !handsFree && (
             <SpokenRepliesSwitch
               enabled={spokenReplies}
               onChange={(on) => {

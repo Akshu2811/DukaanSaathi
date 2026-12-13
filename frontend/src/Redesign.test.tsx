@@ -67,7 +67,7 @@ describe('Navigation', () => {
     expect(screen.getByRole('navigation', { name: en.mainNav })).toBeTruthy()
     const targets = hrefs().filter((target) => target !== '#/') // the brand also links home
     expect(targets.toSorted()).toEqual(
-      ['#/assistant', '#/customers', '#/expenses', '#/history', '#/more', '#/purchases', '#/repayment', '#/sale'].toSorted(),
+      ['#/assistant', '#/customers', '#/expenses', '#/history', '#/more', '#/products', '#/purchases', '#/repayment', '#/sale'].toSorted(),
     )
   })
 
@@ -110,7 +110,7 @@ describe('Navigation', () => {
     const targets = within(page)
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
-    expect(targets).toEqual(['#/repayment', '#/purchases', '#/expenses', '#/history', '#/customers/new'])
+    expect(targets).toEqual(['#/repayment', '#/products', '#/purchases', '#/expenses', '#/history', '#/customers/new'])
   })
 })
 

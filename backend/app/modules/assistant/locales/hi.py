@@ -5,6 +5,14 @@ from typing import Any
 
 Rupees = Callable[[int], str]
 
+
+def _who(d: dict, fallback: str) -> str:
+    """The customer a refusal is about, by name and code, so the shopkeeper sees who was matched."""
+    name, code = d.get("customer_name"), d.get("customer_code")
+    if not name:
+        return fallback
+    return f"{name} ({code})" if code else str(name)
+
 HELP = (
     'मैं बिक्री और ग्राहकों के भुगतान दर्ज कर सकता हूँ। जैसे: "रमेश ने 500 का सामान लिया, 200 नकद दिए", '
     '"रमेश ने 500 का सामान उधार पर लिया", "नकद बिक्री 120" या "रमेश ने 300 रुपये चुकाए"। आप यह भी पूछ सकते हैं: "रमेश का उधार कितना है?", "रमेश का हिसाब दिखाओ", "आज कितनी बिक्री हुई?", या कहिए "नया ग्राहक सुरेश रेड्डी जोड़ो"। '
@@ -141,7 +149,7 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
         f"ग्राहक पर सिर्फ़ {r(d.get('balance_paise', 0))} बकाया है, इसलिए {r(d.get('amount_paise', 0))} "
         "दर्ज नहीं हो सकता। सही रकम बताइए, या रद्द कहिए।"
     ),
-    "NO_OUTSTANDING_BALANCE": lambda r, d: "इस ग्राहक पर कोई बकाया नहीं है, इसलिए भुगतान दर्ज करने को कुछ नहीं है।",
+    "NO_OUTSTANDING_BALANCE": lambda r, d: f"{_who(d, 'इस ग्राहक')} पर कोई बकाया नहीं है, इसलिए भुगतान दर्ज करने को कुछ नहीं है।",
     "CUSTOMER_INACTIVE": lambda r, d: "यह ग्राहक निष्क्रिय है, इसलिए कुछ दर्ज नहीं हो सकता।",
     "CUSTOMER_NOT_FOUND": lambda r, d: "ग्राहक नहीं मिला।",
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "इस नाम के एक से ज़्यादा ग्राहक हैं। पहले ग्राहक की पुष्टि कीजिए।",

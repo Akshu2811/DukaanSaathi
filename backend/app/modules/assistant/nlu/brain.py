@@ -15,6 +15,8 @@ Topics and what starts them (the message must have NO money amount):
   expense entry ("rent expense 8000 cash", "I spent 200 on transport") has an amount and is
   never a question.
 - "money": an income / money-in-out word in a question or with a period.
+- "outstanding" also for "Who owes me?" / "Who owes me the most?" (a who / most word, no name).
+- "sales" also for a how-word with a business word ("How was business this week?").
 - "sales": a sales word with "this week" in a question or with a summary word. With "today"
   (or no period) the Round 2 daily summary answers instead (`kind="summary"`), so "How much
   did my shop sell today?" gets exactly the Round 2 reply.
@@ -40,8 +42,15 @@ DEFAULT_PERIOD: dict[str, Period | None] = {
 
 _NOT_A_NAME = (
     lx.ALL_CUSTOMER_WORDS | lx.BALANCE_WORDS | lx.QUESTION_WORDS | lx.QUERY_FILLER | lx.WEEK_WORDS
-    | lx.TODAY_WORDS | {"total", "कुल", "मొత్తం", "మొత్తం", "kul", "motham", "ఉన్నారు", "है", "hai", "me", "my"}
+    | lx.TODAY_WORDS | lx.WHO_WORDS | lx.MOST_WORDS | {"the", "us"} | {"total", "कुल", "मొత్తం", "మొత్తం", "kul", "motham", "ఉన్నారు", "है", "hai", "me", "my"}
 )  # fmt: skip
+
+
+_SELLING_WELL = frozenset({"well", "fast", "fastest", "popular", "best"})
+_NOT_YET = frozenset({
+    "not", "hasn't", "hasnt", "haven't", "havent", "didn't", "didnt", "yet", "still",
+    "नहीं", "nahi", "nahin", "अभी", "లేదు", "ఇవ్వలేదు", "కట్టలేదు", "ledu", "ivvaledu", "kattaledu",
+})  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -69,9 +78,14 @@ def _topic(p: Parsed, words: set[str]) -> Topic | None:
     asked = bool(words & lx.QUESTION_WORDS) or p.raw.rstrip().endswith("?")
     if words & lx.PROFIT_WORDS:
         return "profit"
-    if words & lx.MOST_WORDS and words & (lx.SALES_TOPIC_WORDS | lx.SOLD_FORM_WORDS | lx.PRODUCT_WORDS):
-        return "best_sellers"
-    if words & lx.BALANCE_WORDS and words & lx.ALL_CUSTOMER_WORDS:
+    selling = words & (lx.SALES_TOPIC_WORDS | lx.SOLD_FORM_WORDS | lx.PRODUCT_WORDS)
+    if selling and (words & lx.MOST_WORDS or (asked and words & _SELLING_WELL)):
+        return "best_sellers"  # "Which product sold the most?", "What is selling well?"
+    if asked and words & lx.WHO_WORDS and words & (lx.PAY_WORDS | lx.REPAYMENT_WORDS) and words & _NOT_YET:
+        names = [n for n in name_run(p.raw, p.tokens) if n.lower() not in _NOT_A_NAME]
+        if not names:
+            return "outstanding"  # "Who has not paid me yet?" is about every customer"
+    if words & lx.BALANCE_WORDS and words & (lx.ALL_CUSTOMER_WORDS | lx.WHO_WORDS | lx.MOST_WORDS):
         names = [n for n in name_run(p.raw, p.tokens) if n.lower() not in _NOT_A_NAME]
         return "outstanding" if not names else None
     if words & (lx.HISTORY_WORDS | lx.BALANCE_WORDS | lx.CUSTOMER_WORDS | lx.REGISTER_WORDS | lx.STOCK_WORDS):
@@ -85,6 +99,8 @@ def _topic(p: Parsed, words: set[str]) -> Topic | None:
         return "sales"
     if words & lx.SUMMARY_WORDS and words & lx.WEEK_WORDS:
         return "sales"
+    if words & lx.BUSINESS_WORDS and words & lx.HOW_WORDS and not words & (lx.PRODUCT_WORDS | lx.COUNT_WORDS):
+        return "sales"  # "How was business this week?", "आज धंधा कैसा रहा?", "ఈ వారం వ్యాపారం ఎలా ఉంది?"
     return None
 
 

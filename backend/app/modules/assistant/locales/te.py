@@ -5,6 +5,14 @@ from typing import Any
 
 Rupees = Callable[[int], str]
 
+
+def _who(d: dict, fallback: str) -> str:
+    """The customer a refusal is about, by name and code, so the shopkeeper sees who was matched."""
+    name, code = d.get("customer_name"), d.get("customer_code")
+    if not name:
+        return fallback
+    return f"{name} ({code})" if code else str(name)
+
 HELP = (
     'నేను అమ్మకాలు, కస్టమర్ల చెల్లింపులు నమోదు చేయగలను. ఉదాహరణకు: "రమేష్ 500 సరుకులు తీసుకున్నాడు, '
     '200 నగదు ఇచ్చాడు", "రమేష్‌కి 500 సరుకులు ఇచ్చాను, మొత్తం అప్పు", "నగదు అమ్మకం 120" లేదా "రమేష్ 300 కట్టాడు". "రమేష్ బాకీ ఎంత?", "రమేష్ లావాదేవీలు చూపించు", "ఈరోజు అమ్మకాలు ఎంత?" అని అడగవచ్చు, లేదా "కొత్త కస్టమర్ సురేష్ రెడ్డి" అనవచ్చు. '
@@ -141,7 +149,7 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
         f"కస్టమర్ బకాయి {r(d.get('balance_paise', 0))} మాత్రమే, కాబట్టి {r(d.get('amount_paise', 0))} నమోదు చేయలేను. "
         "సరైన మొత్తం చెప్పండి, లేదా రద్దు అనండి."
     ),
-    "NO_OUTSTANDING_BALANCE": lambda r, d: "ఈ కస్టమర్‌కు బకాయి లేదు, కాబట్టి నమోదు చేయడానికి చెల్లింపు లేదు.",
+    "NO_OUTSTANDING_BALANCE": lambda r, d: f"{_who(d, 'ఈ కస్టమర్‌')}కు బకాయి లేదు, కాబట్టి నమోదు చేయడానికి చెల్లింపు లేదు.",
     "CUSTOMER_INACTIVE": lambda r, d: "ఈ కస్టమర్ నిష్క్రియంగా ఉన్నారు, కాబట్టి ఏదీ నమోదు చేయలేను.",
     "CUSTOMER_NOT_FOUND": lambda r, d: "కస్టమర్ కనిపించలేదు.",
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "ఈ పేరుతో ఒకరి కంటే ఎక్కువ కస్టమర్లు ఉన్నారు. ముందుగా కస్టమర్‌ను నిర్ధారించండి.",

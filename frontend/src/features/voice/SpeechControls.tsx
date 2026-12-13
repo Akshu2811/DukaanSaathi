@@ -36,6 +36,32 @@ export function SpokenRepliesSwitch({ enabled, onChange }: { enabled: boolean; o
   )
 }
 
+/** The chat header's "Hands-free" switch. OFF by default; only this switch changes it. */
+export function HandsFreeSwitch({ enabled, onChange }: { enabled: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useI18n()
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={enabled}
+      title={t.handsFree.hint}
+      onClick={() => onChange(!enabled)}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg ${
+        enabled
+          ? 'border-accent bg-accent text-on-accent hover:bg-accent-hover'
+          : 'border-line bg-surface text-ink hover:bg-sunken'
+      }`}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" strokeLinejoin="round" />
+        <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+      </svg>
+      <span>{t.handsFree.label}</span>
+      <span className="text-sm font-normal">{enabled ? t.speech.on : t.speech.off}</span>
+    </button>
+  )
+}
+
 /** Play / Replay / Stop for one eligible assistant reply, with its state. */
 export function ReplyAudio({
   turnId,

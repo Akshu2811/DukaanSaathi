@@ -27,7 +27,17 @@ import type {
   NamePart,
   TranscriptionResponse,
   UpdateCustomerRequest,
+  AdjustmentRequest,
+  BrainSummary,
+  MovementHistory,
+  Product,
+  ProductAlias,
+  ProductInput,
   ProductListItem,
+  SmartStockOverview,
+  SmartStockProduct,
+  StockMovementResult,
+  StockPreview,
   Purchase,
   PurchasePreview,
   PurchaseRequest,
@@ -314,3 +324,51 @@ export function getFinances(range: { from?: string; to?: string }, signal?: Abor
   const query = params.toString()
   return get<Finances>(`/reports/finances${query ? `?${query}` : ''}`, signal)
 }
+
+// --- Products and stock ----------------------------------------------------------------------
+
+export function listAllProducts(options: { q?: string; includeInactive?: boolean }, signal?: AbortSignal) {
+  const params = new URLSearchParams()
+  if (options.q) params.set('q', options.q)
+  if (options.includeInactive) params.set('include_inactive', 'true')
+  const query = params.toString()
+  return get<Product[]>(`/products${query ? `?${query}` : ''}`, signal)
+}
+
+export const getProduct = (id: number, signal?: AbortSignal) => get<Product>(`/products/${id}`, signal)
+export const createProduct = (body: ProductInput) => post<Product>('/products', body)
+export const updateProduct = (id: number, body: Partial<ProductInput> & { is_active?: boolean }) =>
+  request<Product>('PATCH', `/products/${id}`, { body })
+export const getLowStock = (signal?: AbortSignal) => get<Product[]>('/products/low-stock', signal)
+
+/** Saved only after the shopkeeper's explicit yes: the caller sends `confirmed: true`. */
+export const addProductAlias = (id: number, alias: string) =>
+  post<ProductAlias>(`/products/${id}/aliases`, { alias, confirmed: true })
+export const deleteProductAlias = (id: number, aliasId: number) =>
+  request<null>('DELETE', `/products/${id}/aliases/${aliasId}`)
+
+export const getProductMovements = (id: number, signal?: AbortSignal) =>
+  get<MovementHistory>(`/products/${id}/movements`, signal)
+export const previewAdjustment = (body: AdjustmentRequest) =>
+  post<StockPreview>('/inventory/adjustments/preview', body)
+export const recordAdjustment = (body: AdjustmentRequest & Confirmation) =>
+  post<StockMovementResult>('/inventory/adjustments', body)
+export const previewMovementReversal = (movementId: number, reason: string) =>
+  post<StockPreview>(`/inventory/movements/${movementId}/reversal/preview`, { reason })
+export const recordMovementReversal = (movementId: number, body: { reason: string } & Confirmation) =>
+  post<StockMovementResult>(`/inventory/movements/${movementId}/reversal`, body)
+
+// --- Read-only insight (SmartStock, Business Brain) -------------------------------------------
+
+export const getSmartStock = (signal?: AbortSignal) => get<SmartStockOverview>('/smartstock/overview', signal)
+/** 409 SMARTSTOCK_NOT_ELIGIBLE (stock not tracked, inactive) is a normal answer: null. */
+export const getSmartStockProduct = async (id: number, signal?: AbortSignal) => {
+  try {
+    return await get<SmartStockProduct>(`/smartstock/products/${id}`, signal)
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'SMARTSTOCK_NOT_ELIGIBLE') return null
+    throw error
+  }
+}
+export const getBrainSummary = (period: 'day' | 'week', signal?: AbortSignal) =>
+  get<BrainSummary>(`/business-brain/summary?period=${period}`, signal)

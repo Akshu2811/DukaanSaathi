@@ -106,6 +106,10 @@ class Parsed:
     intent: Intent
     first_name: str | None = None
     last_name: str | None = None
+    # A name keeps two words. When a third name word was typed just before them ("Ramesh" in
+    # "Ramesh Ramesh Seth paid 100"), it is kept here so the dialogue can try the three-word name
+    # by exact match before the two-word one. Never used for suggestions.
+    name_before: str | None = None
     walk_in: bool = False
     # Round 3 Module 2: the supplier named in a purchase ("from Sharma Traders"), as written.
     supplier_name: str | None = None
@@ -118,6 +122,9 @@ class Parsed:
     # and grounded by nlu/llm.py; empty when the LLM was not used.
     model_roles: dict[int, str] = field(default_factory=dict)
     extractor: str = "rules"  # "rules" or "rules+llm"
+    # A read-only question the LLM proposed for a message the rules could not read at all
+    # (nlu/llm.py, `question_fallback`). The dialogue uses it only when nothing is in progress.
+    fallback_request: Any = None
     # Day 2 (D-03): why an "ambiguous" message is ambiguous, when the chat can ask a pointed
     # question. "expense_or_payment": a payment word with an expense category and no person.
     clarify: str | None = None
@@ -217,6 +224,18 @@ def strip_name_suffix(word: str) -> str | None:
             stem = word[: -len(suffix)]
             if is_name_word(stem):
                 return stem
+    return None
+
+
+def word_before_name(tokens: list[Token], name: list[str]) -> str | None:
+    """The single name word typed just before a two-word name, or None."""
+    if len(name) != 2:
+        return None
+    for i in range(1, len(tokens) - 1):
+        if tokens[i].text == name[0] and tokens[i + 1].text == name[1]:
+            if _name_word(tokens[i - 1]) and not (i >= 2 and _name_word(tokens[i - 2])):
+                return tokens[i - 1].text
+            return None
     return None
 
 
@@ -443,6 +462,7 @@ def parse(text: str) -> Parsed:
         intent=intent,
         first_name=capitalize(name[0]) if name else None,
         last_name=capitalize(name[1]) if len(name) > 1 else None,
+        name_before=capitalize(before) if (before := word_before_name(tokens, name)) else None,
         walk_in=walk_in,
         supplier_name=supplier_name,
         modes=modes,

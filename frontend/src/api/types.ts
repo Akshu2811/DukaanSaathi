@@ -657,3 +657,131 @@ export interface SignedInUser {
   shop_id: number
   shop_name: string
 }
+
+// --- Products and stock (screens added 12 Dec 2026) ---------------------------------------------
+
+export type ProductUnit = 'piece' | 'packet' | 'kg' | 'g' | 'litre' | 'ml' | 'dozen' | 'bag' | 'bottle' | 'box'
+
+export const PRODUCT_UNITS: ProductUnit[] = ['piece', 'packet', 'kg', 'g', 'litre', 'ml', 'dozen', 'bag', 'bottle', 'box']
+
+/** The backend's stock status. `untracked` = stock is not counted for this product. */
+export type StockStatus = 'ok' | 'low' | 'out' | 'untracked'
+
+export interface ProductAlias {
+  id: number
+  alias: string
+  script: string
+  language: string | null
+  created_at: string
+}
+
+/** A product with its stock, exactly as GET /api/products returns it. */
+export interface Product extends ProductBrief {
+  sku: string | null
+  category: string | null
+  whole_units_only: boolean
+  selling_price_paise: number | null
+  cost_price_paise: number | null
+  track_stock: boolean
+  low_stock_threshold_milli: number | null
+  is_active: boolean
+  aliases: ProductAlias[]
+  stock_milli: number | null
+  stock_status: StockStatus | string
+}
+
+export interface ProductInput {
+  name: string
+  unit: ProductUnit
+  selling_price_paise: number | null
+  cost_price_paise: number | null
+  track_stock: boolean
+  low_stock_threshold_milli: number | null
+}
+
+export interface StockMovement {
+  id: number
+  product_id: number
+  kind: string
+  quantity_delta_milli: number
+  counted_milli: number | null
+  reason: string | null
+  reverses_id: number | null
+  reversed_by_id: number | null
+  stock_after_milli: number | null
+  created_at: string
+}
+
+export interface MovementHistory {
+  product: ProductBrief
+  stock_milli: number | null
+  movements: StockMovement[]
+}
+
+/** Opening stock, or a correction given as what was counted. One of the two shapes only. */
+export type AdjustmentRequest =
+  | { product_id: number; kind: 'opening'; quantity_milli: number }
+  | { product_id: number; kind: 'adjustment'; counted_milli: number; reason: string }
+
+export interface StockPreview {
+  product: ProductBrief
+  kind: string
+  delta_milli: number
+  counted_milli: number | null
+  stock_before_milli: number
+  stock_after_milli: number
+  reason: string | null
+  reverses_id: number | null
+}
+
+export interface StockMovementResult {
+  movement: StockMovement
+  stock_milli: number | null
+  replayed: boolean
+}
+
+/** One product's SmartStock entry. Every estimate carries the backend's own explanation. */
+export interface SmartStockProduct {
+  product_id: number
+  code: string
+  name: string
+  unit: string
+  stock_milli: number
+  low_stock_threshold_milli: number | null
+  stock_status: string
+  stockout: { state: string; days_remaining: number | null; estimated_date: string | null; explanation: string }
+  reorder: { state: string; quantity_milli: number | null; explanation: string }
+}
+
+export interface SmartStockOverview {
+  as_of: string
+  summary: { tracked_products: number; low_stock: number; out_of_stock: number; reorder_recommended: number }
+  products: SmartStockProduct[]
+}
+
+export interface BestSeller {
+  rank: number
+  product_id: number
+  name: string
+  unit: string
+  quantity_milli: number
+  sales_paise: number
+}
+
+/** GET /api/business-brain/summary: only the fields the dashboard shows. Profit is never shown. */
+export interface BrainSummary {
+  period: { kind: string; from: string; to: string; days: number }
+  sales: { net_sales_paise: number; sale_count: number; net_repayments_paise: number }
+  money: {
+    cash_collected_paise: number
+    upi_collected_paise: number
+    total_collected_paise: number
+    cash_expenses_paise: number
+    upi_expenses_paise: number
+    total_expenses_paise: number
+    expense_count: number
+    total_paid_to_suppliers_paise: number
+    purchase_count: number
+  }
+  best_sellers: { items: BestSeller[]; sales_without_product_lines: number }
+}

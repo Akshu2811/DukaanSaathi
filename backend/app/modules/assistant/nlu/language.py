@@ -4,7 +4,8 @@ Decision for each message, in order:
 1. A manual choice in the app (language_override) always wins.
 2. Telugu or Devanagari script decides directly (te / hi).
 3. Latin text: romanized Hindi and Telugu words are counted against English words. The
-   language changes only when one clearly wins and the message has at least 3 words.
+   language changes only when one clearly wins and the message has at least 3 words (or the
+   message has an English word and no Hindi or Telugu word at all).
 4. Otherwise (short replies such as "500", "ok", a name) the conversation keeps its language.
 """
 
@@ -18,6 +19,13 @@ from app.modules.customers.transliterate import detect_script
 Language = Literal["en", "hi", "te"]
 SUPPORTED: tuple[Language, ...] = ("en", "hi", "te")
 MIN_WORDS = 3
+# Everyday English words that are not sale or payment words. They never outvote a Hindi or
+# Telugu word: they only tell plain English apart from a name or a number.
+_ENGLISH_COMMON = frozenset({
+    "what", "which", "who", "how", "when", "where", "why", "is", "are", "was", "were", "do", "does", "did",
+    "the", "my", "me", "this", "that", "any", "of", "and", "in", "for", "to", "have", "has", "can", "will",
+    "much", "many", "show", "tell", "give", "please", "running", "low", "left", "there",
+})  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -52,6 +60,11 @@ def detect(text: str) -> Detection:
     runner_up = max(v for k, v in scores.items() if k != best)
     if scores[best] >= 2 and scores[best] > runner_up:
         return Detection(best, "romanized words")  # type: ignore[arg-type]
+    plain_english = scores["en"] + sum(w in _ENGLISH_COMMON for w in words)
+    if scores["hi"] == 0 and scores["te"] == 0 and plain_english >= 2:
+        # Plain English with no Hindi or Telugu word at all ("Which products are running low?"):
+        # the reply follows it, so a conversation does not stay in Telugu after one Telugu message.
+        return Detection("en", "english words only")
     return Detection(None, "unclear")
 
 

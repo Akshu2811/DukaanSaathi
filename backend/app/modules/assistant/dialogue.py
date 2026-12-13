@@ -260,6 +260,17 @@ class Turn:
         self.state["offer"] = None  # any new turn invalidates the cards on screen
         decision = classify(parsed.raw)
         step = self.state["step"]
+        if (
+            parsed.fallback_request is not None
+            and parsed.request is None
+            and step == "idle"
+            and self.task is None
+            and not self.has_preview
+            and not self.state.get("clarify")
+        ):
+            # An off-script question the LLM matched to one of the read-only questions
+            # (nlu/llm.py). Only with nothing in progress, so it never replaces an answer.
+            parsed = dataclasses.replace(parsed, request=parsed.fallback_request, intent="query", extractor="rules+llm")
         request = parsed.request
 
         if step in SIDE_STEPS:
@@ -317,6 +328,8 @@ class Turn:
                 expense_flow.start(self, parsed)
             return
         if parsed.intent == "ambiguous":
+            if self.is_query and not self.has_preview:
+                self._reset()  # a read-only question in progress has nothing to lose: start afresh
             if parsed.clarify == "expense_or_payment" and self.task is None and not self.has_preview:
                 # Day 2 (D-03): "Paid 200 for transport". Ask the one question that decides it;
                 # nothing starts and nothing is saved. With an entry or preview open, the general
@@ -600,6 +613,7 @@ class Turn:
             "kind": kind,
             "first_name": parsed.first_name,
             "last_name": parsed.last_name,
+            "name_before": parsed.name_before,
             "mobile": parsed.phone,
             "walk_in": parsed.walk_in and kind == "sale",
             "customer_id": None,
@@ -750,6 +764,24 @@ class Turn:
                 prompt = self.t.ASK_PAYER if self.is_payment else self.t.ASK_CUSTOMER
             self._ask("collecting", "customer", prompt)
             return False
+        # A three-word name ("Ramesh Ramesh Seth"): tried once, by exact match only, before the
+        # two-word reading. One unique customer or nothing; never a suggestion.
+        before = task.pop("name_before", None)
+        if before and task.get("last_name") and not task.get("mobile"):
+            for first, last in (
+                (before, f"{task['first_name']} {task['last_name']}"),
+                (f"{before} {task['first_name']}", task["last_name"]),
+            ):
+                try:
+                    whole = identify_customer(
+                        self.db, self.shop_id, _identify_request(first_name=first, last_name=last)
+                    )
+                except DomainError:
+                    continue
+                if whole.status == "matched" and whole.customer is not None:
+                    task["customer_id"] = whole.customer.id
+                    task["first_name"], task["last_name"] = whole.customer.first_name, whole.customer.last_name
+                    return True
         try:
             found = identify_customer(
                 self.db,

@@ -1,4 +1,4 @@
-import { Ellipsis, HandCoins, History, House, Mic, PackagePlus, ReceiptText, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Ellipsis, HandCoins, History, House, Mic, Package, PackagePlus, ReceiptText, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { useI18n } from '../i18n/useI18n.ts'
 import type { UiStrings } from '../i18n/strings.ts'
 import { href } from '../router.ts'
@@ -24,6 +24,7 @@ const ITEMS: Item[] = [
   { path: '/sale', icon: ReceiptText, key: 'navSale', phone: 'order-2' },
   { path: '/repayment', icon: HandCoins, key: 'navRepayment' },
   { path: '/customers', icon: Users, key: 'navCustomers', phone: 'order-4' },
+  { path: '/products', icon: Package, key: 'navProducts' },
   { path: '/purchases', icon: PackagePlus, key: 'navPurchases' },
   { path: '/expenses', icon: Wallet, key: 'navExpenses' },
   { path: '/history', icon: History, key: 'navHistory' },

@@ -220,7 +220,12 @@ def plan_repayment(
         raise DomainError(
             "NO_OUTSTANDING_BALANCE",
             f"{customer.full_name} has no outstanding balance.",
-            details={"balance_paise": balance, "amount_paise": amount_paise},
+            details={
+                "balance_paise": balance,
+                "amount_paise": amount_paise,
+                "customer_name": customer.full_name,
+                "customer_code": customer.code,
+            },
         )
     if amount_paise > balance:
         # Never silently accepted. Advance payments will get their own confirmed workflow.

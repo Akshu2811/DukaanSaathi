@@ -8,6 +8,19 @@ from typing import Any
 
 Rupees = Callable[[int], str]
 
+
+def _who(d: dict, fallback: str) -> str:
+    """The customer a refusal is about, by name and code, so the shopkeeper sees who was matched."""
+    name, code = d.get("customer_name"), d.get("customer_code")
+    if not name:
+        return fallback
+    return f"{name} ({code})" if code else str(name)
+
+
+def _n(count: int, noun: str) -> str:
+    """"1 sale", "2 sales"."""
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
 HELP = (
     'I can record sales and customer payments. For example: "Ramesh bought goods for 500, paid '
     '200 cash", "Ramesh took goods worth 500 on credit", "cash sale of 120" or "Ramesh paid 300". '
@@ -143,7 +156,7 @@ ERRORS: dict[str, Callable[[Rupees, dict[str, Any]], str]] = {
         f"The customer owes only {r(d.get('balance_paise', 0))}, so I can't record "
         f"{r(d.get('amount_paise', 0))}. Tell me the correct amount, or say cancel."
     ),
-    "NO_OUTSTANDING_BALANCE": lambda r, d: "This customer doesn't owe anything, so there is no payment to record.",
+    "NO_OUTSTANDING_BALANCE": lambda r, d: f"{_who(d, 'This customer')} doesn't owe anything, so there is no payment to record.",
     "CUSTOMER_INACTIVE": lambda r, d: "That customer is inactive, so I can't record anything for them.",
     "CUSTOMER_NOT_FOUND": lambda r, d: "I couldn't find that customer.",
     "CUSTOMER_VERIFICATION_REQUIRED": lambda r, d: "More than one customer has this name. Please verify the customer first.",
@@ -206,13 +219,13 @@ def history_header(rupees: Rupees, full: str, code: str, shown: int, total: int,
 def summary_reply(rupees: Rupees, day: str, s: dict) -> str:
     lines = [
         f"Today ({day}):",
-        f"Sales {rupees(s['sales_paise'])} ({s['sale_count']} sales): cash {rupees(s['cash_sales_paise'])}, "
+        f"Sales {rupees(s['sales_paise'])} ({_n(s['sale_count'], 'sale')}): cash {rupees(s['cash_sales_paise'])}, "
         f"UPI {rupees(s['upi_sales_paise'])}, udhaar {rupees(s['credit_given_paise'])}",
         f"Payments received {rupees(s['repayments_paise'])} ({s['repayment_count']}): "
         f"cash {rupees(s['cash_repayments_paise'])}, UPI {rupees(s['upi_repayments_paise'])}",
         f"Cash collected {rupees(s['cash_collected_paise'])}, UPI collected {rupees(s['upi_collected_paise'])}, "
         f"total collected {rupees(s['total_collected_paise'])}",
-        f"Total outstanding {rupees(s['current_outstanding_paise'])} ({s['customers_with_outstanding']} customers)",
+        f"Total outstanding {rupees(s['current_outstanding_paise'])} ({_n(s['customers_with_outstanding'], 'customer')})",
     ]
     if s["reversal_count"]:
         lines.append(f"{s['reversal_count']} reversal(s) today are already subtracted.")
@@ -450,7 +463,7 @@ def brain_period(kind: str, start: str, end: str) -> str:
 
 def brain_sales_reply(rupees: Rupees, label: str, d: dict) -> str:
     lines = [
-        f"Sales {label}: {rupees(d['net_sales_paise'])} ({d['sale_count']} sales): cash "
+        f"Sales {label}: {rupees(d['net_sales_paise'])} ({_n(d['sale_count'], 'sale')}): cash "
         f"{rupees(d['net_cash_sales_paise'])}, UPI {rupees(d['net_upi_sales_paise'])}, udhaar "
         f"{rupees(d['net_credit_given_paise'])}",
         f"Payments received {rupees(d['net_repayments_paise'])}.",
@@ -499,7 +512,7 @@ def brain_best_none(label: str, without: int) -> str:
 
 def brain_outstanding_reply(rupees: Rupees, total: int, count: int, top: list[tuple[str, int]]) -> str:
     owed = ", ".join(f"{name} {rupees(v)}" for name, v in top)
-    return f"Customers owe you {rupees(total)} in total ({count} customers). Highest: {owed}"
+    return f"Customers owe you {rupees(total)} in total ({_n(count, 'customer')}). Highest: {owed}"
 
 
 def brain_profit_reply(label: str, reasons: list[tuple[str, int | None]]) -> str:

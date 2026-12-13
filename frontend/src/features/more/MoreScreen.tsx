@@ -8,6 +8,7 @@ import {
   PackagePlus,
   UserPlus,
   Wallet,
+  Package,
   type LucideIcon,
 } from 'lucide-react'
 import type { LanguagePreference } from '../../api/types.ts'
@@ -35,6 +36,7 @@ export function MoreScreen({ status, onRetry, language, onLanguage, onSignOut }:
   const { t } = useI18n()
   const links: { path: string; icon: LucideIcon; label: string }[] = [
     { path: '/repayment', icon: HandCoins, label: t.recordRepayment },
+    { path: '/products', icon: Package, label: t.navProducts },
     { path: '/purchases', icon: PackagePlus, label: t.navPurchases },
     { path: '/expenses', icon: Wallet, label: t.expensesLink },
     { path: '/history', icon: History, label: t.navHistory },

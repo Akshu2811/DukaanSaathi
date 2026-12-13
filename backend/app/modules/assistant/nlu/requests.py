@@ -342,6 +342,11 @@ def detect(p: Parsed) -> Request | None:
     return None
 
 
+_RESTOCK_WORDS = frozenset({"restock", "reorder", "re-order", "order", "refill"})
+# "What did Ramesh buy?": only a plain "what", or a question mark, turns a sale word into a question.
+_WHAT_WORDS = frozenset({"what", "क्या", "kya", "ఏమి", "ఏం", "emi"})
+
+
 def understand(text: str) -> Parsed:
     """parse() plus the 2C request. A question becomes intent "query" even if it uses a sale
     word ("How much did I sell today?")."""
@@ -354,9 +359,25 @@ def understand(text: str) -> Parsed:
             parsed.request = QueryRequest(kind="brain", topic=question.topic, period=question.period)
         parsed.intent = "query"
         return parsed
+    words = set(parsed.words)
+    asked = parsed.raw.rstrip().endswith("?") or bool(words & lx.QUESTION_WORDS)
+    if parsed.intent == "purchase" and not parsed.money and asked and words & _RESTOCK_WORDS:
+        # "What should I restock?" asks about stock; it never starts a purchase (nothing was bought).
+        parsed.request = QueryRequest(kind="low_stock")
+        parsed.intent = "query"
+        return parsed
     if parsed.intent in ("purchase", "expense", "ambiguous"):
         return parsed  # Round 3 Module 2: explicit purchase or expense language is never a question
     parsed.request = detect(parsed)
+    if (
+        parsed.request is None and parsed.intent == "sale" and not parsed.money
+        and (parsed.raw.rstrip().endswith("?") or words & _WHAT_WORDS)
+        and parsed.first_name is not None and not parsed.walk_in
+    ):
+        # "What did Ramesh buy?": a question with a customer's name and no amount asks for that
+        # customer's entries. Without the question it stays a sale ("Ramesh bought goods").
+        names = [n for n in (parsed.first_name, parsed.last_name) if n]
+        parsed.request = QueryRequest(kind="history", names=names)
     if isinstance(parsed.request, QueryRequest):
         parsed.intent = "query"
     elif parsed.request is not None:

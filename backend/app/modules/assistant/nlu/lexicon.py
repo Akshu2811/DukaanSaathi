@@ -656,6 +656,24 @@ SOLD_FORM_WORDS = frozenset({  # "sold" forms beyond sales_topic_words
     "बिकी", "बिके", "बिक", "बिकता", "biki", "bike",
     "అమ్ముడైంది", "అమ్ముడైనది", "అమ్ముడైన", "అమ్ముడుపోయింది", "అమ్ముడయ్యింది", "ammudaindi",
 })  # fmt: skip
+# "How was business this week?", "How is my shop doing?": a how-word with a business word asks for
+# the sales summary. Both are needed, so "my shop" alone never starts it.
+BUSINESS_WORDS = frozenset({
+    "business", "shop", "store", "dukaan", "dukan", "dhandha", "dhanda",
+    "दुकान", "धंधा", "कारोबार", "बिज़नेस", "बिजनेस", "व्यापार",
+    "వ్యాపారం", "దుకాణం", "బిజినెస్", "vyaparam", "dukanam",
+})  # fmt: skip
+HOW_WORDS = frozenset({
+    "how", "how's", "hows",
+    "कैसा", "कैसी", "कैसे", "kaisa", "kaisi", "kaise",
+    "ఎలా", "ela",
+})  # fmt: skip
+# "Who owes me?", "Who owes me the most?": a question about every customer, not one named "Who".
+WHO_WORDS = frozenset({
+    "who", "whom", "who's",
+    "कौन", "किसका", "किसकी", "किसने", "kaun", "kiska",
+    "ఎవరు", "ఎవరి", "ఎవరికి", "evaru", "evari",
+})  # fmt: skip
 ALL_CUSTOMER_WORDS = frozenset({
     "customers", "everyone", "everybody", "all",
     "ग्राहकों", "कस्टमरों", "सब", "सभी", "सबका", "grahakon", "sab", "sabhi",

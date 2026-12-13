@@ -243,10 +243,110 @@ async def propose(provider: LLMProvider, text: str) -> Proposal | None:
     return proposal
 
 
+# --- Off-script questions (12 Dec 2026) -------------------------------------------------------
+# A question the rules do not recognise ("Is anyone behind on payments?") used to get the help
+# text. The LLM may now propose WHICH of the existing read-only questions it is. It returns one
+# label from a fixed list (and, for one customer, a name that must be in the message); the answer
+# itself still comes from the same report code as before. It can never start a sale, payment,
+# purchase or expense, never returns a figure, and is used only when nothing is in progress.
+
+QUESTIONS = (
+    "sales", "expenses", "money", "best_sellers", "profit", "outstanding_all",
+    "customer_balance", "customer_history", "low_stock", "none",
+)
+QUESTION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "question": {"type": "string", "enum": list(QUESTIONS)},
+        "period": {"type": "string", "enum": ["today", "week", "none"]},
+        "customer_name": {"type": ["string", "null"]},
+    },
+    "required": ["question", "period", "customer_name"],
+    "additionalProperties": False,
+}
+QUESTION_PROMPT = """You read one message from an Indian kirana shopkeeper (English, Hindi, Telugu,
+romanized or mixed) and say which ONE of these read-only questions it asks. Return JSON only.
+You never answer the question, never calculate and never invent a number.
+
+question:
+- "sales": how much was sold / how business is going
+- "expenses": what the shop spent
+- "money": money that came in and went out
+- "best_sellers": which products sell the most
+- "profit": profit or loss
+- "outstanding_all": how much all customers owe, who owes money, who has not paid
+- "customer_balance": how much ONE named customer owes
+- "customer_history": what ONE named customer bought or paid
+- "low_stock": which products are running low or finished
+- "none": anything else (a greeting, a request to record something, small talk, unclear)
+period: "today", "week" (this week), or "none" if no period is said.
+customer_name: the customer's name exactly as written in the message, or null.
+If the message records a sale, payment, purchase or expense, the answer is "none"."""
+
+
+def needs_question_model(parsed: Parsed) -> bool:
+    """Only a message with no amount that the rules could not read at all, and that looks like
+    a question or a full sentence. Short answers ("Seth", "the first one", "yes") never go."""
+    if parsed.request is not None or parsed.money or parsed.phone or classify(parsed.raw) is not None:
+        return False
+    if parsed.intent not in ("unknown", "query"):
+        return False
+    words = set(parsed.words)
+    asked = parsed.raw.rstrip().endswith("?") or bool(words & (lx.QUESTION_WORDS | lx.HOW_WORDS | lx.WHO_WORDS))
+    return len(parsed.words) >= 4 or (asked and len(parsed.words) >= 3)
+
+
+def question_request(parsed: Parsed, data: dict[str, Any]) -> Any:
+    """The LLM's label as one of the existing read-only requests, or None."""
+    from app.modules.assistant.nlu.brain import DEFAULT_PERIOD
+    from app.modules.assistant.nlu.requests import QueryRequest
+
+    question, period, name = data.get("question"), data.get("period"), data.get("customer_name")
+    if question not in QUESTIONS or question == "none" or period not in ("today", "week", "none"):
+        return None
+    words = set(parsed.words)
+    if question in ("customer_balance", "customer_history"):
+        grounded = _grounded_name(parsed, name) if isinstance(name, str) and name.strip() else None
+        if grounded is None:
+            return None  # the name must be the shopkeeper's own words
+        names = [n for n in grounded if n]
+        return QueryRequest(kind="balance" if question == "customer_balance" else "history", names=names)
+    if question == "low_stock":
+        return QueryRequest(kind="low_stock")
+    if question == "outstanding_all":
+        return QueryRequest(kind="brain", topic="outstanding", period=None)
+    if words & lx.OTHER_PERIOD_WORDS:  # "last month": answered with "today or this week only"
+        return QueryRequest(kind="brain", topic=question, period=None)
+    chosen = period if period != "none" else DEFAULT_PERIOD[question]
+    if question == "sales" and chosen == "today":
+        return QueryRequest(kind="summary")
+    return QueryRequest(kind="brain", topic=question, period=chosen)
+
+
+def question_fallback(parsed: Parsed, provider: LLMProvider) -> Parsed:
+    try:
+        data = asyncio.run(provider.complete_json(QUESTION_PROMPT, parsed.raw, QUESTION_SCHEMA))
+    except ProviderUnavailableError as exc:
+        logger.info("LLM not used: %s", exc)
+        return parsed
+    request = question_request(parsed, data) if isinstance(data, dict) else None
+    if request is None:
+        return parsed
+    return dataclasses.replace(parsed, fallback_request=request)
+
+
 def improve(parsed: Parsed, provider: LLMProvider | None) -> Parsed:
     """Ask the LLM about a message the rules could not fully read. Runs with no database
     transaction open. Any failure returns the rules' parse unchanged."""
-    if provider is None or not provider.available or not needs_model(parsed):
+    if provider is None or not provider.available:
+        return parsed
+    if needs_question_model(parsed):
+        try:
+            return question_fallback(parsed, provider)
+        except Exception as exc:  # an LLM problem never fails the turn
+            logger.warning("LLM question step failed, using the rules: %s", type(exc).__name__)
+            return parsed
+    if not needs_model(parsed):
         return parsed
     try:
         proposal = asyncio.run(propose(provider, parsed.raw))

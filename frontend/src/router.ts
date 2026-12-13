@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // Minimal hash routing: no dependency, and works with vite preview without server rewrites.
-// Routes: /  /assistant  /sale  /repayment  /customers  /customers/new  /customers/:id  /history  /purchases  /expenses  /more
+// Routes: /  /assistant  /sale  /repayment  /customers  /customers/new  /customers/:id  /history  /purchases  /expenses  /products  /products/new  /products/:id  /products/:id/edit  /more
 
 export interface Route {
   path: string

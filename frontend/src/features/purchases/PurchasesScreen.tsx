@@ -14,6 +14,7 @@ import { useI18n } from '../../i18n/useI18n.ts'
 import { newIdempotencyKey } from '../../lib/format.ts'
 import { parseRupeesToPaise } from '../../lib/money.ts'
 import { formatQuantity, parseQuantityToMilli } from '../../lib/quantity.ts'
+import { href } from '../../router.ts'
 
 /**
  * Round 3 Module 2: record stock bought from a supplier. The screen only collects what the
@@ -164,6 +165,12 @@ export function PurchasesScreen() {
       ) : active.length === 0 ? (
         <Card>
           <p>{t.noProducts}</p>
+          <a
+            href={href('/products/new')}
+            className="mt-3 inline-flex min-h-12 items-center rounded-xl bg-brand px-4 font-semibold text-on-solid hover:bg-brand-hover"
+          >
+            {t.products.add}
+          </a>
         </Card>
       ) : (
         <Card>

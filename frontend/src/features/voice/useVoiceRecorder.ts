@@ -69,6 +69,48 @@ interface Options {
   /** Called once with the finished recording. Never called after cancel or unmount. */
   onRecorded: (audio: Blob) => void
   onError: (error: RecorderError) => void
+  /**
+   * Hands-free: stop by itself once the speaker has gone quiet, and give up quietly if nobody
+   * speaks. Needs the browser's AudioContext; without it the Stop button works as always.
+   */
+  autoStop?: boolean
+}
+
+/** Hands-free listening: how loud counts as speech, and how long a pause ends the message. */
+export const SPEECH_LEVEL = 0.035
+export const SILENCE_AFTER_SPEECH_MS = 1400
+export const GIVE_UP_WITHOUT_SPEECH_MS = 8000
+
+/** The loudness (0 to 1, root mean square) of the samples an analyser holds. */
+export function loudness(samples: Uint8Array): number {
+  if (samples.length === 0) return 0
+  let sum = 0
+  for (const sample of samples) {
+    const centred = (sample - 128) / 128
+    sum += centred * centred
+  }
+  return Math.sqrt(sum / samples.length)
+}
+
+/**
+ * Decides when a hands-free recording should end. Feed it the loudness and the time of each
+ * sample: 'stop' after a pause that follows speech, 'cancel' if nobody spoke, else 'continue'.
+ */
+export function createSilenceWatch() {
+  let spokeAt: number | null = null
+  let quietSince: number | null = null
+  let loudSamples = 0
+  return (level: number, elapsedMs: number): 'continue' | 'stop' | 'cancel' => {
+    if (level >= SPEECH_LEVEL) {
+      loudSamples += 1
+      if (loudSamples >= 2 && spokeAt === null) spokeAt = elapsedMs
+      quietSince = null
+      return 'continue'
+    }
+    if (spokeAt === null) return elapsedMs >= GIVE_UP_WITHOUT_SPEECH_MS ? 'cancel' : 'continue'
+    quietSince ??= elapsedMs
+    return elapsedMs - quietSince >= SILENCE_AFTER_SPEECH_MS && elapsedMs >= MIN_RECORDING_MS ? 'stop' : 'continue'
+  }
 }
 
 /**
@@ -76,7 +118,7 @@ interface Options {
  * stopped whenever recording ends: stop, cancel, the 28 s limit, an error or unmount. The
  * audio is handed to `onRecorded` and not kept here.
  */
-export function useVoiceRecorder({ onRecorded, onError }: Options) {
+export function useVoiceRecorder({ onRecorded, onError, autoStop = false }: Options) {
   const [state, setState] = useState<RecorderState>('idle')
   const [elapsedMs, setElapsedMs] = useState(0)
   const stream = useRef<MediaStream | null>(null)
@@ -85,14 +127,17 @@ export function useVoiceRecorder({ onRecorded, onError }: Options) {
   const startedAt = useRef(0)
   const discard = useRef(false) // cancel or unmount: drop the audio
   const attempt = useRef(0) // a newer start or a cancel makes an older permission prompt stale
-  const callbacks = useRef({ onRecorded, onError })
+  const callbacks = useRef({ onRecorded, onError, autoStop })
+  const meter = useRef<{ context: AudioContext; analyser: AnalyserNode } | null>(null)
   useEffect(() => {
-    callbacks.current = { onRecorded, onError } // read only by recorder events, after render
+    callbacks.current = { onRecorded, onError, autoStop } // read only by recorder events, after render
   })
 
   const releaseMicrophone = useCallback(() => {
     if (timer.current !== null) clearInterval(timer.current)
     timer.current = null
+    void meter.current?.context.close().catch(() => undefined)
+    meter.current = null
     stream.current?.getTracks().forEach((track) => track.stop())
     stream.current = null
   }, [])
@@ -195,10 +240,36 @@ export function useVoiceRecorder({ onRecorded, onError }: Options) {
       return
     }
     setState('recording')
+    // Hands-free: listen to the level so the recording can end by itself. Any problem here
+    // (no AudioContext, a refused context) leaves the ordinary Stop button and the limit.
+    let watch: ReturnType<typeof createSilenceWatch> | null = null
+    let samples: Uint8Array<ArrayBuffer> | null = null
+    if (callbacks.current.autoStop && typeof AudioContext !== 'undefined') {
+      try {
+        const context = new AudioContext()
+        const analyser = context.createAnalyser()
+        analyser.fftSize = 1024
+        context.createMediaStreamSource(media).connect(analyser)
+        meter.current = { context, analyser }
+        samples = new Uint8Array(analyser.fftSize)
+        watch = createSilenceWatch()
+      } catch {
+        meter.current = null
+      }
+    }
     timer.current = setInterval(() => {
       const elapsed = Date.now() - startedAt.current
       setElapsedMs(Math.min(elapsed, MAX_RECORDING_MS))
-      if (elapsed >= MAX_RECORDING_MS) finish(true) // the limit: stop, but never send
+      if (elapsed >= MAX_RECORDING_MS) {
+        finish(true) // the limit: stop, but never send
+        return
+      }
+      if (watch && samples && meter.current) {
+        meter.current.analyser.getByteTimeDomainData(samples)
+        const verdict = watch(loudness(samples), elapsed)
+        if (verdict === 'stop') finish(true)
+        else if (verdict === 'cancel') finish(false)
+      }
     }, 200)
   }, [finish, releaseMicrophone])
 

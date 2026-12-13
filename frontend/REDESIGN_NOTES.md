@@ -114,3 +114,42 @@ For the backend owner to decide or do:
 3. The hourly limit is per process and in memory, like the login lockout: a restart clears it, and
    several workers each have their own count.
 4. A shop name can be claimed by whoever signs up first; names are unique across the server.
+
+## 7. Products, stock and dashboard cards (12 Dec 2026)
+
+New screens, all on existing endpoints (no backend route was added):
+
+- `#/products`, `#/products/new`, `#/products/:id`, `#/products/:id/edit` in `src/features/products/`.
+  Opening stock, corrections and undo go through preview and then a confirmed, idempotent commit.
+  A correction is entered as the counted quantity (`counted_milli`); `delta_milli` is not offered.
+  SKU, category and `whole_units_only` are not on the form (the backend's defaults apply).
+- The dashboard has six more read-only cards (`features/dashboard/DashboardExtras.tsx`) from
+  `/business-brain/summary`, `/products/low-stock`, `/smartstock/overview` and `/ledger/transactions`.
+  A card whose request fails is left out instead of showing an error.
+- The sale form still records sales without product lines, so best sellers and SmartStock only see
+  sales made through the chat with a product named. Product lines on the sale form are not built.
+
+Backend changes for review (assistant language rules only; no schema, no migration):
+
+- `nlu/rules.py`, `dialogue.py`: a three-word customer name is tried by exact match first.
+- `nlu/brain.py`, `nlu/lexicon.py`: "How was business this week?" and "Who owes me the most?".
+- `ledger/service.py`: `NO_OUTSTANDING_BALANCE` details add `customer_name` and `customer_code`.
+- `locales/*`: the refusal names the customer; English says "1 sale" / "1 customer".
+
+The Hindi, Telugu and Kannada wording for the new screens needs a native speaker's review.
+
+## 8. Competition pass (12 Dec 2026)
+
+- **Hands-free** (chat header switch, OFF by default): speak, hear the preview, say yes. It relaxes
+  two earlier rules only while it is on: a transcript is sent without a tap, and a preview is read
+  aloud. Saving still needs an explicit yes. The automatic stop after a pause is unit-tested only:
+  **try it with a real microphone before relying on it**; the Stop button always works.
+- **Off-script questions**: the LLM may match an unreadable question to one of the existing
+  read-only questions (backend `nlu/llm.py`). It proposes a label; it never writes or calculates.
+- **Demo data**: `cd backend; .\.venv\Scripts\python.exe scripts\seed_demo.py --username <owner>`
+  fills an empty shop with nine days of invented activity.
+- **Showing it on a phone**: a phone's browser gives the microphone only to an HTTPS page (or
+  localhost). The app is not deployed anywhere. To host it, serve it over HTTPS with
+  `APP_ENV=production`, `AUTH_COOKIE_SECURE=true` and https origins (the backend refuses to start
+  otherwise), and set `AUTH_SIGNUP_ENABLED=false` once the demo shops exist.
+

@@ -34,13 +34,15 @@ interface Options {
   language: LanguageCode | null
   /** The transcript, for the shopkeeper to review. Never sent anywhere from here. */
   onTranscript: (result: TranscriptionResponse) => void
+  /** Hands-free: the recording ends by itself after a pause (see useVoiceRecorder). */
+  autoStop?: boolean
 }
 
 /**
  * Record, upload, return text: the whole voice-input step and nothing more. One upload at a
  * time; an upload still running when the screen goes away is cancelled and ignored.
  */
-export function useVoiceInput({ language, onTranscript }: Options) {
+export function useVoiceInput({ language, onTranscript, autoStop = false }: Options) {
   const [transcribing, setTranscribing] = useState(false)
   const [error, setError] = useState<VoiceError | null>(null)
   const upload = useRef<AbortController | null>(null)
@@ -69,7 +71,7 @@ export function useVoiceInput({ language, onTranscript }: Options) {
     }
   }, [])
 
-  const recorder = useVoiceRecorder({ onRecorded: (audio) => void onRecorded(audio), onError: setError })
+  const recorder = useVoiceRecorder({ onRecorded: (audio) => void onRecorded(audio), onError: setError, autoStop })
 
   useEffect(
     () => () => {

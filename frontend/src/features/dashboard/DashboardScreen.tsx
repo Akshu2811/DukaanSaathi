@@ -2,6 +2,7 @@ import {
   ArrowRight,
   HandCoins,
   Mic,
+  Package,
   PackagePlus,
   ReceiptText,
   Undo2,
@@ -29,6 +30,7 @@ import { useApi } from '../../hooks/useApi.ts'
 import { useI18n } from '../../i18n/useI18n.ts'
 import { formatDate } from '../../lib/format.ts'
 import { href } from '../../router.ts'
+import { RecentActivity, StockCards, WeekAndExpenses } from './DashboardExtras.tsx'
 
 /** The first letters of a customer's name, for the small badge beside it. */
 function initials(name: string): string {
@@ -119,6 +121,7 @@ export function DashboardScreen() {
   const actions: { path: string; icon: LucideIcon; label: string }[] = [
     { path: '/sale', icon: ReceiptText, label: t.recordSale },
     { path: '/repayment', icon: HandCoins, label: t.recordRepayment },
+    { path: '/products', icon: Package, label: t.navProducts },
     { path: '/purchases', icon: PackagePlus, label: t.purchasesTitle },
     { path: '/expenses', icon: Wallet, label: t.expensesTitle },
     { path: '/customers/new', icon: UserPlus, label: t.addCustomer },
@@ -135,16 +138,21 @@ export function DashboardScreen() {
       {/* The assistant is the product's main way in, so it leads the page. */}
       <a
         href={href('/assistant')}
-        className="relative flex items-center gap-4 overflow-hidden rounded-2xl bg-panel p-4 text-on-panel sm:p-5"
+        data-testid="assistant-hero"
+        className="relative flex flex-col items-center gap-4 overflow-hidden rounded-3xl bg-panel px-5 py-7 text-center text-on-panel shadow-lift sm:flex-row sm:gap-6 sm:px-7 sm:text-left"
       >
-        <span className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent ring-4 ring-accent/25">
-          <Mic aria-hidden className="size-6" />
+        <span className="relative flex size-20 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent ring-8 ring-accent/20 sm:size-24">
+          <Mic aria-hidden className="size-9 sm:size-10" />
         </span>
         <span className="relative min-w-0 flex-1">
-          <span className="block text-xl font-bold tracking-tight">{t.askTitle}</span>
-          <span className="block text-sm text-on-panel-muted">{t.askText}</span>
+          <span className="block text-2xl font-bold tracking-tight sm:text-3xl">{t.askTitle}</span>
+          <span className="mt-1 block text-sm text-on-panel-muted">{t.askText}</span>
+          {/* What to say, in the shopkeeper's language: the first example command. */}
+          <span className="mt-3 inline-block rounded-xl border border-panel-line px-3 py-1.5 text-sm font-medium">
+            “{t.examples[0]}”
+          </span>
         </span>
-        <ArrowRight aria-hidden className="relative size-5 shrink-0" />
+        <ArrowRight aria-hidden className="relative hidden size-6 shrink-0 sm:block" />
       </a>
 
       {summary.error ? (
@@ -168,6 +176,9 @@ export function DashboardScreen() {
                   paise={day.total_sales_paise}
                   className="relative mt-1 block text-6xl leading-none font-bold tracking-tight"
                 />
+                <p className="relative mt-2 text-sm text-muted" data-testid="sale-count">
+                  {t.dash.salesCount(day.sale_count)}
+                </p>
               </div>
               <SalesSplit summary={day} />
             </section>
@@ -188,7 +199,12 @@ export function DashboardScreen() {
             </Group>
 
             <Group label={t.repaymentsCollected} icon={HandCoins}>
-              <Stat size="lg" label={t.repaymentsCollected} paise={day.repayments_paise} />
+              <Stat
+                size="lg"
+                label={t.repaymentsCollected}
+                paise={day.repayments_paise}
+                note={t.dash.paymentsCount(day.repayment_count)}
+              />
               <div className="flex flex-col gap-3 border-t border-line pt-3">
                 <Stat label={t.cashRepayments} paise={day.cash_repayments_paise} />
                 <Stat label={t.upiRepayments} paise={day.upi_repayments_paise} />
@@ -233,7 +249,7 @@ export function DashboardScreen() {
 
       <section aria-label={t.quickActions} className="flex flex-col gap-3">
         <h2 className="font-semibold tracking-tight">{t.quickActions}</h2>
-        <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+        <div className="grid grid-cols-3 gap-3 lg:grid-cols-7">
           {actions.map(({ path, icon: Icon, label }) => (
             <a
               key={path}
@@ -256,6 +272,10 @@ export function DashboardScreen() {
           </a>
         </div>
       </section>
+
+      <WeekAndExpenses />
+      <StockCards />
+      <RecentActivity />
 
       <Card flush>
         <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-5">

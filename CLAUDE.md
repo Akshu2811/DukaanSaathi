@@ -165,6 +165,21 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
     - `business_brain/`: read-only `GET /api/business-brain/summary?period=day|week` and `/best-sellers`.
       Reuses `daily_summary`, `finances` and the customer ledger; best sellers from un-reversed sale
       lines by value; profit is never calculated (no approved costing method; purchases are not COGS).
+    - Off-script questions (12 Dec 2026): `nlu/llm.py` `question_fallback`. For a message with no
+      amount that the rules cannot read, the LLM may name ONE of the existing read-only questions
+      (fixed list; a customer name must be in the message). `Parsed.fallback_request` is used by
+      `dialogue.on_text` only when nothing is in progress; the answer still comes from the report
+      code. It can never start an entry and never returns a figure. Also by rule: "Who has not paid
+      me yet?", "What is selling well?", "What should I restock?" (never starts a purchase), "What
+      did Ramesh buy?" (history). `nlu/language.py`: plain English with no Hindi or Telugu word
+      switches the reply back to English. An "ambiguous" entry replaces an open read-only question.
+    - `scripts/seed_demo.py --username <owner>`: demonstration data for an EMPTY shop only, through
+      the services (`tests/test_seed_demo.py`).
+    - Review fixes (12 Dec 2026, `tests/test_assistant_review_fixes.py`): a how-word with a business
+      word ("How was business this week?") is the sales question; "Who owes me (the most)?" is the
+      outstanding question; a three-word name ("Ramesh Ramesh Seth", `Parsed.name_before`) is tried
+      by exact match before its last two words, never as a suggestion; `NO_OUTSTANDING_BALANCE`
+      carries `customer_name` / `customer_code` and the reply names the customer.
     - Chat: `assistant/nlu/brain.py` (pure; only messages without an amount) → `QueryRequest(kind="brain")`,
       answered by `assistant/brain_answers.py`; today's sales stay the Round 2 summary. Reply text only,
       no `result` (the frozen frontend's result card throws on types it does not know);
@@ -212,12 +227,25 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
     through `src/api/client.ts`, which throws `ApiError` with the backend's error `code`.
   - Voice input (2E-3): `src/features/voice/` (`useVoiceRecorder` = MediaRecorder with track
     cleanup and the 28 s limit, `useVoiceInput` = one upload to `/api/voice/transcriptions`,
-    `VoiceControls`). A transcript only fills the composer: never auto-send it. Tests use
+    `VoiceControls`). A transcript only fills the composer: never auto-send it, except in
+    Hands-free (`useHandsFree`, OFF by default, only its switch changes it; needs speech input and
+    output): then the transcript is sent as an ordinary message, every new reply is read aloud (a
+    preview included), the recording ends after a pause (`createSilenceWatch`), and the microphone
+    opens again only while the assistant waits for an answer. Saving still needs an explicit yes.
+    The pause detection has unit tests only; it has not been tried with a real microphone. Tests use
     `src/test/fakeMedia.ts`; `mockApi` records raw bodies, headers and the query string, and
     can answer with a `blob`.
   - Purchases (Round 3 Module 2): `src/features/purchases/PurchasesScreen.tsx` (`#/purchases`);
     no default payment method; quantities parsed with `parseQuantityToMilli` (`src/lib/quantity.ts`).
     In the chat, `PendingPurchaseCard.tsx` shows a purchase preview and uses the purchase endpoints.
+  - Products and stock (12 Dec 2026): `src/features/products/` (`#/products`, `/products/new`,
+    `/products/:id`, `/products/:id/edit`): list, add / edit (no unit pre-selected), opening stock
+    and corrections (preview, then confirm with an idempotency key), stock history with undo for
+    opening and correction entries only, other names saved or removed only after an explicit yes,
+    and SmartStock's explanation shown as sent. The screens never compute stock.
+    `features/dashboard/DashboardExtras.tsx` adds read-only cards (this week, expenses today, low
+    stock, best sellers, restock, recent activity); a card whose request fails is left out. Never
+    profit, never "cash in hand".
   - Sign-in (Round 3 Module 4): `src/features/auth/` (`useAuth` asks `/auth/me`; any 401 returns to
     `SignInScreen`; sign-out revokes on the server and forgets the stored conversation id). Nothing
     but sign-in renders while signed out. `client.ts` `onSignedOut`. Vite proxy keeps `changeOrigin: false`.

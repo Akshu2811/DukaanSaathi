@@ -45,6 +45,8 @@ export function playbackErrorFor(error: unknown): PlaybackError {
 export function useVoicePlayback() {
   const [current, setCurrent] = useState<Playback | null>(null)
   const [cached, setCached] = useState<number[]>([]) // turns with audio ready for Replay
+  // Counts replies that were read to their end (not stopped): hands-free listens again after one.
+  const [finished, setFinished] = useState(0)
   const element = useRef<HTMLAudioElement | null>(null)
   const urls = useRef(new Map<number, string>())
   const loading = useRef<{ turnId: number; controller: AbortController } | null>(null)
@@ -69,7 +71,10 @@ export function useVoicePlayback() {
     el.addEventListener('ended', () => {
       const next = queue.current.shift()
       if (next !== undefined) void playTurnRef.current(next)
-      else setCurrent(null)
+      else {
+        setCurrent(null)
+        setFinished((count) => count + 1)
+      }
     })
     el.addEventListener('error', () => {
       if (!el.getAttribute('src')) return // cleared on purpose
@@ -186,5 +191,5 @@ export function useVoicePlayback() {
     }
   }, [halt, stop])
 
-  return { current, cached, play, playSequence, stop }
+  return { current, cached, finished, play, playSequence, stop }
 }
