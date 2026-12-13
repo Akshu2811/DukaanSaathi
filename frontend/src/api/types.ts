@@ -785,3 +785,89 @@ export interface BrainSummary {
   }
   best_sellers: { items: BestSeller[]; sales_without_product_lines: number }
 }
+
+/** GET /api/business-performance/monthly: monthly profit and loss, all figures from the backend. */
+export type PerformanceResult = 'profit' | 'loss' | 'break_even' | 'no_activity' | 'unknown'
+
+export interface PerformanceMonth {
+  month: string
+  from: string
+  to: string
+  days: number
+  days_in_month: number
+  is_current: boolean
+  sales: {
+    net_sales_paise: number
+    gross_sales_paise: number
+    reversed_sales_paise: number
+    sale_count: number
+    reversal_count: number
+    credit_paise: number
+  }
+  /** null when the cost of some sales is unknown (then profit is null too). */
+  cost_of_goods_paise: number | null
+  known_cost_of_goods_paise: number
+  gross_profit_paise: number | null
+  expenses: { total_paise: number; count: number; by_category: Record<string, number> }
+  total_costs_paise: number | null
+  net_profit_paise: number | null
+  profit_known: boolean
+  result: PerformanceResult
+  cost_coverage: {
+    sales_without_cost_paise: number
+    sales_without_products: number
+    lines_without_cost: number
+    products_without_cost: string[]
+  }
+  purchases_paise: number
+}
+
+export interface PerformanceReason {
+  code:
+    | 'costs_unknown'
+    | 'no_sales_with_expenses'
+    | 'sales_up'
+    | 'sales_down'
+    | 'product_costs_up'
+    | 'product_costs_down'
+    | 'expenses_up'
+    | 'expenses_down'
+    | 'top_product'
+    | 'sold_below_cost'
+    | 'low_margin_product'
+  effect: 'helped' | 'hurt' | 'info'
+  amount_paise?: number
+  count?: number
+  current_paise?: number
+  previous_paise?: number
+  change_paise?: number
+  percent?: number | null
+  current_per_100_paise?: number
+  previous_per_100_paise?: number
+  per_100_paise?: number
+  overall_per_100_paise?: number
+  category?: string | null
+  product?: string
+  products?: string[]
+  profit_paise?: number
+}
+
+export interface MonthlyPerformance {
+  timezone: string
+  today: string
+  selected: PerformanceMonth
+  comparison: {
+    basis: 'same_days' | 'full_month'
+    month: string
+    from: string
+    to: string
+    net_sales_paise: number
+    sales_change_paise: number
+    sales_change_percent: number | null
+    expenses_paise: number
+    net_profit_paise: number | null
+    profit_known: boolean
+  }
+  reasons: PerformanceReason[]
+  months: PerformanceMonth[]
+}

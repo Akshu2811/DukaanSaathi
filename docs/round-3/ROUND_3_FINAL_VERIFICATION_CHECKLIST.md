@@ -120,6 +120,9 @@ Yes = done with evidence; Partial = some of it; No = not done; N/A = does not ap
 | SS-02 | SmartStock figures checked against a real shop's recorded data in a browser or API client | Check | Partially Verified | Manual API / browser | 2026-12-12 (`docs/round-3/smartstock-check-2026-12-12/`): isolated test shop in the browser, 10 products, 0 mismatches with an independent recomputation, sale and reversal done on screen; copy of Test Kirana, 2 products, 0 mismatches (not in a browser) | — | Products with sale lines | Open: a real shop's own sales. Test Kirana has no sale lines and 2 days of stock history |
 | SS-04 | Formal approval of SmartStock | Governance | Verified | User approval | Approved by the user 2026-12-12 for the **backend implementation**, on the evidence in `docs/round-3/smartstock-check-2026-12-12/` | User | — | Calculation logic verified by independent recalculation and browser testing on a temporary shop; sale confirmation and reversal verified; the copy of Test Kirana correctly reports insufficient history. Still pending: real-shop sales (SS-02) and a SmartStock screen, which does not exist yet (SS-03) |
 | SS-03 | SmartStock in the Sunday UI | Planned feature | Pending | Browser | — | Teammate | UI-02 | |
+| PL-01 | Monthly Profit & Loss ("My Business Performance": `GET /api/business-performance/monthly`, dashboard section) | Planned feature | Partially Verified | Automated + browser | `tests/test_business_performance.py` 29 passed, `test_seed_demo.py` extended; full backend 3194 tests, exit 0 (2026-12-13); frontend 271 passed (28 files), lint / build clean; browser check 2026-12-13 on a throwaway database seeded by `scripts/seed_demo.py` (desktop and 375 px, month switching, loss month explained) | — | PL-03 | English only; not checked on a real shop's data |
+| PL-02 | Native-speaker review of the Hindi, Telugu and Kannada "My Business Performance" strings | Check | Pending | Native review | `frontend/src/i18n/strings.ts`, `kn.ts` (`perf`) | Native speakers | PL-01 | |
+| PL-03 | Approval of the costing method (weighted average cost of stock on hand; profit hidden when any cost is unknown) and whether Business Brain's profit refusal should follow it | Governance | Pending | User approval | `docs/architecture.md` "Monthly Profit & Loss" | User | PL-01 | Business Brain still says profit is not calculated |
 | BB-01 | Business Brain backend (`/api/business-brain/summary`, `/best-sellers`, chat questions en / hi / te) | Planned feature | Partially Verified | Automated | Implemented; `tests/test_business_brain.py` 66 passed; full backend 2836 passed in 380.43s (0:06:20), 0 failed, 0 skipped (2026-12-11); progress log "Day 2, Phase 3". Changed 2026-12-11: chat answers send no `result` (the frozen frontend's card threw on it); `test_business_brain.py` 67 + `test_chat_result_types.py` 15 passed; full backend 2999 passed in 321.44s | — | BB-02, BB-03, BB-04 | Implemented + automated tests passed; no manual, browser, voice or native check |
 | BB-02 | Business Brain figures checked against a real shop's data (API client or browser) | Check | Partially Verified | Manual API / browser | Browser 2026-12-11 (`docs/round-3/browser-check-2026-12-11/`, typed English, Test Kirana): week sales (₹1,250; cash ₹450, UPI ₹200, udhaar ₹600), expenses (₹500), customers owe (₹380, 2 customers) and the profit refusal all equal `GET /api/business-brain/summary?period=week`; answers are plain text with no broken card; unsupported period explained | — | BB-01 | Checked on Test Kirana's QA data, not a real shop's |
 | BB-03 | Native-speaker review of the Business Brain Hindi and Telugu replies and question words | Check | Pending | Native speaker | `locales/hi.py`, `te.py` (`brain_*`), `nlu/lexicon.py` Business Brain words | — | A native speaker | Native-language review pending |
@@ -190,13 +193,13 @@ Yes = done with evidence; Partial = some of it; No = not done; N/A = does not ap
 
 | Status | Count |
 |---|---|
-| Pending | 35 |
+| Pending | 37 |
 | In Progress | 1 |
 | Blocked | 2 |
-| Partially Verified | 30 |
+| Partially Verified | 31 |
 | Verified | 14 |
 | Deferred | 4 |
-| **Total** | **86** |
+| **Total** | **89** |
 
 Counts are generated from the Status column of the tables above (one row per item). Supplier
 payments after purchase are FIN-07 (Deferred); FIN-08 covers only the outstanding figure that exists.
@@ -244,3 +247,4 @@ payments after purchase are FIN-07 (Deferred); FIN-08 covers only the outstandin
 | 2026-12-13 | SmartStock approval and error handling | SS-04 Pending → Verified (backend approved 2026-12-12; SS-02 and SS-03 stay open). FIN-13 Pending → Partially Verified; FIN-14 and UI-08 (D-08) Pending → Verified. Pending 36 → 32, Partially Verified 28 → 29, Verified 10 → 13; total 81. backend **3087 passed in 502.53s**, 0 failed, 0 skipped (2999 + 88 new); frontend **223 passed (23 files)** (216 + 7 new), lint / tsc / build exit 0. |
 | 2026-12-13 | Frontend handoff assessment | Added UI-16 (Verified) and UI-17 to UI-19 (Pending). Pending 32 → 35, Verified 13 → 14; total 85. No application code changed. Backend suite run again with a recorder: 3087 passed. |
 | 2026-12-13 | Chat quantity limit | Added FIN-15 (Partially Verified). Partially Verified 29 → 30; total 86. backend **3125 passed in 408.26s**, 0 failed (3087 + 38 new); frontend **223 passed (23 files)**. No frontend file changed. |
+| 2026-12-13 | Monthly Profit & Loss | Added PL-01 (Partially Verified: automated + browser on seeded demo data), PL-02 and PL-03 (Pending). Pending 35 → 37, Partially Verified 30 → 31; total 89. Backend 3194 tests, exit 0; frontend 271 passed (28 files), lint / build clean. |

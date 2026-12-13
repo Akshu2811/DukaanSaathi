@@ -174,7 +174,7 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
       did Ramesh buy?" (history). `nlu/language.py`: plain English with no Hindi or Telugu word
       switches the reply back to English. An "ambiguous" entry replaces an open read-only question.
     - `scripts/seed_demo.py --username <owner>`: demonstration data for an EMPTY shop only, through
-      the services (`tests/test_seed_demo.py`).
+      the services (`tests/test_seed_demo.py`); five full months plus the current one (13 Dec 2026).
     - Review fixes (12 Dec 2026, `tests/test_assistant_review_fixes.py`): a how-word with a business
       word ("How was business this week?") is the sales question; "Who owes me (the most)?" is the
       outstanding question; a three-word name ("Ramesh Ramesh Seth", `Parsed.name_before`) is tried
@@ -199,6 +199,15 @@ rules. `docs/providers.md` holds the verified Sarvam AI support matrix.
       A new or renamed product name may not be another product's alias, inactive included (409
       `PRODUCT_NAME_IS_ALIAS`, checked only when the name changes). The chat list is reply text only
       (no `result`: the frozen frontend draws unknown result types as the daily summary).
+  - Monthly Profit & Loss (13 Dec 2026, `docs/architecture.md`, "Monthly Profit & Loss"):
+    - `performance/`: read-only `GET /api/business-performance/monthly?month=YYYY-MM&history=1-11`.
+      Gross profit = net sales − cost of products sold; net profit = gross profit − expenses. Cost of a
+      sale line = weighted average cost of stock on hand, replayed from `stock_movements` (`CostBook`;
+      opening stock at the product's cost price; untracked products: average purchase price up to the
+      sale day). Any sale without lines or a product without a known cost → profit is `null`, never
+      estimated. Purchases are never expenses or COGS; repayments are never sales; a reversal counts in
+      the month it is recorded. Reasons are deterministic codes (no LLM). Business Brain's profit
+      refusal is unchanged (a separate decision). Frontend `features/dashboard/BusinessPerformance.tsx`.
   - `docs/round-3/ROUND_3_FINAL_VERIFICATION_CHECKLIST.md`: the single list of outstanding Round 3
     checks; update it after every phase.
   - `alembic/`: migrations. SQLite uses `render_as_batch=True`. `0002` adds the append-only

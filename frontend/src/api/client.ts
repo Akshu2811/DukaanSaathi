@@ -29,6 +29,7 @@ import type {
   UpdateCustomerRequest,
   AdjustmentRequest,
   BrainSummary,
+  MonthlyPerformance,
   MovementHistory,
   Product,
   ProductAlias,
@@ -372,3 +373,7 @@ export const getSmartStockProduct = async (id: number, signal?: AbortSignal) => 
 }
 export const getBrainSummary = (period: 'day' | 'week', signal?: AbortSignal) =>
   get<BrainSummary>(`/business-brain/summary?period=${period}`, signal)
+
+/** Monthly profit and loss for `month` (YYYY-MM; default this month) and the months before it. */
+export const getMonthlyPerformance = (month: string | null, signal?: AbortSignal) =>
+  get<MonthlyPerformance>(`/business-performance/monthly${month ? `?month=${month}` : ''}`, signal)

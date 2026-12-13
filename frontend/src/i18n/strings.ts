@@ -595,6 +595,70 @@ const en = {
     shopStock: 'Stock',
     thisWeekNote: 'Monday to today',
   },
+  // My Business Performance: monthly profit and loss (13 Dec 2026). Figures come from the backend.
+  perf: {
+    title: 'My Business Performance',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    monthNotOver: (days: number, total: number) => `Month not over yet: ${days} of ${total} days`,
+    totalSales: 'Total sales',
+    salesUp: (amount: string, pct: number | null, sameDays: boolean) =>
+      `${amount} more than ${sameDays ? 'the same days last month' : 'last month'}${pct !== null ? ` (+${pct}%)` : ''}`,
+    salesDown: (amount: string, pct: number | null, sameDays: boolean) =>
+      `${amount} less than ${sameDays ? 'the same days last month' : 'last month'}${pct !== null ? ` (−${pct}%)` : ''}`,
+    salesSame: (sameDays: boolean) => `Same as ${sameDays ? 'the same days last month' : 'last month'}`,
+    udhaarPart: (amount: string) => `${amount} of this is still on udhaar (not yet collected)`,
+    salesCount: (n: number) => (n === 1 ? '1 sale' : `${n} sales`),
+    moneySpent: 'Money spent',
+    productCost: 'Cost of products sold',
+    otherExpenses: 'Other shop expenses',
+    totalCosts: 'Total business costs',
+    notKnown: 'Not known',
+    stockBought: (amount: string) => `Stock bought this month: ${amount}. It counts as a cost only when sold.`,
+    profitTitle: 'Profit or loss',
+    earned: 'Money earned after expenses',
+    lost: 'Money lost after expenses',
+    result: {
+      profit: 'Profit',
+      loss: 'Loss',
+      break_even: 'No profit, no loss',
+      no_activity: 'Nothing recorded',
+      unknown: 'Not known yet',
+    } as Record<string, string>,
+    formula: 'Total sales − cost of products sold − other shop expenses',
+    unknownProfit: (amount: string) => `Profit can’t be worked out yet: ${amount} of sales have no known product cost.`,
+    unknownProducts: (names: string) => `Add a cost price or record a purchase for: ${names}.`,
+    unknownSales: (n: number) => (n === 1 ? '1 sale was recorded without products.' : `${n} sales were recorded without products.`),
+    soFar: 'so far',
+    comparison: 'Month by month',
+    legendSales: 'Sales',
+    legendCosts: 'Costs',
+    legendProfit: 'Profit / loss',
+    whyProfit: 'Why did I make a profit?',
+    whyLoss: 'Why did I make a loss?',
+    whyOther: 'What happened this month?',
+    noReasons: 'Nothing changed enough to explain this month.',
+    reason: {
+      costsUnknown: 'Some product costs are not known, so profit is not shown.',
+      noSalesWithExpenses: (amount: string) => `No sales were recorded, but ${amount} was spent on the shop.`,
+      salesUp: (amount: string, pct: number | null, sameDays: boolean) =>
+        `Sales went up by ${amount}${pct !== null ? ` (${pct}%)` : ''} compared with ${sameDays ? 'the same days last month' : 'last month'}.`,
+      salesDown: (amount: string, pct: number | null, sameDays: boolean) =>
+        `Sales went down by ${amount}${pct !== null ? ` (${pct}%)` : ''} compared with ${sameDays ? 'the same days last month' : 'last month'}.`,
+      productCostsUp: (now: string, before: string) =>
+        `Products cost you more: ${now} of every ₹100 you sold, up from ${before}.`,
+      productCostsDown: (now: string, before: string) =>
+        `Products cost you less: ${now} of every ₹100 you sold, down from ${before}.`,
+      expensesUp: (amount: string, category: string | null) =>
+        `Other shop expenses went up by ${amount}${category ? `, mostly ${category}` : ''}.`,
+      expensesDown: (amount: string, category: string | null) =>
+        `Other shop expenses went down by ${amount}${category ? `, mostly ${category}` : ''}.`,
+      topProduct: (name: string, amount: string) => `${name} earned you the most: ${amount} after its cost.`,
+      soldBelowCost: (names: string) => `Sold for less than they cost: ${names}.`,
+      lowMargin: (name: string, per100: string, overall: string) =>
+        `${name} earns only ${per100} on every ₹100 sold (all products: ${overall}).`,
+    },
+  },
 }
 
 export type UiStrings = typeof en
@@ -1173,6 +1237,67 @@ const hi: UiStrings = {
     reorder: (quantity: string, unit: string) => `${quantity} ${unit} मँगाएँ`,
     shopStock: 'स्टॉक',
     thisWeekNote: 'सोमवार से आज तक',
+  },
+  perf: {
+    title: 'मेरे व्यापार का हाल',
+    previousMonth: 'पिछला महीना',
+    nextMonth: 'अगला महीना',
+    monthNotOver: (days: number, total: number) => `महीना अभी चल रहा है: ${total} में से ${days} दिन`,
+    totalSales: 'कुल बिक्री',
+    salesUp: (amount: string, pct: number | null, sameDays: boolean) =>
+      `${sameDays ? 'पिछले महीने के इन्हीं दिनों' : 'पिछले महीने'} से ${amount} ज़्यादा${pct !== null ? ` (+${pct}%)` : ''}`,
+    salesDown: (amount: string, pct: number | null, sameDays: boolean) =>
+      `${sameDays ? 'पिछले महीने के इन्हीं दिनों' : 'पिछले महीने'} से ${amount} कम${pct !== null ? ` (−${pct}%)` : ''}`,
+    salesSame: (sameDays: boolean) => `${sameDays ? 'पिछले महीने के इन्हीं दिनों' : 'पिछले महीने'} जितनी`,
+    udhaarPart: (amount: string) => `इसमें से ${amount} अभी उधार है (अभी नहीं मिला)`,
+    salesCount: (n: number) => `${n} बिक्री`,
+    moneySpent: 'खर्च हुआ पैसा',
+    productCost: 'बिके सामान की लागत',
+    otherExpenses: 'दुकान के दूसरे खर्च',
+    totalCosts: 'कुल लागत',
+    notKnown: 'पता नहीं',
+    stockBought: (amount: string) => `इस महीने खरीदा माल: ${amount}। यह बिकने पर ही लागत में गिना जाता है।`,
+    profitTitle: 'मुनाफ़ा या नुकसान',
+    earned: 'खर्च के बाद कमाई',
+    lost: 'खर्च के बाद नुकसान',
+    result: {
+      profit: 'मुनाफ़ा',
+      loss: 'नुकसान',
+      break_even: 'न मुनाफ़ा, न नुकसान',
+      no_activity: 'कुछ दर्ज नहीं',
+      unknown: 'अभी पता नहीं',
+    } as Record<string, string>,
+    formula: 'कुल बिक्री − बिके सामान की लागत − दुकान के दूसरे खर्च',
+    unknownProfit: (amount: string) => `मुनाफ़ा अभी नहीं निकाला जा सकता: ${amount} की बिक्री के सामान की लागत पता नहीं।`,
+    unknownProducts: (names: string) => `इनकी लागत कीमत डालें या खरीद दर्ज करें: ${names}।`,
+    unknownSales: (n: number) => `${n} बिक्री बिना सामान के दर्ज हुई।`,
+    soFar: 'अब तक',
+    comparison: 'महीने दर महीने',
+    legendSales: 'बिक्री',
+    legendCosts: 'लागत',
+    legendProfit: 'मुनाफ़ा / नुकसान',
+    whyProfit: 'मुझे मुनाफ़ा क्यों हुआ?',
+    whyLoss: 'मुझे नुकसान क्यों हुआ?',
+    whyOther: 'इस महीने क्या हुआ?',
+    noReasons: 'इस महीने समझाने लायक कोई बड़ा बदलाव नहीं हुआ।',
+    reason: {
+      costsUnknown: 'कुछ सामान की लागत पता नहीं, इसलिए मुनाफ़ा नहीं दिखाया गया।',
+      noSalesWithExpenses: (amount: string) => `कोई बिक्री दर्ज नहीं हुई, पर दुकान पर ${amount} खर्च हुए।`,
+      salesUp: (amount: string, pct: number | null, sameDays: boolean) =>
+        `${sameDays ? 'पिछले महीने के इन्हीं दिनों' : 'पिछले महीने'} से बिक्री ${amount}${pct !== null ? ` (${pct}%)` : ''} बढ़ी।`,
+      salesDown: (amount: string, pct: number | null, sameDays: boolean) =>
+        `${sameDays ? 'पिछले महीने के इन्हीं दिनों' : 'पिछले महीने'} से बिक्री ${amount}${pct !== null ? ` (${pct}%)` : ''} घटी।`,
+      productCostsUp: (now: string, before: string) => `सामान महँगा पड़ा: हर ₹100 की बिक्री पर ${now} लागत, पहले ${before}।`,
+      productCostsDown: (now: string, before: string) => `सामान सस्ता पड़ा: हर ₹100 की बिक्री पर ${now} लागत, पहले ${before}।`,
+      expensesUp: (amount: string, category: string | null) =>
+        `दुकान के दूसरे खर्च ${amount} बढ़े${category ? `, ज़्यादातर ${category}` : ''}।`,
+      expensesDown: (amount: string, category: string | null) =>
+        `दुकान के दूसरे खर्च ${amount} घटे${category ? `, ज़्यादातर ${category}` : ''}।`,
+      topProduct: (name: string, amount: string) => `${name} से सबसे ज़्यादा कमाई हुई: लागत के बाद ${amount}।`,
+      soldBelowCost: (names: string) => `लागत से कम में बिका: ${names}।`,
+      lowMargin: (name: string, per100: string, overall: string) =>
+        `${name} पर हर ₹100 की बिक्री में सिर्फ़ ${per100} बचे (सभी सामान: ${overall})।`,
+    },
   },
 }
 
@@ -1753,6 +1878,67 @@ const te: UiStrings = {
     reorder: (quantity: string, unit: string) => `${quantity} ${unit} తెప్పించండి`,
     shopStock: 'స్టాక్',
     thisWeekNote: 'సోమవారం నుంచి ఈరోజు వరకు',
+  },
+  perf: {
+    title: 'నా వ్యాపారం ఎలా ఉంది',
+    previousMonth: 'గత నెల',
+    nextMonth: 'తర్వాతి నెల',
+    monthNotOver: (days: number, total: number) => `నెల ఇంకా పూర్తి కాలేదు: ${total} రోజుల్లో ${days}`,
+    totalSales: 'మొత్తం అమ్మకాలు',
+    salesUp: (amount: string, pct: number | null, sameDays: boolean) =>
+      `${sameDays ? 'గత నెల ఇవే రోజుల' : 'గత నెల'} కంటే ${amount} ఎక్కువ${pct !== null ? ` (+${pct}%)` : ''}`,
+    salesDown: (amount: string, pct: number | null, sameDays: boolean) =>
+      `${sameDays ? 'గత నెల ఇవే రోజుల' : 'గత నెల'} కంటే ${amount} తక్కువ${pct !== null ? ` (−${pct}%)` : ''}`,
+    salesSame: (sameDays: boolean) => `${sameDays ? 'గత నెల ఇవే రోజుల' : 'గత నెల'} అంతే`,
+    udhaarPart: (amount: string) => `ఇందులో ${amount} ఇంకా అప్పుగా ఉంది (ఇంకా రాలేదు)`,
+    salesCount: (n: number) => `${n} అమ్మకాలు`,
+    moneySpent: 'ఖర్చైన డబ్బు',
+    productCost: 'అమ్మిన సరుకు ఖరీదు',
+    otherExpenses: 'అంగడి ఇతర ఖర్చులు',
+    totalCosts: 'మొత్తం ఖర్చులు',
+    notKnown: 'తెలియదు',
+    stockBought: (amount: string) => `ఈ నెల కొన్న సరుకు: ${amount}. అమ్మినప్పుడే అది ఖర్చుగా లెక్కిస్తాం.`,
+    profitTitle: 'లాభం లేదా నష్టం',
+    earned: 'ఖర్చుల తర్వాత సంపాదన',
+    lost: 'ఖర్చుల తర్వాత నష్టం',
+    result: {
+      profit: 'లాభం',
+      loss: 'నష్టం',
+      break_even: 'లాభం లేదు, నష్టం లేదు',
+      no_activity: 'ఏమీ నమోదు కాలేదు',
+      unknown: 'ఇంకా తెలియదు',
+    } as Record<string, string>,
+    formula: 'మొత్తం అమ్మకాలు − అమ్మిన సరుకు ఖరీదు − అంగడి ఇతర ఖర్చులు',
+    unknownProfit: (amount: string) => `లాభం ఇంకా లెక్కించలేం: ${amount} అమ్మకాల సరుకు ఖరీదు తెలియదు.`,
+    unknownProducts: (names: string) => `వీటికి కొన్న ధర వేయండి లేదా కొనుగోలు నమోదు చేయండి: ${names}.`,
+    unknownSales: (n: number) => `${n} అమ్మకాలు సరుకులు లేకుండా నమోదయ్యాయి.`,
+    soFar: 'ఇప్పటివరకు',
+    comparison: 'నెల నెలా',
+    legendSales: 'అమ్మకాలు',
+    legendCosts: 'ఖర్చులు',
+    legendProfit: 'లాభం / నష్టం',
+    whyProfit: 'నాకు లాభం ఎందుకు వచ్చింది?',
+    whyLoss: 'నాకు నష్టం ఎందుకు వచ్చింది?',
+    whyOther: 'ఈ నెల ఏం జరిగింది?',
+    noReasons: 'ఈ నెల వివరించేంత పెద్ద మార్పు ఏమీ లేదు.',
+    reason: {
+      costsUnknown: 'కొన్ని సరుకుల ఖరీదు తెలియదు, అందుకే లాభం చూపడం లేదు.',
+      noSalesWithExpenses: (amount: string) => `అమ్మకాలు ఏమీ నమోదు కాలేదు, కానీ అంగడికి ${amount} ఖర్చయింది.`,
+      salesUp: (amount: string, pct: number | null, sameDays: boolean) =>
+        `${sameDays ? 'గత నెల ఇవే రోజులతో' : 'గత నెలతో'} పోలిస్తే అమ్మకాలు ${amount}${pct !== null ? ` (${pct}%)` : ''} పెరిగాయి.`,
+      salesDown: (amount: string, pct: number | null, sameDays: boolean) =>
+        `${sameDays ? 'గత నెల ఇవే రోజులతో' : 'గత నెలతో'} పోలిస్తే అమ్మకాలు ${amount}${pct !== null ? ` (${pct}%)` : ''} తగ్గాయి.`,
+      productCostsUp: (now: string, before: string) => `సరుకు ఖరీదు పెరిగింది: ప్రతి ₹100 అమ్మకానికి ${now}, ఇంతకు ముందు ${before}.`,
+      productCostsDown: (now: string, before: string) => `సరుకు ఖరీదు తగ్గింది: ప్రతి ₹100 అమ్మకానికి ${now}, ఇంతకు ముందు ${before}.`,
+      expensesUp: (amount: string, category: string | null) =>
+        `అంగడి ఇతర ఖర్చులు ${amount} పెరిగాయి${category ? `, ఎక్కువగా ${category}` : ''}.`,
+      expensesDown: (amount: string, category: string | null) =>
+        `అంగడి ఇతర ఖర్చులు ${amount} తగ్గాయి${category ? `, ఎక్కువగా ${category}` : ''}.`,
+      topProduct: (name: string, amount: string) => `${name} ఎక్కువ సంపాదించింది: ఖరీదు పోగా ${amount}.`,
+      soldBelowCost: (names: string) => `ఖరీదు కంటే తక్కువకు అమ్మినవి: ${names}.`,
+      lowMargin: (name: string, per100: string, overall: string) =>
+        `${name} ప్రతి ₹100 అమ్మకానికి ${per100} మాత్రమే మిగులుస్తుంది (అన్ని సరుకులు: ${overall}).`,
+    },
   },
 }
 

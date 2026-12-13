@@ -56,14 +56,15 @@ def call(client: TestClient, method: str, path: str, ids: int = 1, **kwargs: Any
 
 def test_the_route_list_is_complete(app: FastAPI) -> None:
     found = routes(app)
-    assert len(found) == 68  # update when adding a route, after adding it to the checks below
+    assert len(found) == 69  # update when adding a route, after adding it to the checks below
     assert OPEN <= set(found)
     assert ("GET", "/api/memory") in found  # Day 2, Shop-specific Memory: protected, no id
+    assert ("GET", "/api/business-performance/monthly") in found  # Monthly Profit & Loss: protected, no id
 
 
 def test_every_protected_route_needs_a_session(app: FastAPI, anonymous_client: TestClient) -> None:
     protected = [r for r in routes(app) if r not in OPEN]
-    assert len(protected) == 63
+    assert len(protected) == 64
     for method, path in protected:
         response = call(anonymous_client, method, path)
         assert response.status_code == 401, (method, path, response.status_code, response.text)
@@ -89,7 +90,7 @@ def test_revoked_and_expired_sessions_are_refused_everywhere(
     assert login.status_code == 200
     token = anonymous_client.cookies[COOKIE_NAME]
     protected = [r for r in routes(app) if r not in OPEN]
-    assert len(protected) == 63
+    assert len(protected) == 64
     assert anonymous_client.get("/api/customers").status_code == 200
     # Expired: 12 hours after login, EVERY protected route refuses the session.
     clock.set("2026-11-28T18:00:00")

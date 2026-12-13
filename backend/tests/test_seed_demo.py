@@ -27,6 +27,19 @@ def test_seed_fills_an_empty_shop_with_consistent_data(
     assert any(p["stockout"]["state"] == "estimated" for p in smart["products"])  # 9 days of history
     assert client.get("/api/memory").status_code == 200
 
+    # My Business Performance: five full months and this one, every cost known, profit and loss both shown.
+    performance = client.get("/api/business-performance/monthly").json()
+    months = performance["months"]
+    assert len(months) == 6 and months[-1]["is_current"] and not any(m["is_current"] for m in months[:-1])
+    assert all(m["profit_known"] and m["sales"]["net_sales_paise"] > 0 for m in months)
+    full = months[:-1]
+    assert {"profit", "loss"} <= {m["result"] for m in full}
+    assert any(m["sales"]["reversal_count"] == 1 for m in full)
+    for m in months:
+        assert m["gross_profit_paise"] == m["sales"]["net_sales_paise"] - m["cost_of_goods_paise"]
+        assert m["net_profit_paise"] == m["gross_profit_paise"] - m["expenses"]["total_paise"]
+    assert performance["reasons"]
+
     # A second run refuses: the shop is no longer empty.
     assert seed_demo.run(["--username", "owner1"], migrated_settings) == 2
 

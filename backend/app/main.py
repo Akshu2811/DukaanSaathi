@@ -31,6 +31,7 @@ from app.modules.expenses.router import router as expenses_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.ledger.router import router as ledger_router
 from app.modules.memory.router import router as memory_router
+from app.modules.performance.router import router as performance_router
 from app.modules.products.router import router as products_router
 from app.modules.purchases.router import router as purchases_router
 from app.modules.reports.router import router as reports_router
@@ -136,6 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         smartstock_router,
         business_brain_router,
         memory_router,
+        performance_router,
     ):
         app.include_router(router, prefix="/api", dependencies=[Depends(get_current_user)])
     return app

@@ -30,6 +30,7 @@ import { useApi } from '../../hooks/useApi.ts'
 import { useI18n } from '../../i18n/useI18n.ts'
 import { formatDate } from '../../lib/format.ts'
 import { href } from '../../router.ts'
+import { BusinessPerformance } from './BusinessPerformance.tsx'
 import { RecentActivity, StockCards, WeekAndExpenses } from './DashboardExtras.tsx'
 
 /** The first letters of a customer's name, for the small badge beside it. */
@@ -274,6 +275,7 @@ export function DashboardScreen() {
       </section>
 
       <WeekAndExpenses />
+      <BusinessPerformance />
       <StockCards />
       <RecentActivity />
 

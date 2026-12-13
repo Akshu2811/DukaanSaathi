@@ -1731,6 +1731,78 @@ no aliases for suppliers or expense categories, no memory card or screen in the 
 only, Sunday UI). The phrasings are a fixed word list. Hindi and Telugu replies and words need a
 native speaker's review.
 
+## Monthly Profit & Loss: "My Business Performance" (implemented 2026-12-13, awaiting review)
+
+The user asked for monthly profit and loss on the dashboard. This changes an earlier decision:
+Module 3 and Business Brain left profit out because no costing method was approved. The request
+itself chose the formula and asked for purchase costs or inventory valuation to be used, so the
+method below is now the costing method of this feature. **Business Brain is unchanged** (its
+`profit.available` is still always `false`, and the chat still answers profit questions with "not
+calculated"); bringing it in line is a separate decision.
+
+Package `backend/app/modules/performance/` (`service.py`, `router.py`). Read-only: no table,
+migration, write or audit event. Frontend: `src/features/dashboard/BusinessPerformance.tsx`.
+
+**Formula.** Gross profit = net sales − cost of the products sold. Net profit = gross profit − other
+shop expenses. All integer paise.
+
+| Figure | Source and rule |
+|---|---|
+| Net sales | Ledger `sale` rows recorded in the month + reversal rows of sales recorded in the month (a reversal counts in the month it is recorded, as in the daily report; a month equals the sum of its daily `net_sales_paise`, tested). Udhaar is a sale (`credit_paise` shown separately, never as collected money). Repayments are never sales. There is no discount record: a sale's lines must add up to its total, so a discount is already inside it. |
+| Cost of products sold | Per sale line (see "Costing method"). A reversed sale takes back exactly the cost its sale had, in the month of the reversal. |
+| Other shop expenses | `expenses` rows and their reversals with `spent_on` in the month, each once, by category. |
+| Purchases | Shown for information only (`purchases_paise`): stock bought is never an expense and never the cost of products sold. |
+
+**Costing method: weighted average cost of stock on hand** (`CostBook`). For stock-tracked products
+the append-only `stock_movements` are replayed in the order they were recorded: a purchase adds its
+line total; opening stock adds the product's cost price; an adjustment adds or removes at the running
+average (so damaged stock is not a sale's cost); a sale removes at the running average, and that is
+its cost; a reversed sale puts its cost back; a reversed purchase takes back its line total. An empty
+shelf starts again with a clean average. Products that do not track stock have no movements: a sale
+line costs the average price of the product's un-reversed purchases dated up to the day of the sale,
+else its cost price. Rounding: half away from zero, integers only.
+
+**When profit is not shown.** If any sale in the month has no product lines, or a line's product has
+no known cost (opening stock with no cost price, never bought), `profit_known` is false and
+`cost_of_goods_paise`, `gross_profit_paise`, `total_costs_paise` and `net_profit_paise` are `null`
+(`result: "unknown"`); `cost_coverage` says how much of the month's sales has no known cost and which
+products need a cost price. Nothing is estimated. A sale and its reversal in the same month cancel
+out and never hide profit.
+
+**Known limitations (documented, not hidden).**
+- Opening stock is valued at the product's *current* cost price (the field is edited in place; the
+  audit log keeps older values but is not used).
+- A backdated purchase (dated earlier than it was recorded) only affects sales recorded after it.
+- Supplier credit, stock losses as a cost, opening cash and anything unrecorded are out of scope.
+
+**Months.** Business timezone; `month=YYYY-MM` (default this month), `history=1–11` earlier months
+(default 5). A month after the current one is 422 `MONTH_IN_FUTURE`. The current month is
+`is_current: true` (`days` so far of `days_in_month`) and is compared with **the same days of the
+previous month** (`comparison.basis: "same_days"`); a finished month is compared with the whole
+previous month (`"full_month"`). Empty months are all zero (`result: "no_activity"`).
+
+**Reasons** (`reasons`, deterministic; the LLM is not used). Each reason comes from the figures and
+is listed only when they support it: `sales_up` / `sales_down` (amount, percent when the earlier
+month had sales); `product_costs_up` / `_down` (cost of products per ₹100 of sales, only when both
+months' costs are known and the change is at least ₹1 per ₹100); `expenses_up` / `_down` (with the
+category that changed most in that direction); `top_product` (most gross profit); `sold_below_cost`;
+`low_margin_product` (the lowest earner per ₹100, at least ₹1 below the shop's average);
+`no_sales_with_expenses`; `costs_unknown`. `effect` is `helped`, `hurt` or `info`; for a profit what
+helped comes first, for a loss what hurt. The frontend turns codes into sentences in its four
+interface languages (Hindi, Telugu and Kannada need a native speaker's review).
+
+**API.** `GET /api/business-performance/monthly?month=&history=` (session required, shop from the
+session, another shop's `X-Shop-Id` → 403): `selected` (with per-product `products`), `comparison`,
+`reasons`, `months` (oldest first, without `products`), `basis` (plain-language rules).
+
+**Dashboard.** A new "My Business Performance" section below "This week": month switcher (never past
+the current month), Total sales (with the change), Money spent (cost of products sold, other shop
+expenses, total), Profit or loss ("Money earned / lost after expenses", badge), Month by month (bars
+from existing colour tokens, no chart library) and "Why did I make a profit / loss?". No existing card
+or CSS changed. A failed request leaves the section out. `scripts/seed_demo.py` now seeds five full
+months and the current one (cost prices, weekly purchases at month-specific prices, a slow month with
+a repair bill that makes a loss, an oil price rise, a festival month and one reversed sale).
+
 ## Error replies and input limits (2026-12-12)
 
 **One shape.** Every error reply of the API is `{"error": {"code", "message", "details"}}`
