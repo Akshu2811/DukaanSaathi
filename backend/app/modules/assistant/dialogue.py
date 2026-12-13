@@ -109,7 +109,7 @@ _WALK_IN_WORDS = frozenset({"walk", "walkin", "counter", "nobody", "none", "à°•à
 SELECTION_TYPES = ("candidate", "suggestion", "verify_namesake")
 PROPOSAL_TYPES = ("remember_alias", "confirm_registration")
 # Read-only tasks: identify the customer, answer, and change nothing.
-QUERY_KINDS = ("balance", "history")
+QUERY_KINDS = ("balance", "history", "earnings", "sold_by")
 # Alias and registration proposals. They pause any task in progress, which resumes afterwards.
 SIDE_STEPS = ("confirming_alias", "registering", "confirming_registration", "confirming_memory")
 # Day 2: Shop-specific Memory proposals (kept in state["proposal"], confirmed by a typed yes only:
@@ -1224,6 +1224,14 @@ class Turn:
         customer, balance, entries = ledger.customer_ledger(self.db, self.shop_id, customer_id)
         brief = CustomerBrief.model_validate(customer).model_dump()
         self.state["last_customer_id"] = customer.id
+        if kind == "earnings":
+            # No record of a person's earnings exists; never answer with the shop's figures.
+            self.say(self.t.earnings_reply(customer.full_name, customer.code, customer.first_name))
+            return
+        if kind == "sold_by":
+            # The shop records only its own sales; never answer with the shop's figures.
+            self.say(self.t.sold_by_reply(customer.full_name, customer.code, customer.first_name))
+            return
         if kind == "balance":
             self.result = {"type": "balance", "customer": brief, "balance_paise": balance}
             self.say(self.t.balance_reply(r.rupees, customer.full_name, customer.code, balance))

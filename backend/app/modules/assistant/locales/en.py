@@ -203,6 +203,20 @@ def mobile_not_found(mobile: str) -> str:
     return f"No customer has the mobile number {mobile}. Please check the number or tell me the name."
 
 
+def sold_by_reply(full: str, code: str, first: str) -> str:
+    return (
+        f"I keep only your shop's own sales, not what {full} ({code}) sells. I can tell you what {first} "
+        f'bought from you or how much {first} owes: ask "Show {first}\'s history" or "How much does {first} owe me?".'
+    )
+
+
+def earnings_reply(full: str, code: str, first: str) -> str:
+    return (
+        f"I don't keep a record of what {full} ({code}) earns. I can tell you how much {first} owes "
+        f'you or what {first} bought: ask "How much does {first} owe me?" or "Show {first}\'s history".'
+    )
+
+
 def balance_reply(rupees: Rupees, full: str, code: str, balance: int) -> str:
     if balance > 0:
         return f"{full} ({code}) owes you {rupees(balance)}."

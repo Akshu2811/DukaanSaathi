@@ -501,6 +501,8 @@ const en = {
     ALIAS_ALREADY_KNOWN: 'This name is already saved.',
     ALIAS_RESERVED_WORD: 'The assistant uses this word as a command, so it cannot be a product name.',
     PRODUCT_NOT_FOUND: 'This product was not found.',
+    SERVER_OUTDATED: 'The server does not offer this yet. It may be an older version: restart or update the server, then try again.',
+    SERVER_ERROR: 'The server ran into a problem and could not finish this. Please try again; if it keeps happening, ask the person who runs the server to check it.',
     UNKNOWN: 'Something went wrong. Please try again.',
   } as Record<string, string>,
   // Products, stock and the dashboard's extra cards (12 Dec 2026).
@@ -1078,6 +1080,8 @@ const hi: UiStrings = {
     ALIAS_ALREADY_KNOWN: 'यह नाम पहले से सेव है।',
     ALIAS_RESERVED_WORD: 'सहायक इस शब्द को आदेश की तरह समझता है, इसलिए यह नाम नहीं हो सकता।',
     PRODUCT_NOT_FOUND: 'यह सामान नहीं मिला।',
+    SERVER_OUTDATED: 'सर्वर में यह सुविधा अभी नहीं है। शायद यह पुराना संस्करण है: सर्वर को फिर से चालू या अपडेट करें, फिर कोशिश करें।',
+    SERVER_ERROR: 'सर्वर में कोई समस्या आई और यह काम पूरा नहीं हुआ। फिर से कोशिश करें; बार-बार हो तो सर्वर चलाने वाले व्यक्ति से जाँच करवाएँ।',
     UNKNOWN: 'कुछ गड़बड़ हो गई। फिर से कोशिश करें।',
   },
   // Products, stock and the dashboard's extra cards (12 Dec 2026).
@@ -1656,6 +1660,8 @@ const te: UiStrings = {
     ALIAS_ALREADY_KNOWN: 'ఈ పేరు ఇప్పటికే సేవ్ అయింది.',
     ALIAS_RESERVED_WORD: 'సహాయకుడు ఈ పదాన్ని ఆదేశంగా వాడతాడు, కాబట్టి ఇది పేరు కాకూడదు.',
     PRODUCT_NOT_FOUND: 'ఈ సరుకు దొరకలేదు.',
+    SERVER_OUTDATED: 'సర్వర్‌లో ఈ సౌకర్యం ఇంకా లేదు. ఇది పాత వెర్షన్ కావచ్చు: సర్వర్‌ను మళ్లీ ప్రారంభించండి లేదా అప్‌డేట్ చేయండి, తర్వాత మళ్లీ ప్రయత్నించండి.',
+    SERVER_ERROR: 'సర్వర్‌లో సమస్య వచ్చి ఈ పని పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి; మళ్లీ మళ్లీ జరిగితే సర్వర్ నడిపే వ్యక్తిని తనిఖీ చేయమని అడగండి.',
     UNKNOWN: 'ఏదో పొరపాటు జరిగింది. మళ్ళీ ప్రయత్నించండి.',
   },
   // Products, stock and the dashboard's extra cards (12 Dec 2026).

@@ -28,10 +28,22 @@ const UNEXPECTED_CODES = new Set([
   'HTTP_ERROR',
 ])
 
+/**
+ * Unexpected codes that still say what kind of problem it is, so the shopkeeper knows it is not
+ * their input: the server does not offer this action (an older server), or failed while doing it.
+ */
+const SERVER_PROBLEMS: Record<string, string> = {
+  ROUTE_NOT_FOUND: 'SERVER_OUTDATED',
+  METHOD_NOT_ALLOWED: 'SERVER_OUTDATED',
+  INTERNAL_ERROR: 'SERVER_ERROR',
+}
+
 /** Localized message for an error from the API (or anything else that was thrown). */
 export function errorMessage(t: UiStrings, error: unknown): string {
   if (error instanceof ApiError && !UNEXPECTED_CODES.has(error.code)) {
     return t.errors[error.code] ?? error.message
   }
+  const problem = error instanceof ApiError ? SERVER_PROBLEMS[error.code] : undefined
+  if (problem && t.errors[problem]) return t.errors[problem]
   return t.errors.UNKNOWN
 }

@@ -42,7 +42,7 @@ from app.modules.assistant.nlu.rules import (
 )
 from app.modules.assistant.nlu.tokens import BOUNDARY_PUNCTUATION, Token
 
-QueryKind = Literal["balance", "history", "summary", "stock", "low_stock", "brain"]
+QueryKind = Literal["balance", "history", "summary", "stock", "low_stock", "brain", "earnings", "sold_by"]
 STOCK_QUERIES = ("stock", "low_stock")
 
 
@@ -212,6 +212,31 @@ def _is_registration(words: set[str]) -> bool:
     return bool(words & lx.REGISTER_WORDS and words & lx.CUSTOMER_WORDS)
 
 
+def _person_question(p: Parsed, words: set[str]) -> QueryRequest | None:
+    """UTC-02: a sales or earnings question that names a person is about that person, never the
+    shop's figures. The customer is looked up by exact match, as for every question.
+
+    - "How much did I sell to Ramesh?": what the shop sold to Ramesh, his entries ("history").
+    - "How much did Ramesh sell?": the shop keeps only its own sales ("sold_by").
+    - "How much does Srinivas earn?": the shop keeps no record of earnings ("earnings").
+    The replies for the last two say what can be asked instead.
+    """
+    asked = bool(words & lx.QUESTION_WORDS) or p.raw.rstrip().endswith("?")
+    if not asked or words & (lx.BALANCE_WORDS | lx.HISTORY_WORDS):
+        return None  # the balance and history questions keep their own rules
+    if words & brain.SELL_VERBS:
+        to = next((i for i, t in enumerate(p.tokens) if t.text == "to"), None)
+        if to is not None:
+            buyer = brain.person_names(p, to + 1)
+            return QueryRequest(kind="history", names=buyer, mobile=p.phone) if buyer else None
+        seller = brain.person_names(p)
+        return QueryRequest(kind="sold_by", names=seller, mobile=p.phone) if seller else None
+    if words & brain.EARN_WORDS:
+        earner = brain.person_names(p)
+        return QueryRequest(kind="earnings", names=earner, mobile=p.phone) if earner else None
+    return None
+
+
 def _query_kind(p: Parsed, words: set[str], names: list[str]) -> QueryKind | None:
     asked = bool(words & lx.QUESTION_WORDS) or p.raw.rstrip().endswith("?")
     if words & lx.HISTORY_WORDS:
@@ -335,6 +360,9 @@ def detect(p: Parsed) -> Request | None:
     stock = _stock_request(p, words)
     if stock is not None:
         return stock
+    person = _person_question(p, words)
+    if person is not None:
+        return person
     names = name_run(p.raw, p.tokens)
     kind = _query_kind(p, words, names)
     if kind is not None:

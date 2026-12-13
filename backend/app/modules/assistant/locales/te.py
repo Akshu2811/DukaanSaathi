@@ -194,6 +194,20 @@ def mobile_not_found(mobile: str) -> str:
     return f"{mobile} మొబైల్ నంబర్ ఏ కస్టమర్‌దీ కాదు. దయచేసి నంబర్ సరిచూడండి లేదా పేరు చెప్పండి."
 
 
+def sold_by_reply(full: str, code: str, first: str) -> str:
+    return (
+        f"నేను మీ దుకాణం అమ్మకాలు మాత్రమే ఉంచుతాను, {full} ({code}) అమ్మకాలు కాదు. {first} మీ దగ్గర ఏమి "
+        f'కొన్నారో లేదా ఎంత బాకీ ఉన్నారో చెప్పగలను: "{first} ఖాతా చూపించు" లేదా "{first} ఎంత బాకీ ఉన్నారు?" అని అడగండి.'
+    )
+
+
+def earnings_reply(full: str, code: str, first: str) -> str:
+    return (
+        f"{full} ({code}) సంపాదన గురించి నా దగ్గర రికార్డు లేదు. {first} మీకు ఎంత బాకీ ఉన్నారో లేదా {first} "
+        f'ఏమి కొన్నారో చెప్పగలను: "{first} ఎంత బాకీ ఉన్నారు?" లేదా "{first} ఖాతా చూపించు" అని అడగండి.'
+    )
+
+
 def balance_reply(rupees: Rupees, full: str, code: str, balance: int) -> str:
     if balance > 0:
         return f"{full} ({code}) మీకు {rupees(balance)} బాకీ ఉన్నారు."

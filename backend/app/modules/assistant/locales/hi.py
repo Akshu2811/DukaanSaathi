@@ -194,6 +194,20 @@ def mobile_not_found(mobile: str) -> str:
     return f"मोबाइल नंबर {mobile} किसी ग्राहक का नहीं है। कृपया नंबर जाँचें या नाम बताइए।"
 
 
+def sold_by_reply(full: str, code: str, first: str) -> str:
+    return (
+        f"मैं सिर्फ़ आपकी दुकान की बिक्री रखता हूँ, {full} ({code}) की बिक्री नहीं। मैं बता सकता हूँ कि {first} ने "
+        f'आपसे क्या खरीदा या {first} पर कितना बकाया है: पूछें "{first} का हिसाब दिखाओ" या "{first} पर कितना बकाया है?"।'
+    )
+
+
+def earnings_reply(full: str, code: str, first: str) -> str:
+    return (
+        f"{full} ({code}) की कमाई का कोई रिकॉर्ड मेरे पास नहीं है। मैं बता सकता हूँ कि {first} पर कितना "
+        f'बकाया है या {first} ने क्या खरीदा: पूछें "{first} पर कितना बकाया है?" या "{first} का हिसाब दिखाओ"।'
+    )
+
+
 def balance_reply(rupees: Rupees, full: str, code: str, balance: int) -> str:
     if balance > 0:
         return f"{full} ({code}) पर {rupees(balance)} बकाया है।"

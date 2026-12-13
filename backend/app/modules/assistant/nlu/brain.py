@@ -46,6 +46,26 @@ _NOT_A_NAME = (
 )  # fmt: skip
 
 
+# UTC-02 (13 Dec 2026): "How much does Srinivas earn?" and "How much did Ramesh sell?" name a
+# person, so the shop's sales never answer them (requests.py asks about the customer instead).
+# "How much did we / my shop earn?" and "How much did I sell today?" name no one and stay the sales
+# question. English words only; Hindi and Telugu questions are unchanged.
+EARN_WORDS = frozenset({"earn", "earns", "earned", "earning", "earnings"})
+SELL_VERBS = frozenset({"sell", "sells", "sold", "selling"})
+_NOT_A_PERSON = (
+    _NOT_A_NAME | lx.BUSINESS_WORDS | lx.OTHER_PERIOD_WORDS | EARN_WORDS | SELL_VERBS
+    | {"what", "were", "was", "our", "i", "we", "you"}
+)  # fmt: skip
+
+
+def person_names(p: Parsed, start: int = 0) -> list[str]:
+    """The name words of a person in the message (from token `start`), without shop, period or
+    question words that `name_run` would otherwise take for a name ("my shop", "last month")."""
+    from app.modules.assistant.nlu.requests import name_run  # requests imports this module
+
+    return [n for n in name_run(p.raw, p.tokens, start) if n.lower() not in _NOT_A_PERSON]
+
+
 _SELLING_WELL = frozenset({"well", "fast", "fastest", "popular", "best"})
 _NOT_YET = frozenset({
     "not", "hasn't", "hasnt", "haven't", "havent", "didn't", "didnt", "yet", "still",
@@ -96,6 +116,8 @@ def _topic(p: Parsed, words: set[str]) -> Topic | None:
     if money_words and (asked or words & (lx.WEEK_WORDS | lx.TODAY_WORDS)):
         return "money"
     if words & lx.SALES_TOPIC_WORDS and not words & lx.COUNT_WORDS and (asked or words & lx.SUMMARY_WORDS):
+        if words & (EARN_WORDS | SELL_VERBS) and person_names(p):
+            return None  # "How much does Srinivas earn?", "How much did Ramesh sell?": about a person
         return "sales"
     if words & lx.SUMMARY_WORDS and words & lx.WEEK_WORDS:
         return "sales"

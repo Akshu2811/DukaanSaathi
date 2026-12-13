@@ -25,16 +25,17 @@ describe('backend error replies', () => {
   })
 
   it.each([
-    [500, 'INTERNAL_ERROR'],
-    [404, 'ROUTE_NOT_FOUND'],
-    [405, 'METHOD_NOT_ALLOWED'],
-    [400, 'BAD_REQUEST'],
-    [418, 'HTTP_ERROR'],
-  ])('shows the general message in the chosen language for %i %s', async (status, code) => {
+    [500, 'INTERNAL_ERROR', 'SERVER_ERROR'],
+    [404, 'ROUTE_NOT_FOUND', 'SERVER_OUTDATED'],
+    [405, 'METHOD_NOT_ALLOWED', 'SERVER_OUTDATED'],
+    [400, 'BAD_REQUEST', 'UNKNOWN'],
+    [418, 'HTTP_ERROR', 'UNKNOWN'],
+  ])('shows a server-side message in the chosen language for %i %s', async (status, code, key) => {
     const error = await failure(status, { error: { code, message: 'English server text', details: {} } })
     expect(error.code).toBe(code)
-    for (const t of [UI_STRINGS.en, UI_STRINGS.hi, UI_STRINGS.te]) {
-      expect(errorMessage(t, error)).toBe(t.errors.UNKNOWN)
+    for (const t of [UI_STRINGS.en, UI_STRINGS.hi, UI_STRINGS.te, UI_STRINGS.kn]) {
+      expect(t.errors[key]).toBeTruthy()
+      expect(errorMessage(t, error)).toBe(t.errors[key])
     }
   })
 
